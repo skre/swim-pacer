@@ -236,6 +236,7 @@ output the spec asks for (the bq25100 has PRE-TERM on that ball).
 - Currents: deep power-down 0.007 µA typ, 0.35 µA max; standby 5 µA typ, 24 µA max (MX25R6435F p.66)
 - Exposed pad: leave floating or tie to GND, nothing else; no vias or traces under it (MX25R6435F p.80)
 - WP#/SIO2 and RESET#/SIO3 have internal pull-ups only while not connected externally (MX25R6435F p.8)
+- RESET#/SIO3 pull-up (Task 3 review follow-up): R19 100 kΩ (C25741, Basic, 0402) from QSPI_IO3 to V3V0 on the mcu sheet, so RESET# never floats (and never resets the flash) while U1 is in reset, unprogrammed or in system-off. It draws current only while U1 drives IO3 low during QSPI transfers (≤ 30 µA at 3.0 V for that time); in sleep IO3 idles high.
 - This is the flash used on Nordic's nRF52840 DK (**UNVERIFIED**, from memory, not used for any decision)
 - MX25R6435FZNIL0 is the RESET# option ("0" = RESET#) in Ultra Low Power default mode (MX25R6435F p.77, p.78)
 - KiCad (Task 3): symbol `Memory_Flash:MX25R3235FZNxx0` (the 32 Mbit sibling with the same WSON-8 pinout and RESET#/SIO3 on pin 7; pins checked against MX25R6435F p.8), value set to MX25R6435FZNIL0; footprint `Package_SON:WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4mm` (EP 3.4 × 4.0 mm as above). EP (pin 9) on GND.
@@ -248,7 +249,7 @@ output the spec asks for (the bq25100 has PRE-TERM on that ball).
 | 4 | GND | GND |
 | 5 | SI/SIO0 | QSPI_IO0 |
 | 6 | SCLK | QSPI_CLK |
-| 7 | RESET#/SIO3 | QSPI_IO3 |
+| 7 | RESET#/SIO3 | QSPI_IO3 (R19 100 kΩ pull-up to V3V0) |
 | 8 | VCC | V3V0 |
 | EP | exposed pad | GND or floating |
 
@@ -493,7 +494,7 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
 
 13. **Button pull-ups (Task 3 → Task 4).** BTN_LEFT and BTN_RIGHT already have 100 kΩ pull-ups to V3V0 on the mcu sheet (R16, R17), because U6 has no internal pull-ups and must work while U1 is in reset or its GPIOs are unconfigured (SBVS211B p.11). Task 4 must not add more pull-ups on those two nets. BTN_MID goes only to U1 (P1.11); a 100 kΩ pull-up in Task 4 or U1's internal pull-up (11–16 kΩ, nRF52840 PS v1.1 p.157) is enough. Buttons idle high, so the pull-ups draw current only while pressed (Review Focus 2).
 14. **NRESET pull-up.** R15 10 kΩ to V3V0 on the mcu sheet: U6's open-drain RST needs one (SBVS211B p.11), and the nRF52840 PS v1.1 gives no value for a reset-pin pull-up. NRESET idles high, so no sleep current.
-15. **QSPI flash pins in sleep (firmware).** WP#/SIO2 and RESET#/SIO3 lose their internal pull-ups once connected (MX25R6435F p.8). Before system-off, firmware must leave P0.22 (QSPI_IO2) and P1.00 (QSPI_IO3) driven high or pulled up (GPIO configuration is retained in system-off), and QSPI_CS high, so the flash stays in deep power-down. The QSPI pins should be configured with high drive (H0H1) for 32 MHz operation.
+15. **QSPI flash pins in sleep.** WP#/SIO2 and RESET#/SIO3 lose their internal pull-ups once connected (MX25R6435F p.8). RESET#/SIO3 (QSPI_IO3, P1.00) now has a fitted 100 kΩ pull-up R19 to V3V0, so it no longer depends on firmware. Still firmware's job before system-off: send deep power-down (constraint 4), keep QSPI_CS high (R18 also holds it), and leave P0.22 (QSPI_IO2 = WP#) defined, either driven or with the internal pull-up (GPIO configuration is retained in system-off); a floating WP# only matters for status-register writes, but a floating CMOS input can draw shoot-through current. The QSPI pins should be configured with high drive (H0H1) for 32 MHz operation.
 16. **NFC pins.** P0.09 and P0.10 are unused and left as NFC pads (no-connect); firmware need not change UICR NFCPINS.
 
 ## Off-board parts (bought separately)
@@ -621,7 +622,7 @@ every row of this table against the netlist.
 | QSPI_IO0 | P0.21 | 43 | full drive, PS "QSPI" |
 | QSPI_IO1 | P0.23 | 45 | full drive, PS "QSPI" |
 | QSPI_IO2 | P0.22 | 46 | full drive, PS "QSPI" |
-| QSPI_IO3 | P1.00 | 47 | full drive, PS "QSPI"; also SWO/TRACEDATA0, so no SWO on J3 |
+| QSPI_IO3 | P1.00 | 47 | full drive, PS "QSPI"; also SWO/TRACEDATA0, so no SWO on J3; R19 100 kΩ pull-up |
 | I2C_SCL | P0.27 | 16 | full drive |
 | I2C_SDA | P0.26 | 19 | full drive |
 | IMU_INT1 | P0.06 | 22 | full drive (input) |
