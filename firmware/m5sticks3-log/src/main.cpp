@@ -8,9 +8,16 @@ constexpr uint32_t SAMPLE_HZ = 50;
 constexpr uint32_t SAMPLE_PERIOD_US = 1000000UL / SAMPLE_HZ;
 constexpr size_t FLUSH_EVERY_N_SAMPLES = 50;
 constexpr uint32_t MIN_FREE_BYTES = 128 * 1024;
+constexpr uint32_t STOP_HOLD_MS = 2000;
+
+const char* const SESSION_TAGS[] = {"25m", "50m", "ow"};
+constexpr size_t NUM_TAGS = sizeof(SESSION_TAGS) / sizeof(SESSION_TAGS[0]);
+size_t selected_tag_idx = 0;
 
 bool fs_ready = false;
 bool recording = false;
+bool stop_armed = false;
+uint32_t btn_a_down_ms = 0;
 uint32_t session_id = 0;
 uint32_t sample_count = 0;
 uint32_t record_start_ms = 0;
@@ -18,7 +25,7 @@ uint32_t last_sample_us = 0;
 uint32_t last_ui_ms = 0;
 
 File log_file;
-char current_path[32] = {0};
+char current_path[48] = {0};
 
 void disable_radios() {
   WiFi.disconnect(true);
@@ -36,7 +43,7 @@ uint32_t find_next_session_id() {
   while (entry) {
     const char* name = entry.name();
     unsigned long id = 0;
-    if (sscanf(name, "/swim_%lu.csv", &id) == 1 || sscanf(name, "swim_%lu.csv", &id) == 1) {
+    if (sscanf(name, "/swim_%lu", &id) == 1 || sscanf(name, "swim_%lu", &id) == 1) {
       if (id > max_id) max_id = static_cast<uint32_t>(id);
     }
     entry = root.openNextFile();
@@ -61,15 +68,19 @@ bool start_recording() {
   }
 
   session_id = find_next_session_id();
-  snprintf(current_path, sizeof(current_path), "/swim_%03lu.csv", static_cast<unsigned long>(session_id));
+  const char* tag = SESSION_TAGS[selected_tag_idx];
+  snprintf(current_path, sizeof(current_path), "/swim_%03lu_%s.csv",
+           static_cast<unsigned long>(session_id), tag);
 
   log_file = LittleFS.open(current_path, FILE_WRITE);
   if (!log_file) return false;
 
+  log_file.printf("# tag=%s\n", tag);
   log_file.println("t_ms,ax,ay,az,gx,gy,gz,temp_c");
   sample_count = 0;
   record_start_ms = millis();
   last_sample_us = micros();
+  stop_armed = false;
   recording = true;
   return true;
 }
@@ -77,6 +88,7 @@ bool start_recording() {
 void stop_recording() {
   if (!recording) return;
   recording = false;
+  stop_armed = false;
   if (log_file) {
     log_file.flush();
     log_file.close();
@@ -100,15 +112,27 @@ void draw_ui() {
     lcd.println("FS ERROR");
   } else if (recording) {
     lcd.setTextColor(TFT_GREEN, TFT_BLACK);
-    lcd.printf("REC #%03lu  50Hz\n", static_cast<unsigned long>(session_id));
+    lcd.printf("REC #%03lu [%s]\n",
+               static_cast<unsigned long>(session_id),
+               SESSION_TAGS[selected_tag_idx]);
     lcd.setTextColor(TFT_WHITE, TFT_BLACK);
     const float sec = (now - record_start_ms) / 1000.0f;
-    lcd.printf("t: %.1fs\n", sec);
-    lcd.printf("n: %lu\n", static_cast<unsigned long>(sample_count));
+    lcd.printf("t: %.1fs  n: %lu\n", sec, static_cast<unsigned long>(sample_count));
+
+    if (stop_armed) {
+      const uint32_t held = now - btn_a_down_ms;
+      const uint32_t pct = (held >= STOP_HOLD_MS) ? 100 : (held * 100 / STOP_HOLD_MS);
+      lcd.setTextColor(TFT_YELLOW, TFT_BLACK);
+      lcd.printf("STOP HOLD: %lu%%\n", static_cast<unsigned long>(pct));
+    } else {
+      lcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
+      lcd.println("Hold BtnA 2s to stop");
+    }
   } else {
     lcd.setTextColor(TFT_CYAN, TFT_BLACK);
-    lcd.println("READY (BtnA)");
+    lcd.printf("READY  TAG:[%s]\n", SESSION_TAGS[selected_tag_idx]);
     lcd.setTextColor(TFT_WHITE, TFT_BLACK);
+    lcd.println("BtnA:Start BtnB:Tag");
     lcd.printf("Free: %u KB\n", static_cast<unsigned int>(free_fs_bytes() / 1024));
     if (current_path[0] != '\0') {
       lcd.printf("Last: %s\n", current_path);
@@ -204,13 +228,30 @@ void loop() {
   M5.update();
   handle_serial_commands();
 
-  if (M5.BtnA.wasPressed()) {
-    if (!recording) {
-      start_recording();
-    } else {
-      stop_recording();
+  if (!recording) {
+    if (M5.BtnB.wasPressed()) {
+      selected_tag_idx = (selected_tag_idx + 1) % NUM_TAGS;
+      draw_ui();
     }
-    draw_ui();
+    if (M5.BtnA.wasPressed()) {
+      start_recording();
+      draw_ui();
+    }
+  } else {
+    if (M5.BtnA.wasPressed()) {
+      stop_armed = true;
+      btn_a_down_ms = millis();
+    }
+    if (stop_armed) {
+      if (M5.BtnA.isPressed()) {
+        if ((millis() - btn_a_down_ms) >= STOP_HOLD_MS) {
+          stop_recording();
+          draw_ui();
+        }
+      } else {
+        stop_armed = false;
+      }
+    }
   }
 
   if (recording) {
