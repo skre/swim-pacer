@@ -31,7 +31,7 @@ Raytac nRF52840 module with chip antenna. Front side.
 
 - Part: Raytac MDBT50Q-1MV2 (order code MD-240A3-007R tape & reel) (Raytac spec p.22)
 - LCSC: C5118826. Not in JLCPCB stock as of 2026-12-29; pre-order or consign (mark `consigned` in the BOM if the pre-order fails). JLCPCB: "Extended", "Standard Only".
-- Pending decision: the user is deciding whether to switch U1 to Ebyte E73-2G4M08S1C (C356849, in stock). Not switched; everything below is for the MDBT50Q-1MV2.
+- Decided 2026-12-29: U1 stays the MDBT50Q-1MV2. The Ebyte E73-2G4M08S1C (C356849, in stock) was evaluated and rejected: KiCad ships no footprint for it and its datasheet has no land pattern for the 15 under-body pads, and it is 3.0 mm tall against 2.05 mm.
 - Package: SMD-61P, 10.5 × 15.5 mm, 61 pads 0.6 × 0.4 mm (Raytac spec p.7, p.10)
 - Height: 2.05 mm nominal, 2.25 mm max (+0.20) (Raytac spec p.7)
 - Datasheet: https://www.raytac.com/download/index.php?index_id=43 (Raytac "MDBT50Q-1MV2 / MDBT50Q-P1MV2 Approval Sheet", Version L, 2023-05-24)
@@ -438,7 +438,7 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
 6. **U4 TS:** the 250 kΩ from TS to GND is required (SLUSBV8C p.3), so a missing NTC reads "too cold" and blocks charging. No 10 kΩ fixed resistor on TS.
 7. **nRESET bring-up.** P0.18 only acts as nRESET after UICR PSELRESET[0] and [1] are both programmed with the pin (nRF52840 PS v1.1 p.45, p.69). The first SWD flash (bootloader) must write them; until then neither the two-button reset (U6) nor the Tag-Connect nRESET pad resets the chip.
 8. **Y1 load capacitors:** 20 pF NP0 each, computed in the Y1 section from CL = 12.5 pF.
-9. **U1 availability:** not in JLCPCB stock as of 2026-12-29; pre-order or consign. A switch to Ebyte E73-2G4M08S1C (C356849) is under consideration by the user and not made.
+9. **U1 availability:** not in JLCPCB stock as of 2026-12-29; pre-order or consign. The user chose to keep this module over the in-stock Ebyte E73-2G4M08S1C (see U1).
 10. **J4–J7 wires** must leave along the board plane (joint at the 1.0 mm back-side limit).
 11. **Board thickness:** `swim-pacer-rev-a.kicad_pcb` as created says `(thickness 1.6)`; the layout task must set it to 0.8 mm.
 12. **Sleep budget (typical / worst-case max, from the datasheets above):** U1 system-off 0.4 µA typ; U5 IQ 25 nA typ; U6 0.25 µA typ (1 µA max at 6.5 V); U7 DPD 0.007 / 0.35 µA; U8 off 0.01 / 0.1 µA; U4 battery drain 75 nA max; OLED VDD 1 / 5 µA; BMI270 suspend current not yet recorded (Task 3/4 to add). The typical total stays well below 15 µA; the worst case depends on the OLED VDD and the IMU.

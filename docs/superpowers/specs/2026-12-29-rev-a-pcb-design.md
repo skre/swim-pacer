@@ -59,8 +59,9 @@ Size and controls:
 
 Module:
 
-1. **Raytac `MDBT50Q-1MV2` (chosen).** The module a product would use; needs a one-time SWD flash of the bootloader.
-2. Seeed XIAO nRF52840 soldered down as a module. It arrives with a USB bootloader and an on-board charger, so no programmer would be needed. Rejected for Rev A because of its USB-C connector height, its fixed pinout and because pool results should come from the product's own power and radio design; worth reconsidering if the first flash turns out to be an obstacle.
+1. **Raytac `MDBT50Q-1MV2` (chosen, confirmed by the user on 2026-12-29).** Small (10.5 × 15.5 × 2.05 mm), and KiCad ships a footprint for it. Not in JLCPCB stock on that date, so it is pre-ordered or consigned. Needs a one-time SWD flash of the bootloader.
+2. Ebyte `E73-2G4M08S1C`. In stock at JLCPCB, but evaluated and rejected: no KiCad footprint and no land pattern in its datasheet for the 15 pads under the body, and 3.0 mm tall.
+3. Seeed XIAO nRF52840 soldered down as a module. It arrives with a USB bootloader and an on-board charger, so no programmer would be needed. Rejected for Rev A because of its USB-C connector height, its fixed pinout and because pool results should come from the product's own power and radio design; worth reconsidering if the first flash turns out to be an obstacle.
 
 Charging:
 
@@ -145,7 +146,6 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 
 ## Calls made by the designer (not discussed with the user)
 
-- `MDBT50Q-1MV2` over `E73-2G4M08S1C`, for size.
 - ERM over LRA, for the simpler drive circuit.
 - Assembly at JLCPCB, first batch of 5 boards.
 - Tag-Connect footprint instead of bare SWD pads.
