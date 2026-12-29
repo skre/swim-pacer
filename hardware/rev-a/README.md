@@ -1,0 +1,58 @@
+# Swim Pacer Rev A board
+
+First real Swim Pacer board: a small, sealed, head-worn device that replaces the
+M5Stack StickS3 logger as the test platform. nRF52840 module (Raytac
+MDBT50Q-1MV2), BMI270 IMU, Qi wireless charging (BQ51013B + BQ25101 at
+about 100 mA), 0.96" 128 × 64 OLED on a ZIF connector, three top-actuated
+buttons, vibration motor, piezo and status LED. Board outline 30 × 44 mm,
+0.8 mm, 2 layers, ordered fully assembled from JLCPCB (Standard PCBA, batch of 5).
+
+- Design spec: [`docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md`](../../docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md)
+- Implementation plan: [`docs/superpowers/plans/2026-12-29-rev-a-pcb.md`](../../docs/superpowers/plans/2026-12-29-rev-a-pcb.md)
+- Verified part facts (pins, packages, heights, LCSC numbers): [`parts.md`](parts.md)
+
+Licence: CERN-OHL-S v2 (see `docs/licensing-eu.md`).
+
+## Order as JLCPCB Standard PCBA
+
+The charger U4 is a 0.4 mm-pitch DSBGA and the module U1 is listed as
+"Standard Only". Economic PCBA does not accept them. U1 was not in JLCPCB
+stock on 2026-12-29; it may need a parts pre-order or consignment (see
+`parts.md`).
+
+## Bought separately (not assembled)
+
+- OLED panel EastRising ER-OLED0.96-1.3W (plugs into J1)
+- 1S LiPo 150–250 mAh with protection PCB and a JST SH 2-pin plug (J2); check polarity
+- 10 kΩ NTC, β 3370 (Semitec 103AT-2 type), wired to J7 and taped to the cell
+- Qi receiver coil 22–25 mm with ferrite (candidates in `parts.md`), wired to J4
+- Coin ERM motor 8–10 mm (J5) and piezo disc 12–15 mm (J6)
+
+## Tools to buy with the first boards
+
+- SWD programmer: Nordic nRF52840 DK or SEGGER J-Link EDU Mini. Needed once to flash the bootloader; every later update goes over Bluetooth.
+- Tag-Connect TC2030-NL cable with adapter for the programmer (TC2030-CTX-NL for the 10-pin Cortex debug header). It presses onto the J3 footprint; nothing is soldered.
+
+## Checks
+
+```bash
+KCLI=/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli
+KIPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
+cd hardware/rev-a
+
+# all Python checks (parts facts, netlist, board)
+$KIPY -m unittest discover -s checks -p "test_*.py"
+
+# electrical rules
+$KCLI sch erc --severity-all --exit-code-violations -o build/erc.rpt swim-pacer-rev-a.kicad_sch
+
+# design rules with schematic parity
+$KCLI pcb drc --schematic-parity --severity-all --exit-code-violations -o build/drc.rpt swim-pacer-rev-a.kicad_pcb
+```
+
+ERC and DRC must finish with 0 errors and 0 warnings. A warning excluded in
+KiCad needs a one-line justification here.
+
+## Exclusions and deviations
+
+None yet.

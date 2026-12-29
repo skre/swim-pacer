@@ -1,0 +1,10 @@
+# KiCad local/cache files
+*-backups/
+*.lck
+~*.lck
+fp-info-cache
+*.kicad_prl
+_autosave-*
+# Python and OS clutter
+__pycache__/
+.DS_Store
