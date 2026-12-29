@@ -1,8 +1,8 @@
 # Swim Pacer Rev A board
 
 First real Swim Pacer board: a small, sealed, head-worn device that replaces the
-M5Stack StickS3 logger as the test platform. nRF52840 module (Raytac
-MDBT50Q-1MV2), BMI270 IMU, Qi wireless charging (BQ51013B + BQ25101 at
+M5Stack StickS3 logger as the test platform. nRF52840 module (Ebyte
+E73-2G4M08S1C, ceramic antenna), BMI270 IMU, Qi wireless charging (BQ51013B + BQ25101 at
 about 100 mA), 0.96" 128 × 64 OLED on a ZIF connector, three top-actuated
 buttons, vibration motor, piezo and status LED. Board outline 30 × 44 mm,
 0.8 mm, 2 layers, ordered fully assembled from JLCPCB (Standard PCBA, batch of 5).
@@ -15,10 +15,11 @@ Licence: CERN-OHL-S v2 (see `docs/licensing-eu.md`).
 
 ## Order as JLCPCB Standard PCBA
 
-The charger U4 is a 0.4 mm-pitch DSBGA and the module U1 is listed as
-"Standard Only". Economic PCBA does not accept them. U1 was not in JLCPCB
-stock on 2026-12-29; it may need a parts pre-order or consignment (see
-`parts.md`).
+The charger U4 and the load switch U8 are 0.4 mm-pitch DSBGAs, and JLCPCB
+lists the module U1 (Ebyte E73-2G4M08S1C, C356849) as "Standard Only".
+Economic PCBA does not accept them. U1 was in JLCPCB stock on 2026-12-29
+(1178 pieces). The Raytac MDBT50Q-1MV2 first planned for U1 was not in stock
+and has been dropped (see `parts.md`).
 
 ## Bought separately (not assembled)
 
@@ -57,6 +58,7 @@ KiCad needs a one-line justification here.
 
 - **U6 reset delay below the plan's 7–12 s window.** TPS3421EG: 6.0 / 7.5 / 9.0 s min/typ/max (TI SBVS211B p.5). Accepted because the only longer option, TPS3420D (12.5 s), holds reset until a button is released and so breaks the "reset on the charger with buttons still held enters the bootloader" gesture. User documentation says "hold LEFT and RIGHT for about 8 s".
 - **OLED supply switched.** The panel's charge-pump input (VBAT) is fed through load switch U8 on net `OLED_PWR_EN`, a net not in the plan's fixed-name list. The panel is out of spec below 3.5 V battery; firmware turns the display off below 3.5 V.
-- **Firmware duties the hardware relies on:** QSPI flash U7 in deep power-down before system-off; UICR PSELRESET programmed at first flash so nRESET works.
+- **U1 module footprint is custom.** KiCad has no footprint for the E73-2G4M08S1C; it is drawn from the Ebyte drawing (mirrored from the underside view) and includes 15 pads under the module body. Recommended QSPI pins P0.19/P0.21/P0.23 are not brought out by the module, so U7 uses general full-drive pins.
+- **Firmware duties the hardware relies on:** QSPI flash U7 in deep power-down before system-off; UICR PSELRESET programmed at first flash so nRESET works; REG0 DC/DC (DCDCEN0) never enabled (no inductor on DCCH).
 
 Details in `parts.md`, section "Constraints for later tasks".
