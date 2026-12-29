@@ -59,9 +59,8 @@ Size and controls:
 
 Module:
 
-1. **Ebyte `E73-2G4M08S1C` (chosen by the user on 2026-12-29).** nRF52840, ceramic antenna, 13 × 18 mm, in stock at JLCPCB (C356849). Needs a one-time SWD flash of the bootloader.
-2. Raytac `MDBT50Q-1MV2`. Smaller (10.5 × 15.5 mm) and the first pick, but not in JLCPCB stock, so it would need a pre-order or consignment. Dropped once the larger board variant made the size difference unimportant.
-3. Seeed XIAO nRF52840 soldered down as a module. It arrives with a USB bootloader and an on-board charger, so no programmer would be needed. Rejected for Rev A because of its USB-C connector height, its fixed pinout and because pool results should come from the product's own power and radio design; worth reconsidering if the first flash turns out to be an obstacle.
+1. **Raytac `MDBT50Q-1MV2` (chosen).** The module a product would use; needs a one-time SWD flash of the bootloader.
+2. Seeed XIAO nRF52840 soldered down as a module. It arrives with a USB bootloader and an on-board charger, so no programmer would be needed. Rejected for Rev A because of its USB-C connector height, its fixed pinout and because pool results should come from the product's own power and radio design; worth reconsidering if the first flash turns out to be an obstacle.
 
 Charging:
 
@@ -88,7 +87,7 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 
 | Function | Part | Notes |
 |---|---|---|
-| MCU + radio | Ebyte `E73-2G4M08S1C` (nRF52840, ceramic antenna, 13 × 18 mm) | One of the two modules named in the architecture doc; in stock at the assembler. Placed at a board edge, antenna pointing away from coil and battery. |
+| MCU + radio | Raytac `MDBT50Q-1MV2` (nRF52840, chip antenna, 10.5 × 15.5 × 2.05 mm) | Smaller of the two modules named in the architecture doc. Placed at a board edge, antenna pointing away from coil and battery. |
 | 32.768 kHz crystal | external, with load capacitors | Needed for low-power timing if the module does not include one (to be confirmed from the module datasheet). |
 | IMU | Bosch `BMI270`, I²C, INT1 to a GPIO | `+X` along swim direction, marked on silkscreen. Placed away from motor pads. |
 | Display | 0.96" OLED, 128 × 64, SSD1306, I²C, plug-in flex in a ZIF connector on the board | Sits behind a clear window in the lid. Landscape, buttons above it. The connector is assembled; the user only plugs the flex in. |
@@ -146,6 +145,7 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 
 ## Calls made by the designer (not discussed with the user)
 
+- `MDBT50Q-1MV2` over `E73-2G4M08S1C`, for size.
 - ERM over LRA, for the simpler drive circuit.
 - Assembly at JLCPCB, first batch of 5 boards.
 - Tag-Connect footprint instead of bare SWD pads.
