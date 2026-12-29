@@ -5,6 +5,7 @@
   (layer "F.Cu")
   (descr "Two SMD solder pads 2.0 x 3.0 mm, 3.5 mm pitch, for hand-soldered wires (coil, NTC, motor, piezo). Global Constraints: pads at least 2 x 3 mm.")
   (tags "wire pad solder SMD")
+  (attr smd exclude_from_pos_files exclude_from_bom)
 
   (property "Reference" "REF**" (at 0 -2.5 0)
     (layer "F.SilkS")

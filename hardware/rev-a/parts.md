@@ -163,9 +163,9 @@ not 0805, because of the 1.0 mm back-side height limit. Tuning capacitors: see
 - Battery drain: 75 nA max into OUT with no input (SLUSBV8C p.5)
 - Timers: 30 min pre-charge, 10 h fast charge (SLUSBV8C p.18)
 - NTC: designed for a 10 kΩ NTC, β = 3370 (Semitec 103AT-2); no other value possible. Charge stops below 0 °C and above 60 °C; half current 0–10 °C; 4.06 V regulation 45–60 °C (SLUSBV8C p.7, p.17, p.18)
-- TS pin traps: TS floating or high enters TTDM ("charger mode", TS monitoring, timers and termination off); TS low disables the IC. **A 250 kΩ resistor from TS to GND keeps the IC out of TTDM when the NTC is missing** (SLUSBV8C p.3). With the NTC unplugged the pin then reads as "too cold" and charging stays off, which is the Review Focus 1 behaviour. 250 kΩ in parallel with the 10 kΩ NTC shifts the reading by about 4 % (≈ 1 °C). It is not a substitute NTC, and no 10 kΩ fixed resistor may be fitted.
+- TS pin traps: TS floating or high enters TTDM ("charger mode", TS monitoring, timers and termination off); TS low disables the IC. **A 250 kΩ resistor from TS to GND keeps the IC out of TTDM when the NTC is missing** (SLUSBV8C p.3). With the NTC unplugged the pin then reads as "too cold" and charging stays off, which is the Review Focus 1 behaviour. Effect on the thresholds (β = 3370 NTC; the parallel resistor lowers the reading, so the real cell must be colder or warmer than nominal): at 0 °C the NTC is 28.1 kΩ; to read that through 250 kΩ in parallel the NTC must reach about 31.7 kΩ, so the cold cutoff moves to about −2.6 °C; the 10 °C half-current step moves to about 8.2 °C; the 45 °C and 60 °C hot thresholds move by less than 1 °C. The shift at 25 °C alone (about 4 %) understates this. It is not a substitute NTC, and no 10 kΩ fixed resistor may be fitted.
 - CHG: open-drain, low while charging, high-Z when done or not charging (SLUSBV8C p.3); pull-up to V3V0 → CHG_STAT
-- Values drawn in Task 2 (controller ruling: RISET from the JLCPCB Basic library): RISET = R8 1.5 kΩ (C25867), so IOUT = KISET / RISET = 135 AΩ / 1.5 kΩ = 90 mA (KISET typ, SLUSBV8C p.5, p.6). This meets the spec's "about 100 mA" (0.6 C for a 150 mAh cell). TS to GND: R9 200 kΩ (C25764). 250 kΩ is not a Basic part; 200 kΩ still keeps the TS pin out of TTDM, and in parallel with the 10 kΩ NTC it shifts the reading by about 5 % (≈ 1 °C). IN: C17 1 µF; OUT: C18 1 µF (C52923); CHG pull-up R10 100 kΩ.
+- Values drawn in Task 2 (controller ruling: RISET from the JLCPCB Basic library): RISET = R8 1.5 kΩ (C25867), so IOUT = KISET / RISET = 135 AΩ / 1.5 kΩ = 90 mA (KISET typ, SLUSBV8C p.5, p.6). This meets the spec's "about 100 mA" (0.6 C for a 150 mAh cell). TS to GND: R9 200 kΩ (C25764). 250 kΩ is not a Basic part; 200 kΩ is inside RTS 1.66–258 kΩ "without entering TTDM" (SLUSBV8C p.5). With the NTC missing TS settles at about 1.475 V, where the folded-back NTC bias current (INTC-FLDBK 4–6.5 µA near 1.525 V) balances 200 kΩ. That is below VTTDM 1.55 V min and above VTS-0°C 1.28 V max (SLUSBV8C Electrical Characteristics, p.5–6), so the charger sits in cold pending (Review Focus 1). Effect on the thresholds (β = 3370 NTC; the parallel resistor lowers the reading, so the real cell must be colder or warmer than nominal): at 0 °C the NTC is 28.1 kΩ; to read that through 200 kΩ in parallel the NTC must reach 32.7 kΩ, so the cold cutoff moves to about −3 °C (−3.3 °C); the 10 °C half-current step moves to about 8 °C (7.8 °C); the 45 °C and 60 °C hot thresholds move by less than 1 °C. The shift at 25 °C alone (about 5 %) understates this. IN: C17 1 µF; OUT: C18 1 µF (C52923); CHG pull-up R10 100 kΩ.
 
 | Ball | Name | Rev A connection (SLUSBV8C p.3) |
 |---|---|---|
@@ -305,7 +305,7 @@ Battery connector, back side, outside the battery area.
 
 Wire pads, back side, no part.
 
-- J4: Qi coil (QI_AC1, QI_AC2); J5: motor (VBAT, MOTOR_N); J6: piezo (PIEZO_PWM side, GND); J7: NTC (NTC, GND)
+- J4: Qi coil (pin 1 QI_COIL, behind the series capacitors C1–C3; pin 2 QI_AC2); J5: motor (VBAT, MOTOR_N); J6: piezo (PIEZO_PWM side, GND); J7: NTC (NTC, GND)
 - Part: none (solder pads for wires)
 - LCSC: none, excluded from BOM and position file
 - Package: 2 SMD pads each, at least 2 × 3 mm per pad (Global Constraints)
@@ -400,16 +400,21 @@ leaves VGS ≈ −1.2 V, beyond the −0.95 V max threshold, and the FET stays
 partly on. A low-side N-FET under the divider is rejected because the ADC tap
 would then sit at VBAT (up to 4.2 V, above VDD + 0.3 V) while the switch is off.
 So: VBAT → Q2 source; Q2 drain → R_top → VBAT_SENSE (ADC) → R_bottom → GND;
-Q2 gate → ~1 MΩ to VBAT and → Q3 drain; Q3 source → GND; Q3 gate ←
+Q2 gate → 100 kΩ to VBAT and → Q3 drain; Q3 source → GND; Q3 gate ←
 VBAT_SENSE_EN (GPIO) with a pull-down so the default is off. Off: no divider
-current and no gate current; leakage limited to the two IDSS values (≤ 1 µA
-each at 20–30 V rating, far less at 4.2 V). The body diode of Q2 (drain →
-source) is reverse-biased in this orientation.
+current. The gate pull-up must be sized for Q3's off-state leakage, because
+that leakage flows through the pull-up and becomes Q2's gate voltage:
+IDSS(Q3) ≤ 1 µA max (PMZB290UNE2 datasheet p.6, at 20 V; less at 4.2 V)
+× 100 kΩ = 0.1 V worst case, well inside Q2's minimum |VGSth| of 0.45 V
+(PMZB1200UPE datasheet p.6). A 1 MΩ pull-up would give up to 1 V and could
+half-open Q2 in sleep. Cost: VBAT / 100 kΩ ≈ 42 µA, only while VBAT_SENSE_EN
+is high. The body diode of Q2 (drain → source) is reverse-biased in this
+orientation.
 
-Values drawn in Task 2 (Basic, 0402): R11 1 MΩ gate pull-up (C26083), R12
+Values drawn in Task 2 (Basic, 0402): R11 100 kΩ gate pull-up (C25741), R12
 100 kΩ top and R13 100 kΩ bottom (C25741), so VBAT_SENSE = VBAT / 2 (max
-2.1 V) and the divider draws about 21 µA while enabled. R14 1 MΩ pull-down on
-VBAT_SENSE_EN. Gate node net name: `Q2_GATE`; divider top: `VBAT_SENSE_TOP`.
+2.1 V); while enabled the divider draws about 21 µA and R11 about 42 µA.
+R14 1 MΩ pull-down (C26083) on VBAT_SENSE_EN. Gate node net name: `Q2_GATE`; divider top: `VBAT_SENSE_TOP`.
 
 ## Q3
 
@@ -443,6 +448,14 @@ OLED VBAT load switch (controller ruling: panel VBAT pin fed from VBAT through a
 | A2 | VIN | VBAT |
 | B1 | GND | GND |
 | B2 | ON | OLED_PWR_EN (GPIO of U1) |
+
+## Sheet-local nets (power)
+
+Net names introduced on `power.kicad_sch` that are not hierarchical. Later
+sheets must not reuse them: QI_COIL, QI_AC1, QI_AC2, QI_BOOT1, QI_BOOT2,
+QI_CLAMP1, QI_CLAMP2, QI_COMM1, QI_COMM2, QI_RECT, QI_ILIM, QI_FOD, QI_TS,
+CHG_ISET, NTC, Q2_GATE, VBAT_SENSE_TOP. Hierarchical labels of the sheet:
+VBAT, VQI_5V, V3V0, QI_PG, CHG_STAT, VBAT_SENSE (outputs), VBAT_SENSE_EN (input).
 
 ## Constraints for later tasks
 

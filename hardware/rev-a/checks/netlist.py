@@ -35,10 +35,14 @@ def normalise(name: str) -> str:
 @functools.lru_cache(maxsize=None)
 def _parse():
     NETLIST.parent.mkdir(exist_ok=True)
-    subprocess.run(
+    res = subprocess.run(
         [KCLI, "sch", "export", "netlist", "--format", "kicadxml",
          "-o", str(NETLIST), str(ROOT_SCH)],
-        check=True, capture_output=True)
+        capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(
+            f"kicad-cli netlist export failed (exit {res.returncode}):\n"
+            f"{res.stderr.strip() or res.stdout.strip()}")
     tree = ET.parse(NETLIST).getroot()
     nets, raw_of = {}, {}
     for net in tree.iter("net"):
@@ -53,6 +57,8 @@ def _parse():
         fields = {f.get("name"): (f.text or "") for f in comp.iter("field")}
         fields["Value"] = comp.findtext("value", "")
         fields["Footprint"] = comp.findtext("footprint", "")
+        src = comp.find("libsource")
+        fields["LibId"] = f"{src.get('lib')}:{src.get('part')}" if src is not None else ""
         comps[comp.get("ref")] = fields
     return nets, comps
 

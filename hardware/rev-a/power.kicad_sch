@@ -8616,7 +8616,7 @@
 				)
 			)
 		)
-		(property "Value" "1M"
+		(property "Value" "100k"
 			(at 260.35 159.004 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8659,7 +8659,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C26083"
+		(property "LCSC" "C25741"
 			(at 256.54 157.48 0)
 			(effects
 				(font
@@ -10750,6 +10750,119 @@
 			(type default)
 		)
 		(uuid "66895b4b-6c63-4933-95bf-9c0431468a5b")
+	)
+	(text "R9 || NTC shifts the thresholds: cold cutoff ≈ −3 °C, 10 °C step ≈ 8 °C, 45/60 °C hot thresholds < 1 °C. R9 must stay ≤ 258 kΩ (RTS max, else TTDM)."
+		(exclude_from_sim no)
+		(at 218.44 129.54 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "7b4cb1d6-7ac1-4e12-b989-4f3dfa069fd1")
+	)
+	(wire
+		(pts
+			(xy 45.72 57.15) (xy 55.88 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f628fdd5-8087-4ddf-bd26-9bd909791199")
+	)
+	(wire
+		(pts
+			(xy 55.88 57.15) (xy 66.04 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "08fec945-decc-44c7-b3dc-f1d5a3a0a8df")
+	)
+	(junction
+		(at 55.88 57.15)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "21a52a66-10e6-46ee-8767-8e9fb023f449")
+	)
+	(wire
+		(pts
+			(xy 45.72 69.85) (xy 55.88 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c61dcae4-5980-497d-bbb3-b82616872a0f")
+	)
+	(wire
+		(pts
+			(xy 55.88 69.85) (xy 66.04 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fb876576-8c6b-4320-be2d-070a468dfa8c")
+	)
+	(junction
+		(at 55.88 69.85)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8b9c8945-836c-4c7c-aaac-834491f8511b")
+	)
+	(wire
+		(pts
+			(xy 78.74 57.15) (xy 88.9 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f0ac3d4e-ab64-4b35-b514-1cbd05883d8c")
+	)
+	(wire
+		(pts
+			(xy 78.74 69.85) (xy 88.9 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a6c44b3b-5c12-4e05-944f-f28852820b5f")
+	)
+	(wire
+		(pts
+			(xy 160.02 133.35) (xy 167.64 133.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "48ef9f3c-5f42-42ab-ab47-382cbce70180")
+	)
+	(wire
+		(pts
+			(xy 175.26 133.35) (xy 182.88 133.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4061662a-97b1-4e7b-aa46-31fe79a93d49")
+	)
+	(wire
+		(pts
+			(xy 175.26 146.05) (xy 182.88 146.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1a291679-ae8f-4763-9164-fab0014d53e5")
 	)
 	(sheet_instances
 		(path "/"

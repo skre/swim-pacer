@@ -1,5 +1,5 @@
 import unittest
-from netlist import refs, nets_of, net_of, ohms
+from netlist import refs, nets_of, net_of, ohms, fields
 
 
 def resistors(net):
@@ -30,6 +30,9 @@ class Power(unittest.TestCase):
         self.assertTrue(r.startswith("R"), r)
         self.assertEqual({"NTC", "GND"}, nets_of(r), f"{r} must go from NTC to GND")
         self.assertGreaterEqual(ohms(r), 200e3, f"{r} too small: it would stand in for the NTC")
+        # RTS max without entering TTDM (SLUSBV8C p.5): larger lets TS float
+        # into TTDM with the NTC missing, which disables TS monitoring.
+        self.assertLessEqual(ohms(r), 258e3, f"{r} too large: TS would enter TTDM without NTC")
 
     def test_ldo_fed_from_battery_only(self):            # Review Focus 4
         self.assertIn("VBAT", nets_of("U5"))
@@ -38,6 +41,11 @@ class Power(unittest.TestCase):
 
     def test_battery_sense_is_switched(self):            # Review Focus 2
         # (a) the divider hangs behind high-side P-FET Q2, not on VBAT
+        q2, q3 = fields("Q2"), fields("Q3")
+        self.assertEqual("Transistor_FET:Q_PMOS_GSD", q2["LibId"], "Q2 must be a P-FET symbol")
+        self.assertEqual(("PMZB1200UPE", "C547290"), (q2["Value"], q2["LCSC"]), "Q2 part")
+        self.assertEqual("Transistor_FET:Q_NMOS_GSD", q3["LibId"], "Q3 must be an N-FET symbol")
+        self.assertEqual(("PMZB290UNE2", "C547294"), (q3["Value"], q3["LCSC"]), "Q3 part")
         self.assertEqual("VBAT", net_of("Q2", "2"), "Q2 source on VBAT")
         drain = net_of("Q2", "3")
         self.assertNotIn(drain, (None, "VBAT", "GND", "VBAT_SENSE"))
@@ -63,6 +71,11 @@ class Power(unittest.TestCase):
         (pull_up,) = resistors("VBAT")
         self.assertEqual({"VBAT", gate}, nets_of(pull_up))
         self.assertEqual({"Q2", "Q3", pull_up}, refs(gate), "Q2 gate node holds more than Q2, Q3, pull-up")
+        # Q3 off-state leakage (IDSS <= 1 uA, PMZB290UNE2 datasheet) flows
+        # through the pull-up; the gate drop must stay well under Q2's
+        # minimum |VGSth| of 0.45 V (PMZB1200UPE p.6). 100 kOhm -> 0.1 V.
+        self.assertLessEqual(ohms(pull_up) * 1e-6, 0.1,
+                             f"{pull_up} too weak: Q3 leakage could half-open Q2")
 
 
 if __name__ == "__main__":
