@@ -30,7 +30,8 @@ read 2026-12-29).
 Raytac nRF52840 module with chip antenna. Front side.
 
 - Part: Raytac MDBT50Q-1MV2 (order code MD-240A3-007R tape & reel) (Raytac spec p.22)
-- LCSC: C5118826. Not in the JLCPCB in-stock catalogue on 2026-12-29 (LCSC page shows no stock). Order through JLCPCB parts pre-order / global sourcing, or mark `consigned` in the BOM if that fails. JLCPCB: "Extended", "Standard Only".
+- LCSC: C5118826. Not in JLCPCB stock as of 2026-12-29; pre-order or consign (mark `consigned` in the BOM if the pre-order fails). JLCPCB: "Extended", "Standard Only".
+- Pending decision: the user is deciding whether to switch U1 to Ebyte E73-2G4M08S1C (C356849, in stock). Not switched; everything below is for the MDBT50Q-1MV2.
 - Package: SMD-61P, 10.5 × 15.5 mm, 61 pads 0.6 × 0.4 mm (Raytac spec p.7, p.10)
 - Height: 2.05 mm nominal, 2.25 mm max (+0.20) (Raytac spec p.7)
 - Datasheet: https://www.raytac.com/download/index.php?index_id=43 (Raytac "MDBT50Q-1MV2 / MDBT50Q-P1MV2 Approval Sheet", Version L, 2023-05-24)
@@ -195,6 +196,7 @@ output the spec asks for (the bq25100 has PRE-TERM on that ball).
 - Datasheet: https://www.ti.com/lit/ds/symlink/tps3421.pdf (SBVS211B, April 2015)
 - Function: RST (open-drain, active low) asserts when PB1 and PB2 are both low for tTIMER, then stays low for a fixed tRST and releases even if the buttons are still held (SBVS211B p.1, p.3)
 - Timing: TPS3421EG with TS = GND: tTIMER 7.5 s typ (6.0 s min, 9.0 s max); TS = VCC selects 0 s, factory test only. tRST 400 ms typ (320–480 ms) (SBVS211B p.5, p.11)
+- **Deviation (accepted by the controller):** the plan asks for a 7–12 s delay; the 6.0 s minimum is below 7 s. Accepted because no TPS342x option combines a longer delay with a fixed reset pulse: TPS3420D (12.5 s) holds RST until a button is released, which breaks the "reset with buttons still held enters the bootloader" gesture (see "Parts not used"). User documentation says "hold LEFT and RIGHT for about 8 s", not 10 s. Also listed in README "Exclusions and deviations".
 - Inputs: no internal pull-ups; external pull-ups to VCC are required; VIH 0.7 × VCC, VIL 0.3 × VCC, input current ±50 nA (SBVS211B p.5, p.9)
 - Supply: 1.6–6.5 V, 250 nA typ at 3.3 V, 1 µA max to 85 °C at 6.5 V; 0.1 µF at VCC (SBVS211B p.3, p.5)
 
@@ -242,7 +244,7 @@ Needed: the module has no 32.768 kHz crystal (see Open questions).
 - Datasheet: https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588894242030686208 (Epson "FC-12D / FC-12M" sheet, the copy actually read; JLCPCB links it from C96341, the 9 pF variant). LCSC lists C55208 as 12.5 pF, consistent with the datasheet.
 - Crystal: CL 12.5 pF (the only FC-12M value), ESR 90 kΩ max, C0 1.3 pF typ, drive level 0.5 µW max (FC-12M datasheet p.1)
 - nRF52840 LFXO limits: CL 12.5 pF max, C0 2 pF, ESR 100 kΩ, drive level 0.5 µW, Cpin 4 pF (nRF52840 PS v1.1 p.97). The crystal meets all of them.
-- Load capacitors: C1 = C2 = 2 × CL − Cpin − Cpcb ≈ 25 − 4 − 1 = 20 pF (NP0); the formula is Nordic's rule of thumb as quoted on Nordic DevZone, **UNVERIFIED** against the PS figure (which is an image). The Raytac reference circuit shows 12 pF caps for its own (unnamed) crystal (Raytac spec p.40), which suits a lower-CL crystal, not this one.
+- Load capacitors: **20 pF NP0 (C0G), 0402, one from XL1 to GND and one from XL2 to GND.** Computed from the crystal's specified CL = 12.5 pF (FC-12M datasheet p.1). The crystal sees the two load branches in series: CL = C1'·C2' / (C1' + C2'), with C1' = C1 + Cpin + Cpcb and C2' likewise. With C1 = C2 = C this gives CL = (C + Cpin + Cpcb) / 2, so C = 2·CL − Cpin − Cpcb = 2·12.5 − 4 − 1 = 20 pF. Cpin = 4 pF is the nRF52840 XL1/XL2 input capacitance (nRF52840 PS v1.1 p.97); Cpcb = 1 pF per pin is an assumed trace capacitance for a short layout (not a datasheet value). If Cpcb turns out 0–2 pF, the result is 19–21 pF, so 20 pF stands. The Raytac reference circuit's 12 pF (Raytac spec p.40) is for a lower-CL crystal and does not apply.
 
 ## J1
 
@@ -295,6 +297,7 @@ Wire pads, back side, no part.
 - LCSC: none, excluded from BOM and position file
 - Package: 2 SMD pads each, at least 2 × 3 mm per pad (Global Constraints)
 - Height: 0 mm on the board; solder joint plus wire ≈ 1 mm (estimate, not from a datasheet)
+- The joint is at the 1.0 mm back-side limit, so every wire must leave its pad along the board plane (pads oriented so the wire runs flat to the board edge or to its part), never bent up towards the battery.
 - Datasheet: n/a
 
 ## TP1–TP5
@@ -400,6 +403,45 @@ Gate driver for Q2, back side. Same part as Q1.
 - Height: 0.50 mm max (PMZB290UNE2 datasheet p.11)
 - Datasheet: https://assets.nexperia.com/documents/data-sheet/PMZB290UNE2.pdf
 - Pins: 1 G = VBAT_SENSE_EN, 2 S = GND, 3 D = Q2 gate node (PMZB290UNE2 datasheet p.2)
+
+## U8
+
+OLED VBAT load switch (controller ruling: panel VBAT pin fed from VBAT through a switch on new net `OLED_PWR_EN`). Back side.
+
+- Part: Texas Instruments TPS22916CYFPR (1–5.5 V, 2 A, 60 mΩ load switch; "C" = slow turn-on, quick output discharge, active-high ON) (TPS22916 SLVSDO5F p.1)
+- LCSC: C2680319 (stock 595, Extended)
+- Package: DSBGA-4 (YFP0004), 0.78 × 0.78 mm, 0.4 mm ball pitch (SLVSDO5F p.1, p.24); needs Standard PCBA like U4
+- Height: 0.5 mm max (SLVSDO5F p.24)
+- Datasheet: https://www.ti.com/lit/ds/symlink/tps22916.pdf (SLVSDO5F, Dec. 2021)
+- Off-state leakage: ISD,VIN 10 nA typ, 100 nA max (−40 to +85 °C, TPS22916B/C/CN, disabled, VOUT = GND) (SLVSDO5F p.5)
+- On: IQ 0.5 µA typ / 1.0 µA max; RON 70 mΩ typ / 90 mΩ max at VIN 3.6 V, 25 °C (SLVSDO5F p.5)
+- ON pin: VIH ≥ 1.0 V, VIL ≤ 0.35 V (a 3.0 V GPIO drives it directly, no driver transistor); smart pull-down 750 kΩ typ while ON is low, disconnected once ON is driven high, ON leakage ±10 nA (SLVSDO5F p.1, p.4, p.5). The switch therefore stays off while U1 is in reset or its GPIO is floating, and no external pull-down is needed.
+- Quick output discharge 150 Ω when disabled; reverse-current blocking when enabled (SLVSDO5F p.1, p.5)
+- Why not discrete P-FET + N-FET: datasheet-specified off leakage at the operating voltage (100 nA max) and one part instead of two; Q4/Q5 are not used.
+
+| Ball | Name (SLVSDO5F p.3) | Net |
+|---|---|---|
+| A1 | VOUT | OLED_VBAT (J1 pin 6) |
+| A2 | VIN | VBAT |
+| B1 | GND | GND |
+| B2 | ON | OLED_PWR_EN (GPIO of U1) |
+
+## Constraints for later tasks
+
+Decisions recorded from the Task 1 review (controller rulings). Later tasks must follow them.
+
+1. **U6 reset delay (deviation, accepted).** TPS3421EG tTIMER is 6.0 / 7.5 / 9.0 s min/typ/max, below the plan's 7 s minimum. Accepted; documentation says "about 8 s", not 10 s. See U6 and README.
+2. **OLED supply.** The panel's VBAT pin (J1 pin 6) is fed from VBAT through U8, controlled by net `OLED_PWR_EN` from a full-drive GPIO of U1. Switch off = no charge-pump supply, removing the panel's VBAT/VCC sleep current (ICC,SLEEP up to 5 µA max, ER-OLED0.96-1 datasheet p.14). Note: the panel's logic supply VDD (J1 pin 9) stays on V3V0 per this ruling, so the VDD sleep current (IDD,SLEEP 1 µA typ, 5 µA max, same page) remains unless the panel is also put to sleep or VDD is switched too. The ruling says "switch off = panel fully unpowered"; strictly that needs VDD switched as well, which this ruling does not provide: flagged for the controller. If VDD is ever switched, I²C pull-ups to V3V0 would back-feed an unpowered panel through its I/O pins.
+3. **OLED below 3.5 V.** The panel's DC/DC needs VBAT 3.5–4.2 V (ER-OLED0.96-1 datasheet p.14), the cell runs down to about 3.0 V. Hardware unchanged; firmware treats 3.5 V battery voltage as the low-battery threshold for the display (display off below it).
+4. **U7 flash deep power-down.** Standby current is 5 µA typ / 24 µA max, deep power-down 0.007 µA typ / 0.35 µA max (MX25R6435F p.66). Firmware must send the deep-power-down command (B9h, MX25R6435F p.52) before entering system-off, otherwise the 15 µA sleep target cannot be met. If U7 is unpopulated nothing changes (QSPI_CS pull-up still fitted).
+5. **U3 TS/CTRL:** 10 kΩ to GND, no second NTC (SLUSB62D p.6 sanctions this when the receiver's NTC function is not used).
+6. **U4 TS:** the 250 kΩ from TS to GND is required (SLUSBV8C p.3), so a missing NTC reads "too cold" and blocks charging. No 10 kΩ fixed resistor on TS.
+7. **nRESET bring-up.** P0.18 only acts as nRESET after UICR PSELRESET[0] and [1] are both programmed with the pin (nRF52840 PS v1.1 p.45, p.69). The first SWD flash (bootloader) must write them; until then neither the two-button reset (U6) nor the Tag-Connect nRESET pad resets the chip.
+8. **Y1 load capacitors:** 20 pF NP0 each, computed in the Y1 section from CL = 12.5 pF.
+9. **U1 availability:** not in JLCPCB stock as of 2026-12-29; pre-order or consign. A switch to Ebyte E73-2G4M08S1C (C356849) is under consideration by the user and not made.
+10. **J4–J7 wires** must leave along the board plane (joint at the 1.0 mm back-side limit).
+11. **Board thickness:** `swim-pacer-rev-a.kicad_pcb` as created says `(thickness 1.6)`; the layout task must set it to 0.8 mm.
+12. **Sleep budget (typical / worst-case max, from the datasheets above):** U1 system-off 0.4 µA typ; U5 IQ 25 nA typ; U6 0.25 µA typ (1 µA max at 6.5 V); U7 DPD 0.007 / 0.35 µA; U8 off 0.01 / 0.1 µA; U4 battery drain 75 nA max; OLED VDD 1 / 5 µA; BMI270 suspend current not yet recorded (Task 3/4 to add). The typical total stays well below 15 µA; the worst case depends on the OLED VDD and the IMU.
 
 ## Off-board parts (bought separately)
 

@@ -8,3 +8,5 @@ _autosave-*
 # Python and OS clutter
 __pycache__/
 .DS_Store
+# check reports
+build/
