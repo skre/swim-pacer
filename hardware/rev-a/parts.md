@@ -38,6 +38,8 @@ Raytac nRF52840 module with chip antenna. Front side.
 - Supply: 1.7–5.5 V; System OFF 0.4 µA at 3 V without RAM retention (Raytac spec p.6; nRF52840 PS v1.1 p.56)
 - RF keep-out: no ground or copper on any layer in a 3.8 mm band across the antenna end (module top edge), as wide as possible; plus a top-layer no-ground area 1.6 × 1.2 mm whose left edge is 2.95 mm from the module's left edge, just below the band. Place at a board edge (Raytac spec p.11, p.12).
 - Pad coordinates (top view, origin bottom-left of module, mm) are on Raytac spec p.10; the footprint task must take them from there.
+- KiCad (Task 3): symbol `RF_Module:MDBT50Q-1MV2` (61 pins; every pin number and name checked against the pin table, Raytac spec p.14–17) and footprint `RF_Module:Raytac_MDBT50Q` (61 pads 0.6 × 0.4 mm, `attr smd`, antenna keep-out zones included). All 61 pad centres checked against Raytac spec p.10: footprint (x, y) = Raytac (x − 5.25, 7.75 − y), e.g. pad 1 (0.6, 11.5) → (−4.65, −3.75), pad 33 (10.05, 0.6) → (4.8, 7.15), pad 61 (7.25, 7.2) → (2.0, 0.55). The p.10 land drawing is in the -1MV2 (chip antenna) approval sheet, so the footprint is the -1MV2 land.
+- Supply pins (Task 3, Raytac spec p.40 "Reg0 DC/DC and LDO mode disabled" and p.46 "USB disabled"): VDD (28) and VDDH (30) tied to V3V0 with one 10 µF at VDD (C11 of the reference circuit); DCCH (31) not connected; VBUS (32) tied to GND as drawn on p.46; D− (34) and D+ (35) not connected ("leave D+ & D− as NC", p.46).
 
 Pin table (Raytac spec p.14–17, p.7 for positions):
 
@@ -47,7 +49,7 @@ Pin table (Raytac spec p.14–17, p.7 for positions):
 | 28 | VDD | V3V0 |
 | 30 | VDDH | V3V0 (tied to VDD: normal-voltage mode, Raytac spec p.40) |
 | 31 | DCCH | not connected (no REG0 DC/DC) |
-| 32 | VBUS | not connected / GND per "USB disabled" circuit (Raytac spec p.46 shows VBUS to GND) |
+| 32 | VBUS | GND, as the "USB disabled" circuit draws it (Raytac spec p.46); drawn so in Task 3 |
 | 34, 35 | D−, D+ | not connected (USB disabled, Raytac spec p.46) |
 | 17 | P0.00 / XL1 | XL1 (Y1) |
 | 18 | P0.01 / XL2 | XL2 (Y1) |
@@ -212,6 +214,8 @@ output the spec asks for (the bq25100 has PRE-TERM on that ball).
 - **Deviation (accepted by the controller):** the plan asks for a 7–12 s delay; the 6.0 s minimum is below 7 s. Accepted because no TPS342x option combines a longer delay with a fixed reset pulse: TPS3420D (12.5 s) holds RST until a button is released, which breaks the "reset with buttons still held enters the bootloader" gesture (see "Parts not used"). User documentation says "hold LEFT and RIGHT for about 8 s", not 10 s. Also listed in README "Exclusions and deviations".
 - Inputs: no internal pull-ups; external pull-ups to VCC are required; VIH 0.7 × VCC, VIL 0.3 × VCC, input current ±50 nA (SBVS211B p.5, p.9)
 - Supply: 1.6–6.5 V, 250 nA typ at 3.3 V, 1 µA max to 85 °C at 6.5 V; 0.1 µF at VCC (SBVS211B p.3, p.5)
+- RST output: open-drain, "a pullup resistor must be used" (SBVS211B p.11); VOL 0.3 V max at 5 mA sink, VCC ≥ 3.3 V (SBVS211B p.5)
+- KiCad (Task 3): project symbol `swim-pacer:TPS3421EGDRY` (pins per SBVS211B p.3); footprint `Package_SON:Texas_USON-6_1x1.45mm_P0.5mm_SMD`, checked against the DRY0006A land pattern (SBVS211B p.27, solder-mask-defined variant): pads at 0.5 mm pitch, rows 0.6 mm apart, mask openings 0.3 × 0.2 mm (pin 1 0.35 × 0.2 mm) through a −0.05 mm mask margin on 0.4 × 0.3 mm copper.
 
 | Pin | Name | Rev A connection (SBVS211B p.3) |
 |---|---|---|
@@ -233,6 +237,8 @@ output the spec asks for (the bq25100 has PRE-TERM on that ball).
 - Exposed pad: leave floating or tie to GND, nothing else; no vias or traces under it (MX25R6435F p.80)
 - WP#/SIO2 and RESET#/SIO3 have internal pull-ups only while not connected externally (MX25R6435F p.8)
 - This is the flash used on Nordic's nRF52840 DK (**UNVERIFIED**, from memory, not used for any decision)
+- MX25R6435FZNIL0 is the RESET# option ("0" = RESET#) in Ultra Low Power default mode (MX25R6435F p.77, p.78)
+- KiCad (Task 3): symbol `Memory_Flash:MX25R3235FZNxx0` (the 32 Mbit sibling with the same WSON-8 pinout and RESET#/SIO3 on pin 7; pins checked against MX25R6435F p.8), value set to MX25R6435FZNIL0; footprint `Package_SON:WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4mm` (EP 3.4 × 4.0 mm as above). EP (pin 9) on GND.
 
 | Pin | Name | Rev A connection (MX25R6435F p.8) |
 |---|---|---|
@@ -253,6 +259,7 @@ Needed: the module has no 32.768 kHz crystal (see Open questions).
 - Part: Seiko Epson FC-12M 32.768 kHz, CL 12.5 pF, ±20 ppm, order no. X1A0000610002
 - LCSC: C55208 (stock 13816, Extended)
 - Package: SMD 2012, 2.05 × 1.2 mm, 2 terminals (#1, #2, no polarity); use the recommended footprint drawn on the datasheet; no copper in the hatched area between the pads (FC-12M datasheet p.1)
+- Footprint (Task 3): `swim-pacer:Crystal_Epson_FC-12M_2.05x1.2mm`, drawn from the FC-12M "Footprint (Recommended)": two pads 0.7 × 1.4 mm, centres 1.5 mm apart (0.8 mm gap, no copper or tracks in it) (FC-12M datasheet p.1). KiCad's stock `Crystal_SMD_2012-2Pin_2.0x1.2mm` (0.6 × 1.1 mm pads, 1.4 mm centres) is not the Epson land and is not used.
 - Height: 0.6 mm max (FC-12M datasheet p.1)
 - Datasheet: https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588894242030686208 (Epson "FC-12D / FC-12M" sheet, the copy actually read; JLCPCB links it from C96341, the 9 pF variant). LCSC lists C55208 as 12.5 pF, consistent with the datasheet.
 - Crystal: CL 12.5 pF (the only FC-12M value), ESR 90 kΩ max, C0 1.3 pF typ, drive level 0.5 µW max (FC-12M datasheet p.1)
@@ -288,7 +295,7 @@ Battery connector, back side, outside the battery area.
 
 - Part: Tag-Connect TC2030-NL footprint (no part; cable TC2030-CTX-NL is bought separately)
 - LCSC: none, footprint only, nothing assembled; excluded from BOM and position file
-- Package: TC2030 6-pad footprint with 3 locating holes ("NL" = no-legs version) (**UNVERIFIED** dimensions: the TC2030-IDC-NL footprint drawing was not obtained; use KiCad's `Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical` and check it against Tag-Connect's drawing before ordering)
+- Package: TC2030 6-pad footprint with 3 locating holes ("NL" = no-legs version). KiCad's `Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical` checked in Task 3 against Tag-Connect drawing "Footprint for TC2030-IDC-NL-FP", rev B, 12/05/19, sheet 1 (https://www.tag-connect.com/wp-content/uploads/bsk-pdf-manager/2019/12/TC2030-IDC-NL-Datasheet-Rev-B.pdf, p.1): pads Ø0.787 mm at 1.27 mm pitch, rows 1.27 mm apart; single locating hole Ø0.991 mm on the pad-1/2 end, 1.27 mm beyond the pad column; two holes on the pad-5/6 end, 5.08 mm from the single hole and ±1.016 mm off the axis. Numbering (top view, single hole on the left): pad 1 lower left, pad 2 upper left, pad 5 lower right, pad 6 upper right, i.e. odd pads in one row, even pads in the other. The KiCad footprint matches all of this (pad 1 at (−1.27, +0.635), pad 2 at (−1.27, −0.635), KiCad y pointing down) and has no paste on the pads, as note 3 of the drawing requires. Pad-to-signal mapping below is the TC2030-CTX cable table, which uses the same pad numbers.
 - Height: 0 mm (pads only)
 - Datasheet: https://www.tag-connect.com/wp-content/uploads/bsk-pdf-manager/TC2030-CTX_1.pdf (TC2030-CTX cable pinout)
 
@@ -299,7 +306,7 @@ Battery connector, back side, outside the battery area.
 | 3 | nRESET | NRESET |
 | 4 | SWCLK | SWDCLK |
 | 5 | GND | GND |
-| 6 | SWO | not connected (or a spare GPIO) |
+| 6 | SWO | not connected: the nRF52840's SWO/TRACEDATA0 is P1.00, which carries QSPI_IO3 (Raytac spec p.16) |
 
 ## J4, J5, J6, J7
 
@@ -457,6 +464,16 @@ QI_CLAMP1, QI_CLAMP2, QI_COMM1, QI_COMM2, QI_RECT, QI_ILIM, QI_FOD, QI_TS,
 CHG_ISET, NTC, Q2_GATE, VBAT_SENSE_TOP. Hierarchical labels of the sheet:
 VBAT, VQI_5V, V3V0, QI_PG, CHG_STAT, VBAT_SENSE (outputs), VBAT_SENSE_EN (input).
 
+## Sheet-local nets (mcu)
+
+Net names introduced on `mcu.kicad_sch` that are not hierarchical (all from
+the fixed-names list): XL1, XL2, SWDIO, SWDCLK, NRESET, QSPI_CS, QSPI_CLK,
+QSPI_IO0–QSPI_IO3. Hierarchical labels of the sheet: V3V0, QI_PG, CHG_STAT,
+VBAT_SENSE, BTN_LEFT, BTN_MID, BTN_RIGHT, IMU_INT1 (inputs); VBAT_SENSE_EN,
+LED_STATUS, MOTOR_EN, PIEZO_PWM, OLED_PWR_EN, OLED_RES (outputs); I2C_SDA,
+I2C_SCL (bidirectional). Already wired at the root (Task 3): V3V0, QI_PG,
+CHG_STAT, VBAT_SENSE, VBAT_SENSE_EN between the power and mcu sheet symbols.
+
 ## Constraints for later tasks
 
 Decisions recorded from the Task 1 review (controller rulings). Later tasks must follow them.
@@ -473,6 +490,11 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
 10. **J4–J7 wires** must leave along the board plane (joint at the 1.0 mm back-side limit).
 11. **Board thickness:** `swim-pacer-rev-a.kicad_pcb` as created says `(thickness 1.6)`; the layout task must set it to 0.8 mm.
 12. **Sleep budget (typical / worst-case max, from the datasheets above):** U1 system-off 0.4 µA typ; U5 IQ 25 nA typ; U6 0.25 µA typ (1 µA max at 6.5 V); U7 DPD 0.007 / 0.35 µA; U8 off 0.01 / 0.1 µA; U4 battery drain 75 nA max; OLED VDD 1 / 5 µA; BMI270 suspend current not yet recorded (Task 3/4 to add). The typical total stays well below 15 µA; the worst case depends on the OLED VDD and the IMU.
+
+13. **Button pull-ups (Task 3 → Task 4).** BTN_LEFT and BTN_RIGHT already have 100 kΩ pull-ups to V3V0 on the mcu sheet (R16, R17), because U6 has no internal pull-ups and must work while U1 is in reset or its GPIOs are unconfigured (SBVS211B p.11). Task 4 must not add more pull-ups on those two nets. BTN_MID goes only to U1 (P1.11); a 100 kΩ pull-up in Task 4 or U1's internal pull-up (11–16 kΩ, nRF52840 PS v1.1 p.157) is enough. Buttons idle high, so the pull-ups draw current only while pressed (Review Focus 2).
+14. **NRESET pull-up.** R15 10 kΩ to V3V0 on the mcu sheet: U6's open-drain RST needs one (SBVS211B p.11), and the nRF52840 PS v1.1 gives no value for a reset-pin pull-up. NRESET idles high, so no sleep current.
+15. **QSPI flash pins in sleep (firmware).** WP#/SIO2 and RESET#/SIO3 lose their internal pull-ups once connected (MX25R6435F p.8). Before system-off, firmware must leave P0.22 (QSPI_IO2) and P1.00 (QSPI_IO3) driven high or pulled up (GPIO configuration is retained in system-off), and QSPI_CS high, so the flash stays in deep power-down. The QSPI pins should be configured with high drive (H0H1) for 32 MHz operation.
+16. **NFC pins.** P0.09 and P0.10 are unused and left as NFC pads (no-connect); firmware need not change UICR NFCPINS.
 
 ## Off-board parts (bought separately)
 
@@ -568,3 +590,62 @@ No 20 mm candidate with a datasheet was found; the smallest verified coil is 22 
 - XC6206 / TLV755 / TPS7A02 in SOT-23-5: too tall for the back side (SOT-23 class bodies exceed 1.0 mm); not datasheet-checked because rejected on package class alone.
 - BQ25100 (bq2510x without CHG output) and BQ25100A/H (other float voltages): see U4.
 - TPS3420: holds RST until a button is released, which defeats "reset with buttons still held enters the bootloader"; TPS3421 gives a fixed 400 ms pulse (SBVS211B p.1).
+
+## Pin assignment
+
+U1 (MDBT50Q-1MV2) port pins chosen in Task 3. Pad numbers and pin notes from
+the Raytac spec p.14–17 (positions p.7) and the nRF52840 PS v1.1 pin table
+(p.576–578). "Low frequency only" = standard drive, signals up to 10 kHz, no
+SPI/I²C/UART/PWM (Raytac spec p.17); used here only for static levels,
+button and status inputs, and the ADC. Every PWM, I²C and QSPI signal is on a
+full-drive GPIO. The QSPI group uses the pins the PS and Raytac mark "QSPI"
+(P0.19 SCK; P0.21, P0.22, P0.23, P1.00 data); the recommended CSN pin P0.18 is
+the reset pin, so QSPI_CS goes to its neighbour P0.17. QSPI pins are freely
+assignable through PSEL (nRF52840 PS v1.1 p.287). Layout: the QSPI group, I²C,
+PWM and OLED lines leave from the bottom row and right column of the module
+(pads 15–49), away from the antenna end; the low-frequency pads of the left
+column (pads 3–14) take only slow signals. Test `checks/test_mcu.py` checks
+every row of this table against the netlist.
+
+| Net | Port pin | Pad | Note |
+|---|---|---|---|
+| V3V0 | VDD, VDDH | 28, 30 | tied, normal-voltage mode, 10 µF C21 (Raytac spec p.40) |
+| GND | VBUS | 32 | USB disabled (Raytac spec p.46) |
+| XL1 | P0.00/XL1 | 17 | Y1, 20 pF C22 |
+| XL2 | P0.01/XL2 | 18 | Y1, 20 pF C23 |
+| SWDIO | SWDIO | 51 | J3 pad 2 |
+| SWDCLK | SWDCLK | 53 | J3 pad 4 |
+| NRESET | P0.18/nRESET | 40 | J3 pad 3, U6 RST, R15 10 kΩ pull-up; needs UICR PSELRESET (constraint 7) |
+| QSPI_CS | P0.17 | 41 | full drive; R18 100 kΩ pull-up |
+| QSPI_CLK | P0.19 | 42 | full drive, PS "QSPI/SCK" |
+| QSPI_IO0 | P0.21 | 43 | full drive, PS "QSPI" |
+| QSPI_IO1 | P0.23 | 45 | full drive, PS "QSPI" |
+| QSPI_IO2 | P0.22 | 46 | full drive, PS "QSPI" |
+| QSPI_IO3 | P1.00 | 47 | full drive, PS "QSPI"; also SWO/TRACEDATA0, so no SWO on J3 |
+| I2C_SCL | P0.27 | 16 | full drive |
+| I2C_SDA | P0.26 | 19 | full drive |
+| IMU_INT1 | P0.06 | 22 | full drive (input) |
+| PIEZO_PWM | P0.24 | 48 | full drive, PWM |
+| MOTOR_EN | P0.25 | 49 | full drive, PWM-capable |
+| LED_STATUS | P0.13 | 37 | full drive, PWM-capable |
+| OLED_PWR_EN | P0.15 | 39 | full drive (constraint 2) |
+| OLED_RES | P0.14 | 36 | full drive |
+| BTN_LEFT | P1.10 | 3 | low frequency only; input, R16 pull-up, also U6 PB1 |
+| BTN_MID | P1.11 | 4 | low frequency only; input |
+| BTN_RIGHT | P1.13 | 6 | low frequency only; input, R17 pull-up, also U6 PB2 |
+| VBAT_SENSE_EN | P1.15 | 8 | low frequency only; static output |
+| VBAT_SENSE | P0.29/AIN5 | 10 | AIN5; low frequency only (analog use) |
+| QI_PG | P0.31 | 12 | low frequency only; open-drain status input (AIN7 unused) |
+| CHG_STAT | P0.30 | 14 | low frequency only; open-drain status input (AIN6 unused) |
+
+Not connected (no-connect flags): pads 5, 7, 9, 11, 13 (P1.12, P1.14, P0.03,
+P0.02, P0.28), 20, 21 (P0.04, P0.05), 23–27 and 29 (P0.07, P0.08, P1.08,
+P1.09, P0.11, P0.12), 31 (DCCH), 34, 35 (D−, D+), 38 (P0.16), 44 (P0.20), 50
+(P1.02), 52, 54 (P0.09/NFC1, P0.10/NFC2), 56–61 (P1.04, P1.06, P1.07, P1.05,
+P1.03, P1.01). Spare full-drive GPIOs: P0.04, P0.05, P0.07, P0.08, P1.08,
+P1.09, P0.11, P0.12, P0.16, P0.20.
+
+The BMI270 and the OLED need no further U1 pin: BMI270 INT2 stays unconnected
+(see U2), and the OLED runs in I²C mode with D/C# (SA0) on GND, so its only
+MCU lines are I2C_SCL, I2C_SDA, OLED_RES and, through U8, OLED_PWR_EN (see
+OLED panel).

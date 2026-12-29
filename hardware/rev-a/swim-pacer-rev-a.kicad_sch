@@ -1,29 +1,239 @@
-(kicad_sch (version 20260101) (generator "eeschema") (generator_version "10.0")
-
-  (uuid 1de750cb-54fe-4684-85f7-5b8cf7bdc9be)
-
-  (paper "A4")
-
-  (lib_symbols
-  )
-
-  (sheet (at 25.4 25.4) (size 30.48 30.48) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "66332e44-f6ba-4780-83cb-d205f83872fb")
-    (property "Sheetname" "power" (at 27.94 24.13 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "power.kicad_sch" (at 27.94 57.15 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "swim-pacer-rev-a"
-        (path "/1de750cb-54fe-4684-85f7-5b8cf7bdc9be" (page "2"))
-      )
-    )
-  )
-  (sheet_instances
-    (path "/" (page "1"))
-  )
+(kicad_sch
+	(version 20260101)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid 1de750cb-54fe-4684-85f7-5b8cf7bdc9be)
+	(paper "A4")
+	(lib_symbols)
+	(sheet
+		(at 25.4 25.4)
+		(size 30.48 30.48)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type default)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "66332e44-f6ba-4780-83cb-d205f83872fb")
+		(property "Sheetname" "power"
+			(at 27.94 24.13 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 27.94 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "swim-pacer-rev-a"
+				(path "/1de750cb-54fe-4684-85f7-5b8cf7bdc9be"
+					(page "2")
+				)
+			)
+		)
+		(pin "V3V0" output
+			(at 55.88 30.48 0)
+			(uuid "7bf717f5-683c-419f-972a-ff9e3c683a9d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "QI_PG" output
+			(at 55.88 33.02 0)
+			(uuid "1162cffb-aae2-4766-a211-bdaad7e92e2c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "CHG_STAT" output
+			(at 55.88 35.56 0)
+			(uuid "c0d8e580-cee0-44d1-83bb-32bf32b63887")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "VBAT_SENSE" output
+			(at 55.88 38.1 0)
+			(uuid "b6eca75d-2df9-4fc0-98bd-b6f54c0d4af0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "VBAT_SENSE_EN" input
+			(at 55.88 40.64 0)
+			(uuid "f0053550-9c19-4b99-94dc-07f82b448c8e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(sheet
+		(at 101.6 25.4)
+		(size 30.48 76.2)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type default)
+		)
+		(fill
+			(color 0 0 0 0.0)
+		)
+		(uuid "dd5620c5-9d0c-45dd-b933-01d5262a6b81")
+		(property "Sheetname" "mcu"
+			(at 104.14 24.13 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 104.14 102.87 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "swim-pacer-rev-a"
+				(path "/1de750cb-54fe-4684-85f7-5b8cf7bdc9be"
+					(page "3")
+				)
+			)
+		)
+		(pin "V3V0" input
+			(at 101.6 30.48 180)
+			(uuid "6c6e0550-5c2a-4fd8-b2dd-0df6795aaac7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "QI_PG" input
+			(at 101.6 33.02 180)
+			(uuid "d918275f-e74f-41ac-91e4-71e72e018b3b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "CHG_STAT" input
+			(at 101.6 35.56 180)
+			(uuid "66b667d3-a063-4e8e-8012-8513d85ddf32")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE" input
+			(at 101.6 38.1 180)
+			(uuid "91af129b-4dca-4a12-b52c-a78d5078e092")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE_EN" output
+			(at 101.6 40.64 180)
+			(uuid "dc0623fa-facb-46ff-9f7b-712a696f0c58")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 55.88 30.48) (xy 101.6 30.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "444c622d-1641-44e1-837a-1c0b2b581ad5")
+	)
+	(wire
+		(pts
+			(xy 55.88 33.02) (xy 101.6 33.02)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8044dddb-ee2a-4353-876b-cfdc1efb1acb")
+	)
+	(wire
+		(pts
+			(xy 55.88 35.56) (xy 101.6 35.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dff30173-36fa-4bb5-be1c-8f3c285adcd7")
+	)
+	(wire
+		(pts
+			(xy 55.88 38.1) (xy 101.6 38.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dc5d0e0f-5da9-4e0a-a122-9da04aa1fc41")
+	)
+	(wire
+		(pts
+			(xy 55.88 40.64) (xy 101.6 40.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c61d970c-2a77-456b-9fdb-4bca6784ae7b")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
 )
