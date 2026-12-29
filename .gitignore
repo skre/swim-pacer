@@ -5,3 +5,7 @@ notes-private/
 .venv/
 .pio/
 .DS_Store
+
+# Local AI tooling (machine-specific paths, third-party checkout)
+KiCAD-MCP-Server/
+opencode.json
