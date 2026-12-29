@@ -12,14 +12,14 @@ single-digit quantities per part.
 
 Assembly service: the board must be ordered as **JLCPCB Standard PCBA**.
 Economic PCBA allows BGA pitch down to 0.5 mm only; Standard allows 0.3 mm,
-which U4 and U8 (0.4 mm DSBGA) need, and JLCPCB lists U1 (C356849) as
-"PCBA Type: Standard Only" (jlcpcb.com/capabilities/pcb-assembly-capabilities
-and the jlcpcb.com/partdetail/C356849 page, read 2026-12-29).
+which U4 (0.4 mm DSBGA) needs, and JLCPCB lists U1 as "Standard Only"
+(jlcpcb.com/capabilities/pcb-assembly-capabilities and the C5118826 part page,
+read 2026-12-29).
 
 ## Open questions answered
 
-- LF crystal on module: no. The datasheet's parameter table says "32MHz/32.768KHz – 32.768KHz晶振需外接" ("the 32.768 kHz crystal must be connected externally") (Ebyte E73-2G4M08S1C datasheet p.6), and the module schematic shows only the 32 MHz crystal XT1 on XC1/XC2 (p.8). XL1 = P0.00 is pad 11 and XL2 = P0.01 is pad 13 (p.7), so Y1 is fitted on pads 11 and 13.
-- DC/DC inductors on module: REG1 (DCC, 1.3 V core) LC filter yes: the module schematic shows DCC (ball B3) → L2 10 µH → L1 15 nH → DEC4 (ball B5) with C1 1 µF and C2 47 nF, all inside the module (Ebyte datasheet p.8; low-resolution schematic image, values read off it). REG0 (DCCH, high-voltage stage) inductor no: DCCH is brought out unfiltered on pad 25 ("DCH", "DC/DC 转换器输出", p.7) and nothing on the module connects to it (p.8). Rev A runs in normal-voltage mode (3.0 V on VDD and VDDH tied), in which REG0 is disabled automatically (nRF52840 PS v1.1 p.61), so REG0 needs no inductor and pad 25 stays open (PS v1.1 p.595, configuration 6: DCCH unconnected). Firmware may enable the REG1 DC/DC (DCDCEN = 1); it must never enable DCDCEN0. The Ebyte datasheet itself does not state DC/DC usage in words; its current figures are all quoted "DC/DC, 3 V" (p.5).
+- LF crystal on module: no. The module contains the 32 MHz crystal and the REG1 DC/DC inductor only; the 32.768 kHz crystal is external on P0.00/XL1 and P0.01/XL2, so Y1 is fitted (Raytac MDBT50Q spec Ver. L, p.17 and p.35).
+- DC/DC inductors on module: REG1 (DCC, 1.3 V core) inductor yes; REG0 (DCCH, high-voltage stage) inductor no, it is the external "L4 10 µH" of the reference circuit and is only needed in high-voltage mode with REG0 DC/DC (Raytac spec p.35, p.46). Rev A runs in normal-voltage mode (3.0 V on VDD and VDDH tied, DCCH open), so no inductor is fitted (Raytac spec p.40; nRF52840 PS v1.1 p.61).
 - U4 charge current range: 10 mA to 250 mA, set by RISET = KISET / IOUT with KISET = 135 AΩ typ, so 100 mA needs RISET = 1.35 kΩ (bq2510x SLUSBV8C p.5, p.6).
 - U3 package pitch: 0.5 mm (VQFN-20 RHL, 3.5 × 4.5 mm, 1 mm max height) (BQ51013B SLUSB62D p.46).
 - J1 pin count and pitch: 30 pins, 0.5 mm pitch, FPC 0.3 ± 0.03 mm thick with stiffener (ER-OLED0.96-1 datasheet p.8; Hirose FH34SRJ p.2).
@@ -27,111 +27,44 @@ and the jlcpcb.com/partdetail/C356849 page, read 2026-12-29).
 
 ## U1
 
-Ebyte nRF52840 module with ceramic antenna (variant S1C; not S1CX = IPEX
-connector, not S1E = nRF52833) (Ebyte datasheet p.4, p.12). Front side.
+Raytac nRF52840 module with chip antenna. Front side.
 
-- Part: Ebyte (Chengdu Ebyte Elec Tech) E73-2G4M08S1C, nRF52840-QIAAC0 (aQFN73) inside (Ebyte datasheet p.6)
-- LCSC: C356849 (stock 1178, Extended; JLCPCB part page: "PCBA Type: Standard Only", read 2026-12-29)
-- Package: SMD module 13.0 × 18.0 mm (± 0.1), 43 pads at 1.27 mm pitch (Ebyte datasheet p.6, "Pad quantity: 43"). 28 castellated edge pads (half-holes): pads 1–10 down one long side, the odd pads 11–25 along the short edge opposite the antenna, pads 26, 27 and the odd pads 29–43 down the other long side. **Plus 15 pads under the body** (not castellated, 0.80 × 0.80 mm): the even pads 12–24 in a row parallel to the short edge, and the even pads 28–42 in a column parallel to the long side (p.6). Edge pad lands: 1.00 × 0.80 mm on the underside, 0.50 × 0.80 mm visible on top, half-hole 0.65 mm (p.6, dimension reading of the drawing). The datasheet gives no recommended PCB land pattern.
-- Height: 3.0 mm (3.00 ± 0.1 mm overall, module PCB plus shield, side view) (Ebyte datasheet p.6)
-- Datasheet: https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8757809255427002368 (Ebyte "E73-2G4M08S1C 产品规格书", Chinese, revision 2.4 of 2025-06-09 per the revision table on p.13–14; linked from the C356849 part page). An English edition exists on ebyte.com but was not read; facts below are from the Chinese edition.
-- Supply: 1.7–5.5 V, typ 3.3 V, absolute max 5.5 V; "≥ 3.3 V 可保证输出功率" ("≥ 3.3 V guarantees the output power"); I/O level 3.3 V, 5 V TTL risks damage (Ebyte datasheet p.4, p.5). Rev A feeds 3.0 V: inside the range; the module's own current table is measured at "DC/DC, 3 V" incl. +8 dBm TX 17.05 mA (p.5). Output power at 3.0 V vs 3.3 V is not stated (**UNVERIFIED** whether the full +8 dBm is reached at 3.0 V).
-- Module-level sleep current: not stated by Ebyte. The chip's System OFF current is 0.4 µA at 3 V without RAM retention (nRF52840 PS v1.1 p.56); any extra module leakage is **UNVERIFIED**.
-- On-module parts (Ebyte datasheet p.8): 32 MHz crystal with 12 pF caps, REG1 DC/DC LC filter (see Open questions), 100 nF decoupling at the VDD balls (C4, C23, C25), three 4.7 µF capacitors on the VDD/VDDH/DECUSB side (C11, C12, C22), DEC1/DEC3 decoupling, RF match and ceramic antenna (values read from a low-resolution image). No 32.768 kHz crystal.
-- Programming: SWD with a J-Link or equivalent; the module ships blank ("出厂无程序") (Ebyte datasheet p.4, p.8).
+- Part: Raytac MDBT50Q-1MV2 (order code MD-240A3-007R tape & reel) (Raytac spec p.22)
+- LCSC: C5118826. Not in JLCPCB stock as of 2026-12-29; pre-order or consign (mark `consigned` in the BOM if the pre-order fails). JLCPCB: "Extended", "Standard Only".
+- Pending decision: the user is deciding whether to switch U1 to Ebyte E73-2G4M08S1C (C356849, in stock). Not switched; everything below is for the MDBT50Q-1MV2.
+- Package: SMD-61P, 10.5 × 15.5 mm, 61 pads 0.6 × 0.4 mm (Raytac spec p.7, p.10)
+- Height: 2.05 mm nominal, 2.25 mm max (+0.20) (Raytac spec p.7)
+- Datasheet: https://www.raytac.com/download/index.php?index_id=43 (Raytac "MDBT50Q-1MV2 / MDBT50Q-P1MV2 Approval Sheet", Version L, 2023-05-24)
+- Supply: 1.7–5.5 V; System OFF 0.4 µA at 3 V without RAM retention (Raytac spec p.6; nRF52840 PS v1.1 p.56)
+- RF keep-out: no ground or copper on any layer in a 3.8 mm band across the antenna end (module top edge), as wide as possible; plus a top-layer no-ground area 1.6 × 1.2 mm whose left edge is 2.95 mm from the module's left edge, just below the band. Place at a board edge (Raytac spec p.11, p.12).
+- Pad coordinates (top view, origin bottom-left of module, mm) are on Raytac spec p.10; the footprint task must take them from there.
 
-Mechanical drawing orientation (Ebyte datasheet p.6). The left drawing is the
-top view (shield up): pad 1 bottom right, pads 25 … 11 along the top edge from
-left to right, antenna at the bottom end. The right drawing is the
-**underside view (mirrored)**: pad 1 bottom left, pads 11 … 25 from left to
-right; only this view shows the under-body pads. The footprint must be drawn
-as seen from the top, i.e. mirrored from the right-hand drawing. Positions read
-from the underside drawing (mm, from the module outline):
+Pin table (Raytac spec p.14–17, p.7 for positions):
 
-- Short edge row (pads 11, 13, … 25): centres 2.06 mm from each long side, pitch 1.27 mm.
-- Inner row (pads 12, 14, … 24): centres offset by half a pitch from the edge row (first one 2.69 mm from the side), 2.1 mm from the short edge (dimension read as pad-centre distance; check).
-- Long sides: pad 10 and pad 26 centres 2.60 mm from the short edge (the edge with pads 11–25); pads 10 … 1 and 26, 27, 29 … 43 at 1.27 mm pitch, so pad 1 and pad 43 centres are 3.97 mm from the antenna end.
-- Inner column (pads 28, 30, … 42): centres 2.1 mm in from the long side carrying pads 26–43, at half-pitch offsets (pad 28 centre 4.505 mm, pad 42 centre 4.605 mm from the respective short edges).
+| Pin | Name | Use on Rev A |
+|---|---|---|
+| 1, 2, 15, 33, 55 | GND | GND |
+| 28 | VDD | V3V0 |
+| 30 | VDDH | V3V0 (tied to VDD: normal-voltage mode, Raytac spec p.40) |
+| 31 | DCCH | not connected (no REG0 DC/DC) |
+| 32 | VBUS | not connected / GND per "USB disabled" circuit (Raytac spec p.46 shows VBUS to GND) |
+| 34, 35 | D−, D+ | not connected (USB disabled, Raytac spec p.46) |
+| 17 | P0.00 / XL1 | XL1 (Y1) |
+| 18 | P0.01 / XL2 | XL2 (Y1) |
+| 40 | P0.18 / nRESET | NRESET (pin reset only after UICR PSELRESET[0..1] are written; nRF52840 PS v1.1 p.45, p.69) |
+| 51 | SWDIO | SWDIO |
+| 53 | SWDCLK | SWDCLK |
+| 52, 54 | P0.09/NFC1, P0.10/NFC2 | NFC pins; usable as GPIO only after UICR NFCPINS is changed (nRF52840 PS v1.1 p.44); avoid |
+| 42 | P0.19 | recommended QSPI SCK (Raytac spec p.16) |
+| 43, 45, 46, 47 | P0.21, P0.23, P0.22, P1.00 | recommended QSPI data (Raytac spec p.16) |
+| 41, 44 | P0.17, P0.20 | full-drive GPIO next to the QSPI group; proposed QSPI_CS = P0.17 because the recommended CSN pin P0.18 is used as nRESET |
+| 9–14 | P0.03/AIN1, P0.29/AIN5, P0.02/AIN0, P0.31/AIN7, P0.28/AIN4, P0.30/AIN6 | analog-capable, "standard drive, low frequency I/O only" (≤ 10 kHz); use for VBAT_SENSE, buttons, status inputs |
+| 20, 21 | P0.04/AIN2, P0.05/AIN3 | analog-capable full GPIO |
+| 3–8, 50, 56–61 | P1.10–P1.15, P1.02, P1.04, P1.06, P1.07, P1.05, P1.03, P1.01 | "standard drive, low frequency I/O only" (≤ 10 kHz). Not for I²C, SPI, PWM (Raytac spec p.17) |
+| 16, 19, 22–27, 29, 36–39, 48, 49 | P0.27, P0.26, P0.06, P0.07, P0.08, P1.08, P1.09, P0.11, P0.12, P0.14, P0.13, P0.16, P0.15, P0.24, P0.25 | full GPIO (I²C, PWM allowed) |
 
-These coordinates are a reading of a dimensioned raster drawing, not a land
-pattern: Task 3 must cross-check them (13.0 = 2 × 2.06 + 7 × 1.27 ✓;
-18.0 = 2.60 + 9 × 1.27 + 3.97 ✓).
-
-Antenna and keep-out (Ebyte datasheet p.6, p.9):
-
-- The ceramic antenna sits at the short end opposite pads 11–25, in the strip between the pad 1 / pad 43 row and the module edge (≈ 4 mm × 13 mm; the drawing shows the antenna there, p.6).
-- The datasheet gives **no dimensioned keep-out**. Its layout text (p.9): no high-frequency digital, high-frequency analog or power traces under the module; if a trace must pass under it, fill the top layer under the module with well-grounded copper and route on the bottom layer near the module's digital part; keep the module away from switching supplies, transformers and other noise sources; keep the antenna exposed, never inside metal.
-- Rev A rule (spec: "No copper under the module antenna"): no copper, on any layer, under the antenna strip, i.e. from 0.5 mm beyond the pad 1 / pad 43 row to the module end and across the full 13 mm width; place that end at the board edge (antenna strip on or slightly over the edge). The 0.5 mm margin and the exact strip boundary are a design choice, **UNVERIFIED** against an Ebyte recommendation.
-
-Pin table (Ebyte datasheet p.7; port names and drive class from nRF52840 PS
-v1.1 p.576–578 using the chip ball given by Ebyte). "Edge" = castellated,
-"inner" = pad under the body. "LF" = "standard drive, low frequency I/O only"
-(nRF52840 PS v1.1 p.576–578): not for I²C, SPI/QSPI or fast PWM.
-
-| Pad | Ebyte name | nRF52840 ball / port | Where | Class | Use on Rev A |
-|---|---|---|---|---|---|
-| 1 | P1.11 | B19 P1.11 | edge | LF | spare / slow GPIO |
-| 2 | P1.10 | A20 P1.10 | edge | LF | spare / slow GPIO |
-| 3 | P0.03 | B13 P0.03/AIN1 | edge | LF, analog | VBAT_SENSE candidate |
-| 4 | AI4 | B11 P0.28/AIN4 | edge | LF, analog | slow input |
-| 5 | GND | – | edge | – | GND |
-| 6 | P1.13 | A16 P1.13 | edge | LF | slow GPIO |
-| 7 | AI0 | A12 P0.02/AIN0 | edge | LF, analog | slow input |
-| 8 | AI5 | A10 P0.29/AIN5 | edge | LF, analog | slow input |
-| 9 | AI7 | A8 P0.31/AIN7 | edge | LF, analog | slow input |
-| 10 | AI6 | B9 P0.30/AIN6 | edge | LF, analog | slow input |
-| 11 | XL1 | D2 P0.00/XL1 | edge | – | Y1 (XL1) |
-| 12 | P0.26 | G1 P0.26 | inner | full | GPIO |
-| 13 | XL2 | F2 P0.01/XL2 | edge | – | Y1 (XL2) |
-| 14 | P0.06 | L1 P0.06 | inner | full | GPIO |
-| 15 | AI3 | K2 P0.05/AIN3 | edge | full, analog | GPIO |
-| 16 | P0.08 | N1 P0.08 | inner | full | GPIO |
-| 17 | P1.09 | R1 P1.09 | edge | full | GPIO |
-| 18 | AI2 | J1 P0.04/AIN2 | inner | full, analog | GPIO |
-| 19 | VCC | VDD | edge | power | V3V0 |
-| 20 | P0.12 | U1 P0.12 | inner | full | GPIO |
-| 21 | GND | – | edge | – | GND |
-| 22 | P0.07 | M2 P0.07 | inner | full | GPIO |
-| 23 | VDH | VDDH (Y2) | edge | power | V3V0 (tied to VDD: normal-voltage mode, PS v1.1 p.61) |
-| 24 | GND | – | inner | – | GND |
-| 25 | DCH | DCCH (AB2) | edge | power | not connected (PS v1.1 p.595, config. 6) |
-| 26 | RST | AC13 P0.18/nRESET | edge | full | NRESET (works only after UICR PSELRESET is written, PS v1.1 p.45, p.69) |
-| 27 | VBS | VBUS (AD2) | edge | power | GND (USB unused; PS v1.1 p.595, config. 6 ties VBUS to ground) |
-| 28 | P15 | AD10 P0.15 | inner | full | GPIO |
-| 29 | – (D−) | AD4 D− | edge | USB | not connected (config. 6) |
-| 30 | P17 | AD12 P0.17 | inner | full | GPIO |
-| 31 | D+ | AD6 D+ | edge | USB | not connected (config. 6) |
-| 32 | P0.20 | AD16 P0.20 | inner | full | GPIO |
-| 33 | P0.13 | AD8 P0.13 | edge | full | GPIO |
-| 34 | P0.22 | AD18 P0.22 | inner | full | GPIO (one of Nordic's QSPI pins) |
-| 35 | P0.24 | AD20 P0.24 | edge | full | GPIO |
-| 36 | P1.00 | AD22 P1.00 | inner | full | GPIO (TRACEDATA0 / SWO) |
-| 37 | SWD | AC24 SWDIO | edge | debug | SWDIO |
-| 38 | P1.02 | W24 P1.02 | inner | LF | slow GPIO |
-| 39 | SWC | AA24 SWDCLK | edge | debug | SWDCLK (Ebyte lists ball "AC24" here, a typo: AC24 is SWDIO, PS v1.1 p.577) |
-| 40 | P1.04 | U24 P1.04 | inner | LF | slow GPIO |
-| 41 | NF1 | L24 P0.09/NFC1 | edge | LF | avoid (GPIO only after UICR NFCPINS is changed, PS v1.1 p.44) |
-| 42 | P1.06 | R24 P1.06 | inner | LF | slow GPIO |
-| 43 | NF2 | J24 P0.10/NFC2 | edge | LF | avoid (as pad 41) |
-
-Not brought out (module schematic p.8 marks them "×"): P0.11, P0.14, P0.16,
-P0.19, P0.21, P0.23, P0.25, P0.27, P1.01, P1.03, P1.05, P1.07, P1.08, P1.12,
-P1.14, P1.15.
-
-Full-drive GPIOs available: edge pads 15 (P0.05), 17 (P1.09), 33 (P0.13),
-35 (P0.24); inner pads 12, 14, 16, 18, 20, 22, 28, 30, 32, 34, 36
-(P0.26, P0.06, P0.08, P0.04, P0.12, P0.07, P0.15, P0.17, P0.20, P0.22, P1.00).
-I²C (2) and QSPI (6) need 8 of these 15.
-
-QSPI: the nRF52840 marks P0.18 (QSPI/CSN), P0.19 (QSPI/SCK), P0.21, P0.22
-and P0.23 (QSPI) as the recommended QSPI pins (PS v1.1 p.577–578). On this
-module only P0.22 (pad 34) is free: P0.18 is nRESET and P0.19/P0.21/P0.23 are
-not brought out. QSPI pins are freely assignable through the PSEL registers
-(nRF52840 PS v1.1 p.287), so U7 runs on general full-drive pins (proposal for
-Task 2: inner pads 28–36 group P0.15, P0.17, P0.20, P0.22, P1.00 plus one
-more); firmware should start with a low QSPI clock and raise it only after
-testing (**UNVERIFIED**: no datasheet figure for the maximum QSPI clock on
-non-recommended pins).
+QSPI pins are freely assignable through PSEL registers (nRF52840 PS v1.1 p.287); the Raytac
+"recommended usage" pins are the ones to prefer for 32 MHz signal integrity.
 
 ## U2
 
@@ -302,7 +235,7 @@ output the spec asks for (the bq25100 has PRE-TERM on that ball).
 
 ## Y1
 
-Needed: the module has no 32.768 kHz crystal (see Open questions). Connects to U1 pad 11 (XL1 = P0.00) and pad 13 (XL2 = P0.01) (Ebyte datasheet p.7); keep Y1 and its caps right at those two pads, which are on the short edge opposite the antenna.
+Needed: the module has no 32.768 kHz crystal (see Open questions).
 
 - Part: Seiko Epson FC-12M 32.768 kHz, CL 12.5 pF, ±20 ppm, order no. X1A0000610002
 - LCSC: C55208 (stock 13816, Extended)
@@ -311,7 +244,7 @@ Needed: the module has no 32.768 kHz crystal (see Open questions). Connects to U
 - Datasheet: https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588894242030686208 (Epson "FC-12D / FC-12M" sheet, the copy actually read; JLCPCB links it from C96341, the 9 pF variant). LCSC lists C55208 as 12.5 pF, consistent with the datasheet.
 - Crystal: CL 12.5 pF (the only FC-12M value), ESR 90 kΩ max, C0 1.3 pF typ, drive level 0.5 µW max (FC-12M datasheet p.1)
 - nRF52840 LFXO limits: CL 12.5 pF max, C0 2 pF, ESR 100 kΩ, drive level 0.5 µW, Cpin 4 pF (nRF52840 PS v1.1 p.97). The crystal meets all of them.
-- Load capacitors: **20 pF NP0 (C0G), 0402, one from XL1 to GND and one from XL2 to GND.** Computed from the crystal's specified CL = 12.5 pF (FC-12M datasheet p.1). The crystal sees the two load branches in series: CL = C1'·C2' / (C1' + C2'), with C1' = C1 + Cpin + Cpcb and C2' likewise. With C1 = C2 = C this gives CL = (C + Cpin + Cpcb) / 2, so C = 2·CL − Cpin − Cpcb = 2·12.5 − 4 − 1 = 20 pF. Cpin = 4 pF is the nRF52840 XL1/XL2 input capacitance (nRF52840 PS v1.1 p.97); Cpcb = 1 pF per pin is an assumed trace capacitance for a short layout (not a datasheet value). If Cpcb turns out 0–2 pF, the result is 19–21 pF, so 20 pF stands. The 12 pF caps in the module schematic (Ebyte datasheet p.8) belong to the on-module 32 MHz crystal and do not apply to Y1.
+- Load capacitors: **20 pF NP0 (C0G), 0402, one from XL1 to GND and one from XL2 to GND.** Computed from the crystal's specified CL = 12.5 pF (FC-12M datasheet p.1). The crystal sees the two load branches in series: CL = C1'·C2' / (C1' + C2'), with C1' = C1 + Cpin + Cpcb and C2' likewise. With C1 = C2 = C this gives CL = (C + Cpin + Cpcb) / 2, so C = 2·CL − Cpin − Cpcb = 2·12.5 − 4 − 1 = 20 pF. Cpin = 4 pF is the nRF52840 XL1/XL2 input capacitance (nRF52840 PS v1.1 p.97); Cpcb = 1 pF per pin is an assumed trace capacitance for a short layout (not a datasheet value). If Cpcb turns out 0–2 pF, the result is 19–21 pF, so 20 pF stands. The Raytac reference circuit's 12 pF (Raytac spec p.40) is for a lower-CL crystal and does not apply.
 
 ## J1
 
@@ -503,17 +436,12 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
 4. **U7 flash deep power-down.** Standby current is 5 µA typ / 24 µA max, deep power-down 0.007 µA typ / 0.35 µA max (MX25R6435F p.66). Firmware must send the deep-power-down command (B9h, MX25R6435F p.52) before entering system-off, otherwise the 15 µA sleep target cannot be met. If U7 is unpopulated nothing changes (QSPI_CS pull-up still fitted).
 5. **U3 TS/CTRL:** 10 kΩ to GND, no second NTC (SLUSB62D p.6 sanctions this when the receiver's NTC function is not used).
 6. **U4 TS:** the 250 kΩ from TS to GND is required (SLUSBV8C p.3), so a missing NTC reads "too cold" and blocks charging. No 10 kΩ fixed resistor on TS.
-7. **nRESET bring-up.** P0.18 (U1 pad 26) only acts as nRESET after UICR PSELRESET[0] and [1] are both programmed with the pin (nRF52840 PS v1.1 p.45, p.69). The first SWD flash (bootloader) must write them; until then neither the two-button reset (U6) nor the Tag-Connect nRESET pad resets the chip.
+7. **nRESET bring-up.** P0.18 only acts as nRESET after UICR PSELRESET[0] and [1] are both programmed with the pin (nRF52840 PS v1.1 p.45, p.69). The first SWD flash (bootloader) must write them; until then neither the two-button reset (U6) nor the Tag-Connect nRESET pad resets the chip.
 8. **Y1 load capacitors:** 20 pF NP0 each, computed in the Y1 section from CL = 12.5 pF.
-9. **U1 is the Ebyte E73-2G4M08S1C** (C356849, 1178 in JLCPCB stock on 2026-12-29, "Standard Only"), chosen by the user on 2026-12-29. The Raytac MDBT50Q-1MV2 is rejected (see "Parts not used").
+9. **U1 availability:** not in JLCPCB stock as of 2026-12-29; pre-order or consign. A switch to Ebyte E73-2G4M08S1C (C356849) is under consideration by the user and not made.
 10. **J4–J7 wires** must leave along the board plane (joint at the 1.0 mm back-side limit).
 11. **Board thickness:** `swim-pacer-rev-a.kicad_pcb` as created says `(thickness 1.6)`; the layout task must set it to 0.8 mm.
-12. **Sleep budget (typical / worst-case max, from the datasheets above):** U1 system-off 0.4 µA typ (chip figure; module extras UNVERIFIED); U5 IQ 25 nA typ; U6 0.25 µA typ (1 µA max at 6.5 V); U7 DPD 0.007 / 0.35 µA; U8 off 0.01 / 0.1 µA; U4 battery drain 75 nA max; OLED VDD 1 / 5 µA; BMI270 suspend current not yet recorded (Task 3/4 to add). The typical total stays well below 15 µA; the worst case depends on the OLED VDD and the IMU.
-13. **U1 footprint (Task 3).** Custom footprint, no KiCad library part (KiCad 10 ships only `RF_Module:E73-2G4M04S`, a different module). Draw it from the Ebyte drawing (datasheet p.6) **as seen from the top, i.e. mirrored from the right-hand underside drawing**. Include all 43 pads, the 15 under-body pads (0.8 × 0.8 mm) included; check pad 1 against the top view before ordering. On the 2-layer board the under-body pads are reached by vias to the bottom layer, following Ebyte's advice to keep the top layer under the module a grounded pour (datasheet p.9); no vias, traces or copper in the antenna strip.
-14. **U1 antenna (Task 3).** Antenna end = short end opposite pads 11–25. Place it at a board edge, pointing away from the Qi coil and the battery, with no copper on any layer under the antenna strip (see U1). The datasheet gives no keep-out dimensions.
-15. **U1 power pins (Task 2).** VDD (pad 19) and VDDH (pad 23) both to V3V0; DCCH (pad 25) not connected; VBUS (pad 27) to GND; D− (29), D+ (31) not connected (nRF52840 PS v1.1 p.595, configuration 6). Add the usual bulk/decoupling at pads 19/23 (the module already has 4.7 µF + 100 nF inside, Ebyte datasheet p.8). Firmware: REG1 DC/DC may be enabled (LC filter on module), REG0 DC/DC (DCDCEN0) never.
-16. **U1 pin choice (Task 2).** I²C, QSPI and PWM only on full-drive pins (U1 table); buttons, charger status, Qi power-good, OLED_PWR_EN and VBAT_SENSE may use the LF pins. SWDIO = pad 37, SWDCLK = pad 39, NRESET = pad 26, all castellated edge pads, so J3 routes without under-body vias. Do not use pads 41/43 (NFC) unless UICR NFCPINS is changed.
-17. **U1 height (enclosure).** The module is 3.0 ± 0.1 mm tall on the front (Ebyte datasheet p.6), 0.95 mm more than the Raytac module the spec's first sketch assumed; it is the tallest front part after the buttons (3.4 mm) and must clear the lid.
+12. **Sleep budget (typical / worst-case max, from the datasheets above):** U1 system-off 0.4 µA typ; U5 IQ 25 nA typ; U6 0.25 µA typ (1 µA max at 6.5 V); U7 DPD 0.007 / 0.35 µA; U8 off 0.01 / 0.1 µA; U4 battery drain 75 nA max; OLED VDD 1 / 5 µA; BMI270 suspend current not yet recorded (Task 3/4 to add). The typical total stays well below 15 µA; the worst case depends on the OLED VDD and the IMU.
 
 ## Off-board parts (bought separately)
 
@@ -595,5 +523,4 @@ No 20 mm candidate with a datasheet was found; the smallest verified coil is 22 
 
 - XC6206 / TLV755 / TPS7A02 in SOT-23-5: too tall for the back side (SOT-23 class bodies exceed 1.0 mm); not datasheet-checked because rejected on package class alone.
 - BQ25100 (bq2510x without CHG output) and BQ25100A/H (other float voltages): see U4.
-- Raytac MDBT50Q-1MV2 (C5118826) as U1: not in JLCPCB stock on 2026-12-29 (pre-order or consignment needed); replaced by the Ebyte E73-2G4M08S1C by the user's decision.
 - TPS3420: holds RST until a button is released, which defeats "reset with buttons still held enters the bootloader"; TPS3421 gives a fixed 400 ms pulse (SBVS211B p.1).
