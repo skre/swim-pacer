@@ -20,9 +20,10 @@ bool stop_armed = false;
 uint32_t btn_a_down_ms = 0;
 uint32_t session_id = 0;
 uint32_t sample_count = 0;
+size_t free_at_start = 0;
+size_t bytes_written = 0;
 uint32_t record_start_ms = 0;
 uint32_t last_sample_us = 0;
-uint32_t last_ui_ms = 0;
 
 File log_file;
 char current_path[48] = {0};
@@ -59,7 +60,10 @@ size_t free_fs_bytes() {
 
 bool start_recording() {
   if (!fs_ready || recording) return false;
-  if (free_fs_bytes() < MIN_FREE_BYTES) {
+  // LittleFS.usedBytes() walks the whole filesystem (tens of ms once logs exist),
+  // so free space is read once here and tracked by bytes written while recording.
+  free_at_start = free_fs_bytes();
+  if (free_at_start < MIN_FREE_BYTES) {
     M5.Display.fillScreen(TFT_BLACK);
     M5.Display.setCursor(4, 12);
     M5.Display.println("FLASH FULL");
@@ -78,6 +82,7 @@ bool start_recording() {
   log_file.printf("# tag=%s\n", tag);
   log_file.println("t_ms,ax,ay,az,gx,gy,gz,temp_c");
   sample_count = 0;
+  bytes_written = 0;
   record_start_ms = millis();
   last_sample_us = micros();
   stop_armed = false;
@@ -95,11 +100,8 @@ void stop_recording() {
   }
 }
 
+// Drawn only on state changes: a periodic full redraw flickers and delays samples.
 void draw_ui() {
-  const uint32_t now = millis();
-  if (now - last_ui_ms < 150) return;
-  last_ui_ms = now;
-
   auto& lcd = M5.Display;
   lcd.startWrite();
   lcd.fillScreen(TFT_BLACK);
@@ -115,19 +117,8 @@ void draw_ui() {
     lcd.printf("REC #%03lu [%s]\n",
                static_cast<unsigned long>(session_id),
                SESSION_TAGS[selected_tag_idx]);
-    lcd.setTextColor(TFT_WHITE, TFT_BLACK);
-    const float sec = (now - record_start_ms) / 1000.0f;
-    lcd.printf("t: %.1fs  n: %lu\n", sec, static_cast<unsigned long>(sample_count));
-
-    if (stop_armed) {
-      const uint32_t held = now - btn_a_down_ms;
-      const uint32_t pct = (held >= STOP_HOLD_MS) ? 100 : (held * 100 / STOP_HOLD_MS);
-      lcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-      lcd.printf("STOP HOLD: %lu%%\n", static_cast<unsigned long>(pct));
-    } else {
-      lcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-      lcd.println("Hold BtnA 2s to stop");
-    }
+    lcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
+    lcd.println("Hold BtnA 2s to stop");
   } else {
     lcd.setTextColor(TFT_CYAN, TFT_BLACK);
     lcd.printf("READY  TAG:[%s]\n", SESSION_TAGS[selected_tag_idx]);
@@ -217,8 +208,6 @@ void setup() {
     session_id = find_next_session_id() - 1;
   }
 
-  M5.Imu.setGyroFsr(M5.Imu.GFS_250DPS);
-  M5.Imu.setAccelFsr(M5.Imu.AFS_4G);
 
   M5.Display.setRotation(1);
   draw_ui();
@@ -268,7 +257,7 @@ void loop() {
       M5.Imu.getTemp(&temp_c);
 
       const uint32_t t_ms = millis() - record_start_ms;
-      log_file.printf("%lu,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f,%.2f\n",
+      bytes_written += log_file.printf("%lu,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f,%.2f\n",
                       static_cast<unsigned long>(t_ms),
                       ax, ay, az, gx, gy, gz, temp_c);
 
@@ -276,11 +265,10 @@ void loop() {
       if ((sample_count % FLUSH_EVERY_N_SAMPLES) == 0) {
         log_file.flush();
       }
-      if (free_fs_bytes() < (MIN_FREE_BYTES / 2)) {
+      if (bytes_written + (MIN_FREE_BYTES / 2) > free_at_start) {
         stop_recording();
+        draw_ui();
       }
     }
   }
-
-  draw_ui();
 }

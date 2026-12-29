@@ -1,2 +1,7 @@
 # Private local notes (never commit)
 notes-private/
+
+# Local environment and build output
+.venv/
+.pio/
+.DS_Store
