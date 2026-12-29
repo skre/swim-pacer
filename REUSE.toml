@@ -1,0 +1,23 @@
+version = 1
+
+# Licence per directory. Files that carry their own SPDX header keep it.
+
+[[annotations]]
+path = ["hardware/**", "enclosure/**"]
+SPDX-FileCopyrightText = "2026 Stefan Kremer"
+SPDX-License-Identifier = "CERN-OHL-S-2.0"
+
+[[annotations]]
+path = ["firmware/**", "tools/**", "webapp/**"]
+SPDX-FileCopyrightText = "2026 Stefan Kremer"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = ["docs/**", "README.md", "CLAUDE.md", "AGENTS.md"]
+SPDX-FileCopyrightText = "2026 Stefan Kremer"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = [".gitignore", "**/.gitignore", "**/.gitkeep", "REUSE.toml"]
+SPDX-FileCopyrightText = "2026 Stefan Kremer"
+SPDX-License-Identifier = "CC0-1.0"

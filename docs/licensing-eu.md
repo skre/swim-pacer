@@ -4,7 +4,7 @@
 
 ## Dual-Licensing Structure
 - **Hardware (`hardware/`, `enclosure/`):** `CERN-OHL-S v2` (Strongly Reciprocal).
-- **Firmware & Web App (`firmware/`, `webapp/`):** `GPLv3` (or `Apache-2.0`).
+- **Firmware, Web App & Tools (`firmware/`, `webapp/`, `tools/`):** `GPL-3.0-or-later`.
 - **Documentation & Media (`docs/`, `README.md`):** `CC BY-SA 4.0`.
 - **Trademark:** Project name and branding are kept separate from the open-source licenses.
 

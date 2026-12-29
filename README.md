@@ -4,7 +4,7 @@ Open-source, closed-loop swim pacer monorepo (`Rev A` hardware concept + `M5Stac
 
 - **Repository:** https://github.com/skre/swim-pacer
 - **Hardware / Enclosure:** `CERN-OHL-S v2`
-- **Firmware / Web App:** `GPLv3` (or `Apache-2.0`)
+- **Firmware / Web App / Tools:** `GPL-3.0-or-later`
 - **Docs:** `CC BY-SA 4.0`
 
 ## Quickstart (M5Stack StickS3)

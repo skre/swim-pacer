@@ -47,4 +47,4 @@ The Python tools are the prototype for the algorithm that will later run on-devi
 
 - `notes-private/` is gitignored and holds real swim logs and plots; it is the default input/output directory of the tools. Never commit its contents.
 - The PlatformIO board is the generic `esp32-s3-devkitc-1` with 8 MB partitions, OPI PSRAM and USB CDC on boot; hardware access goes through `M5Unified` (IMU, display, buttons, power).
-- Licensing is split by directory: hardware/enclosure `CERN-OHL-S v2`, firmware/webapp `GPLv3` (or `Apache-2.0`), docs `CC BY-SA 4.0` (see `docs/licensing-eu.md`).
+- Licensing is split by directory: hardware/enclosure `CERN-OHL-S v2`, firmware/webapp/tools `GPL-3.0-or-later`, docs `CC BY-SA 4.0`. Licence texts are in `LICENSES/`, the per-directory mapping in `REUSE.toml` (copyright holder: Stefan Kremer); new source files get an SPDX header.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Stefan Kremer
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include <LittleFS.h>
 #include <M5Unified.h>
 #include <WiFi.h>
