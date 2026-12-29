@@ -1,0 +1,94 @@
+(footprint "Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "TI YFP0006 DSBGA-6, 0.9x1.6 mm body, 2x3 balls 0.4 mm pitch, 0.23 mm NSMD lands (bq2510x SLUSBV8C p.31-33, drawing 4223410/A)")
+  (tags "DSBGA YFP0006 bq25101")
+
+  (property "Reference" "REF**" (at 0 -1.5 0)
+    (layer "F.SilkS")
+    (uuid "051816e2-1740-4e00-88c3-9de40b39954d")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm" (at 0 1.5 0)
+    (layer "F.Fab")
+    (uuid "4e306438-b32e-44e4-99a1-5ef9533aac2f")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "a2af99b5-c26d-44c0-a1ae-93337653eaa8")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -0.7 -1.05)
+    (end 0.7 1.05)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "635f3c03-4962-418e-a4ec-d0064af7991b")
+  )
+
+  (fp_rect
+    (start -0.6 -0.95)
+    (end 0.6 0.95)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "d46bcd66-d997-4591-93ed-52365e3eef7d")
+  )
+
+  (fp_rect
+    (start -0.45 -0.8)
+    (end 0.45 0.8)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "bac6a64c-3289-4919-bf92-f5904fcb0c8f")
+  )
+
+  (pad "A1" smd circle
+    (at -0.2 -0.4)
+    (size 0.23 0.23)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "509d3351-c751-4dd2-9b12-0bea37dead08")
+  )
+
+  (pad "A2" smd circle
+    (at 0.2 -0.4)
+    (size 0.23 0.23)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "6ffe94ff-1f3e-42a8-9a76-385071e5c8db")
+  )
+
+  (pad "B1" smd circle
+    (at -0.2 0)
+    (size 0.23 0.23)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "07fbb5d7-9d0b-4a04-916e-8f90ab8b877d")
+  )
+
+  (pad "B2" smd circle
+    (at 0.2 0)
+    (size 0.23 0.23)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "6ef2e91a-8f43-4d58-8c76-2412cf57b421")
+  )
+
+  (pad "C1" smd circle
+    (at -0.2 0.4)
+    (size 0.23 0.23)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "888c2325-4b18-4540-9015-6ac037fe5788")
+  )
+
+  (pad "C2" smd circle
+    (at 0.2 0.4)
+    (size 0.23 0.23)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "d6f6f4d9-9ad6-4726-9484-cf60f985319b")
+  )
+
+)

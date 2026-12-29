@@ -114,6 +114,18 @@ RFOD 196 Ω defaults until FOD calibration (layout two resistors each);
 AD tied to PGND when unused, AD-EN floating; EN1/EN2 have internal pull-downs
 (both low = wireless power enabled).
 
+Values drawn in Task 2 (power sheet, all JLCPCB Basic, 0402 unless noted):
+R1 510 Ω (C25123) from ILIM to the FOD node, RFOD = R2 200 Ω (C25087) from the
+FOD node to GND, so RILIM = 710 Ω and IIMAX = 262 AΩ / 710 Ω ≈ 0.37 A
+(SLUSB62D p.34). 200 Ω is the nearest Basic value to the 196 Ω default. ROS =
+R4 20 kΩ (C25765) from RECT to the FOD node. R3 (parallel to R2) and R5
+(parallel to R4) are DNP calibration positions. TS/CTRL: R6 10 kΩ to GND. CHG
+pull-up: R7 100 kΩ to V3V0. Capacitors: CBOOT 10 nF (C15195), CCLAMP 470 nF
+0603 (C1623), CCOMM 22 nF (C1532), RECT 2 × 10 µF 0603 (C96446) + 100 nF
+(C307331), OUT 10 µF 0603 + 100 nF (C1525). The 10 µF parts are 0603 (0.8 mm),
+not 0805, because of the 1.0 mm back-side height limit. Tuning capacitors: see
+"Qi receiver coil" below.
+
 | Pin | Name | Rev A connection |
 |---|---|---|
 | 1, 20 | PGND | GND |
@@ -127,9 +139,9 @@ AD tied to PGND when unused, AD-EN floating; EN1/EN2 have internal pull-downs
 | 9 | AD | GND |
 | 10 | EN1 | GND or GPIO (internal pull-down) |
 | 11 | EN2 | GND or GPIO (internal pull-down) |
-| 12 | ILIM | R1 + RFOD to GND |
+| 12 | ILIM | R1 to the FOD node, RFOD from the FOD node to GND (RILIM = R1 + RFOD, SLUSB62D p.30, p.34) |
 | 13 | TS/CTRL | NTC network or 10 kΩ to GND (decision for Task 2) |
-| 14 | FOD | ROS to GND |
+| 14 | FOD | node between R1 and RFOD; ROS from RECT to this node (SLUSB62D p.30, Figure 9-1). Correction: an earlier version of this table said "ROS to GND", which contradicts Figure 9-1 |
 | 15 | COMM2 | 22 nF to AC2 |
 | 16 | CLAMP2 | 0.47 µF to AC2 |
 | 17 | BOOT2 | 10 nF to AC2 |
@@ -153,13 +165,14 @@ AD tied to PGND when unused, AD-EN floating; EN1/EN2 have internal pull-downs
 - NTC: designed for a 10 kΩ NTC, β = 3370 (Semitec 103AT-2); no other value possible. Charge stops below 0 °C and above 60 °C; half current 0–10 °C; 4.06 V regulation 45–60 °C (SLUSBV8C p.7, p.17, p.18)
 - TS pin traps: TS floating or high enters TTDM ("charger mode", TS monitoring, timers and termination off); TS low disables the IC. **A 250 kΩ resistor from TS to GND keeps the IC out of TTDM when the NTC is missing** (SLUSBV8C p.3). With the NTC unplugged the pin then reads as "too cold" and charging stays off, which is the Review Focus 1 behaviour. 250 kΩ in parallel with the 10 kΩ NTC shifts the reading by about 4 % (≈ 1 °C). It is not a substitute NTC, and no 10 kΩ fixed resistor may be fitted.
 - CHG: open-drain, low while charging, high-Z when done or not charging (SLUSBV8C p.3); pull-up to V3V0 → CHG_STAT
+- Values drawn in Task 2 (controller ruling: RISET from the JLCPCB Basic library): RISET = R8 1.5 kΩ (C25867), so IOUT = KISET / RISET = 135 AΩ / 1.5 kΩ = 90 mA (KISET typ, SLUSBV8C p.5, p.6). This meets the spec's "about 100 mA" (0.6 C for a 150 mAh cell). TS to GND: R9 200 kΩ (C25764). 250 kΩ is not a Basic part; 200 kΩ still keeps the TS pin out of TTDM, and in parallel with the 10 kΩ NTC it shifts the reading by about 5 % (≈ 1 °C). IN: C17 1 µF; OUT: C18 1 µF (C52923); CHG pull-up R10 100 kΩ.
 
 | Ball | Name | Rev A connection (SLUSBV8C p.3) |
 |---|---|---|
 | A1 | OUT | VBAT |
 | A2 | IN | VQI_5V (1–10 µF to VSS) |
-| B1 | TS | NTC (J7) + 250 kΩ to GND |
-| B2 | ISET | 1.35 kΩ to GND (100 mA) |
+| B1 | TS | NTC (J7) + 200 kΩ to GND (R9) |
+| B2 | ISET | 1.5 kΩ to GND (R8, 90 mA) |
 | C1 | CHG | CHG_STAT (pull-up to V3V0) |
 | C2 | VSS | GND |
 
@@ -393,6 +406,11 @@ current and no gate current; leakage limited to the two IDSS values (≤ 1 µA
 each at 20–30 V rating, far less at 4.2 V). The body diode of Q2 (drain →
 source) is reverse-biased in this orientation.
 
+Values drawn in Task 2 (Basic, 0402): R11 1 MΩ gate pull-up (C26083), R12
+100 kΩ top and R13 100 kΩ bottom (C25741), so VBAT_SENSE = VBAT / 2 (max
+2.1 V) and the divider draws about 21 µA while enabled. R14 1 MΩ pull-down on
+VBAT_SENSE_EN. Gate node net name: `Q2_GATE`; divider top: `VBAT_SENSE_TOP`.
+
 ## Q3
 
 Gate driver for Q2, back side. Same part as Q1.
@@ -435,7 +453,7 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
 3. **OLED below 3.5 V.** The panel's DC/DC needs VBAT 3.5–4.2 V (ER-OLED0.96-1 datasheet p.14), the cell runs down to about 3.0 V. Hardware unchanged; firmware treats 3.5 V battery voltage as the low-battery threshold for the display (display off below it).
 4. **U7 flash deep power-down.** Standby current is 5 µA typ / 24 µA max, deep power-down 0.007 µA typ / 0.35 µA max (MX25R6435F p.66). Firmware must send the deep-power-down command (B9h, MX25R6435F p.52) before entering system-off, otherwise the 15 µA sleep target cannot be met. If U7 is unpopulated nothing changes (QSPI_CS pull-up still fitted).
 5. **U3 TS/CTRL:** 10 kΩ to GND, no second NTC (SLUSB62D p.6 sanctions this when the receiver's NTC function is not used).
-6. **U4 TS:** the 250 kΩ from TS to GND is required (SLUSBV8C p.3), so a missing NTC reads "too cold" and blocks charging. No 10 kΩ fixed resistor on TS.
+6. **U4 TS:** a resistor of at least 200 kΩ from TS to GND is required (SLUSBV8C p.3 names 250 kΩ), so a missing NTC reads "too cold" and blocks charging. Drawn as 200 kΩ (Basic part, Task 2 ruling). No 10 kΩ fixed resistor on TS.
 7. **nRESET bring-up.** P0.18 only acts as nRESET after UICR PSELRESET[0] and [1] are both programmed with the pin (nRF52840 PS v1.1 p.45, p.69). The first SWD flash (bootloader) must write them; until then neither the two-button reset (U6) nor the Tag-Connect nRESET pad resets the chip.
 8. **Y1 load capacitors:** 20 pF NP0 each, computed in the Y1 section from CL = 12.5 pF.
 9. **U1 availability:** not in JLCPCB stock as of 2026-12-29; pre-order or consign. The user chose to keep this module over the in-stock Ebyte E73-2G4M08S1C (see U1).
@@ -508,6 +526,19 @@ Ls' must be measured in the final stack (ferrite sheet, battery). For the TDK
 coil Q ≈ 2π · 1 MHz · 27 µH / 1.1 Ω ≈ 154. Pads and capacitor footprints must
 cover C1 from roughly 90 nF (27 µH coil) to about 180 nF (14 µH coil); use
 three parallel 0603/0805 footprints for C1 and two for C2, all ≥ 25 V.
+
+Drawn in Task 2 (controller ruling): the series capacitor C1 is three parallel
+0603 positions (schematic C1, C2, C3, QI_COIL–QI_AC1). The parallel capacitor C2
+is two parallel 0603 positions (schematic C4, C5, QI_AC1–QI_AC2). All are X7R,
+50 V. Fitted for the TDK WR222230 (Ls 27 µH, Ls' assumed equal until measured):
+C1 target 1 / ((2π · 100 kHz)² · 27 µH) ≈ 94 nF → C1 + C2 = 2 × 47 nF
+(C1622), C3 DNP. C2 target 1 / ((2π · 1 MHz)² · 27 µH − 1/94 nF) ≈ 0.95 nF →
+C4 = 1 nF (C1588), C5 DNP. For the NuCurrent coil (≈ 180 nF / 2.35 nF) the DNP
+positions take the extra capacity. X7R is accepted although TI recommends C0G
+for these capacitors: on JLCPCB, C0G at 47 nF only exists in 1206/1210, which
+are taller than the 1.0 mm back-side limit. X7R loses capacitance with DC bias
+and temperature, so the resonance must be re-checked on the bench with the
+fitted parts.
 No 20 mm candidate with a datasheet was found; the smallest verified coil is 22 mm.
 
 ### NTC

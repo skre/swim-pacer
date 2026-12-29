@@ -1,0 +1,50 @@
+(footprint "WirePads_1x02_2.0x3.0mm_P3.5mm"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "Two SMD solder pads 2.0 x 3.0 mm, 3.5 mm pitch, for hand-soldered wires (coil, NTC, motor, piezo). Global Constraints: pads at least 2 x 3 mm.")
+  (tags "wire pad solder SMD")
+
+  (property "Reference" "REF**" (at 0 -2.5 0)
+    (layer "F.SilkS")
+    (uuid "10cfef19-c0ff-400f-bf80-b7b4c24aa3df")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "WirePads_1x02_2.0x3.0mm_P3.5mm" (at 0 2.5 0)
+    (layer "F.Fab")
+    (uuid "bfa6b72a-e626-4b66-aa20-2c0fa3c77333")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "a012370c-ef1d-4a22-9c50-e5d6bc3e4cc9")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -3 -1.75)
+    (end 3 1.75)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "cbc98d8d-f96f-4605-affb-a0d1a2ca9a6f")
+  )
+
+  (pad "1" smd roundrect
+    (at -1.75 0)
+    (size 2 3)
+    (layers "F.Cu" "F.Mask")
+    (roundrect_rratio 0.1)
+    (uuid "bcfe6aa3-6e90-474a-821e-532079c7292b")
+  )
+
+  (pad "2" smd roundrect
+    (at 1.75 0)
+    (size 2 3)
+    (layers "F.Cu" "F.Mask")
+    (roundrect_rratio 0.1)
+    (uuid "56812138-0765-4e6d-9a4d-15d0be88f02f")
+  )
+
+)

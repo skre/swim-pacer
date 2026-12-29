@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "swim-pacer")(type "KiCad")(uri "${KIPRJMOD}/lib/swim-pacer.kicad_sym")(options "")(descr "Swim Pacer project symbols"))
+)
