@@ -13,3 +13,15 @@ Open-source, closed-loop swim pacer monorepo (`Rev A` hardware concept + `M5Stac
 3. Press `BtnA` to start/stop 50 Hz CSV logging (`LittleFS`, radios off).
 4. Swim 3–4 × 25 m laps with >= 5 s pause at the wall.
 5. Export via USB serial (`115200 baud`): `LS`, `DUMP`, `CLEAR`.
+
+## Log Analysis (`tools/plot_swim_log.py`)
+
+After exporting CSV logs from the M5Stack StickS3 via USB serial (`LS`, `DUMP`, `CLEAR`), filter the gyro signal, inspect strokes and turns, and save a plot:
+
+- Pool log (auto mode from `# tag=...` header, default axis `gx`): `python3 tools/plot_swim_log.py notes-private/swim_001_25m.csv --save notes-private/swim_001_25m.png`
+- Rotated cap mounting test: `python3 tools/plot_swim_log.py notes-private/swim_001_25m.csv --axis gy --mode pool`
+- Open water (`0.4–2.5 Hz` FFT bandpass, turn detection off by default): `python3 tools/plot_swim_log.py notes-private/swim_002_ow.csv --axis gx --mode openwater --hyst 15.0`
+
+Options:
+- `--axis`: `gx` (default), `gy`, or `gz`.
+- `--mode`: `auto` (default, reads `# tag=...`), `pool` (low-pass + wall/pause detection), or `openwater` (bandpass to reject swell/splash).
