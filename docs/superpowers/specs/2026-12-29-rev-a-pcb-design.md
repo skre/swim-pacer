@@ -9,7 +9,7 @@ Build the first real Swim Pacer board: a small, sealed, head-worn device that re
 ## Goals
 
 - Compact form factor that fits under a swim cap (about 36 × 50 mm outer size).
-- A 0.96" display and three buttons (LEFT, MID, RIGHT) on the front face above the display, usable at the poolside without a phone.
+- A 0.96" display and three buttons (LEFT, MID, RIGHT) on the front face below the display, usable at the poolside without a phone.
 - No fine soldering and no board rework by the user: the board arrives fully assembled, and the remaining parts plug in or are thick wires on large pads.
 - Qi wireless charging, so the enclosure has no electrical opening.
 - Works at 5 m depth (1.5 bar absolute) inside a screwed, O-ring-sealed, 3D-printed enclosure.
@@ -49,7 +49,7 @@ Enclosure and sealing:
 
 Button position:
 
-1. **Front face, above the display (chosen by the user).** Pressed against the head, so usable by feel under the cap; standard top-actuated switches. Costs a two-material lid with a glued window and needs a guard against accidental presses.
+1. **Front face, in a row below the display (chosen by the user; first placed above the display, moved below on 2026-12-30 so that thumbs holding the device from below do not cover the display).** Pressed against the head, so usable by feel under the cap; standard top-actuated switches. Costs a two-material lid with a glued window and needs a guard against accidental presses.
 2. Top edge, pressed through the side wall. Keeps a one-piece clear lid, but the unit must be pinched through the cap and shifts when pressed.
 
 Size and controls:
@@ -91,8 +91,8 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 | MCU + radio | Raytac `MDBT50Q-1MV2` (nRF52840, chip antenna, 10.5 × 15.5 × 2.05 mm) | Smaller of the two modules named in the architecture doc. Placed at a board edge, antenna pointing away from coil and battery. |
 | 32.768 kHz crystal | external, with load capacitors | Needed for low-power timing if the module does not include one (to be confirmed from the module datasheet). |
 | IMU | Bosch `BMI270`, I²C, INT1 to a GPIO | `+X` along swim direction, marked on silkscreen. Placed away from motor pads. |
-| Display | 0.96" OLED, 128 × 64, SSD1306, I²C, plug-in flex in a ZIF connector on the board | Sits behind a clear window in the lid. Landscape, buttons above it. The connector is assembled; the user only plugs the flex in. |
-| Buttons | 3 × top-actuated SMD tact switches (LEFT, MID, RIGHT) on the display side, in a row above the display, about 12 mm apart | Pressed against the head through thin, recessed flexible sections of the lid, so they work by feel under a swim cap. MID gets a tactile bump in the lid. Actuation force 3.5–5 N, because 0.5 bar of water pressure on the flexible lid section alone adds roughly 1.5–2.5 N. Also wake the device from system-off. |
+| Display | 0.96" OLED, 128 × 64, SSD1306, I²C, plug-in flex in a ZIF connector on the board | Sits behind a clear window in the lid. Landscape, buttons below it. The panel's flex leaves its long edge away from the buttons, so the panel is mounted rotated by 180° and the firmware flips the image (SSD1306 segment remap and COM scan direction). The connector is assembled; the user only plugs the flex in. |
+| Buttons | 3 × top-actuated SMD tact switches (LEFT, MID, RIGHT) on the display side, in a row below the display, about 12 mm apart, LEFT on the user's left | Pressed against the head through thin, recessed flexible sections of the lid, so they work by feel under a swim cap. MID gets a tactile bump in the lid. Actuation force 3.5–5 N, because 0.5 bar of water pressure on the flexible lid section alone adds roughly 1.5–2.5 N. Also wake the device from system-off. |
 | Vibration | coin ERM motor (8–10 mm, wired) on two pads, low-side N-FET, flyback diode | Glued to the housing, not to the board. Powered from VBAT. |
 | Sound | piezo disc (12–15 mm, wired) on two pads, driven from a PWM pin | Glued to the housing wall, which acts as the membrane. A footprint for a series resistor is included. |
 | Status LED | 1 × LED, placed next to the display so it shows through the same window | |
@@ -110,7 +110,7 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 - Target outline about 30 × 44 mm with rounded corners (radius about 6 mm), 0.8 mm thick, 2 layers as in the architecture doc. If routing the Qi and RF sections cleanly on 2 layers fails, moving to 4 layers is allowed.
 - Three or four mounting holes (M1.6 or M2) matched to screw bosses in the housing.
 - Stack inside the housing, bottom to top: housing floor (≤ 1 mm locally under the coil) / coil / full-floor ferrite sheet / battery / PCB / display and buttons / lid. The lid is PA12 with three thin button membranes and a glued-in clear display window (enclosure work, listed here because it fixes where buttons, display and LED sit on the board).
-- "Top" means the long edge nearest the button row. How the unit sits on the head is not fixed yet; the IMU axes are remapped in firmware, and the module antenna sits at one short end so either orientation works.
+- "Bottom" means the long edge nearest the button row; drawings and the board file show the front as the user sees it, buttons at the bottom. How the unit sits on the head is not fixed yet; the IMU axes are remapped in firmware, and the module antenna sits at one short end so either orientation works.
 - Expected outer size of the finished device: roughly 36 × 50 × 14 mm. Thickness is dominated by the battery; a 4 mm cell (about 150 mAh) saves about 1 mm.
 
 ### Behaviour the hardware must support
