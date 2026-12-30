@@ -72,11 +72,15 @@ QSPI pins are freely assignable through PSEL registers (nRF52840 PS v1.1 p.287);
 
 - Part: Bosch Sensortec BMI270 (6-axis IMU)
 - LCSC: C2836813 (stock 4197, Extended)
-- Package: LGA-14, 3.0 × 2.5 mm, 0.5 mm pitch; pads 1–3 and 8–10 are 0.25 × 0.475 mm, pads 4–7 and 11–14 are 0.475 × 0.25 mm (BMI270 DS p.143)
+- Package: LGA-14, 3.0 × 2.5 mm, 0.5 mm pitch; Bosch landing pattern: pads 1–4 and 8–11 are 0.475 (x) × 0.25 mm, pads 5–7 and 12–14 are 0.25 × 0.475 mm (BMI270 DS p.145; corrected in Task 4)
+- Footprint: stock `Package_LGA:Bosch_LGA-14_3x2.5mm_P0.5mm` (attr smd). Checked in Task 4 against the p.145 landing pattern (top view, pad 1 top left): positions, numbering and inner pad edges match (0.925 mm for the side pads, 0.675 mm for the top/bottom pads); the stock pads are 0.675 mm long instead of 0.475 mm, i.e. each extends 0.2 mm further outward than Bosch's pad. Accepted (more toe fillet, no change to the inner gaps).
+- Symbol: project `swim-pacer:BMI270`, same pin layout as the stock `Sensor_Motion:BMI160` (identical pinout, BMI270 DS p.135) with SDO typed as input (address strap), so tying it to GND raises no ERC pin conflict.
+- Sleep: accelerometer and gyroscope suspended, IDD 3.5 µA typ at VDD 1.8 V (BMI270 DS p.11). No figure at 3.0 V is given; treat 3.5 µA as an estimate.
 - Height: 0.87 mm max (0.83 nom) (BMI270 DS p.143, p.2)
 - Datasheet: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf (BST-BMI270-DS000-08, rev 1.6, March 2026)
 - Supplies: VDD 1.71–3.6 V, VDDIO 1.2–3.6 V; 100 nF at pin 5 and at pin 8 (BMI270 DS p.11, p.136)
-- I²C: CSB hard-wired to VDDIO selects I²C; SDO to GND gives address 0x68, to VDDIO 0x69 (BMI270 DS p.123, p.128, p.135)
+- I²C: CSB hard-wired to VDDIO selects I²C; SDO to GND gives address 0x68, to VDDIO 0x69 (BMI270 DS p.123, p.128, p.135). Rev A: SDO = GND, address **0x68**; the OLED is at 0x3C, no clash.
+- Connection diagram "I²C, no auxiliary sensor": BMI270 DS p.137 (drawn as below: ASDx/ASCx open, OCSB/OSDO/INT2 open with no-connect flags).
 
 | Pin | Name | Rev A connection (I²C mode, BMI270 DS p.135) |
 |---|---|---|
@@ -279,6 +283,8 @@ ZIF connector for the OLED flex. Front side.
 - Accepts FPC 0.3 ± 0.03 mm with gold-plated pads; recommended FPC width for 30 contacts 15.5 mm (Hirose FH34SRJ p.2, p.4). The chosen panel's flex is 0.3 ± 0.03 mm thick and 15.5 ± 0.1 mm wide with 0.30 ± 0.03 mm fingers at 0.5 mm (ER-OLED0.96-1 datasheet p.8): match.
 - Top-and-bottom contact, so the panel's "top contact" flex (ER-OLED0.96-1.3W) and its "bottom contact" twin (ER-OLED0.96-1.1W) both fit; the flex fold direction decides which side faces the contacts.
 - Connector pin n = OLED flex pin n (one-to-one); panel pinout is in "OLED panel" below.
+- Footprint: project `swim-pacer:Hirose_FH34SRJ-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal` (no stock FH34 footprint in KiCad). Drawn from Hirose FH34SRJ p.4 "Recommended PCB mounting pattern" for 30 contacts (B = 14.5, E = 16.1, F = 16.9): 30 signal pads 0.3 × 0.8 mm at 0.5 mm, two fixing pads 0.4 × 0.8 mm at x = ±8.25 mm, 3.3 mm from the signal-pad top edge to the fixing-pad bottom edge; stencil per p.4 (signal 0.25 × 0.65 mm aligned to the pad's rear edge, fixing pads full size). Top view: contact 1 at the +X end, solder leads at the rear (−Y), FPC inserted from the fixing-pad side (+Y). Both fixing pads are numbered `MP` and go to GND.
+- **Orientation (layout constraint 17):** with the panel face-up on the front and the flex running flat, without a fold, into J1, flex pin 1 meets contact 1 (pad n = flex pin n). A 180° fold of the flex under the panel mirrors the order (pad n ↔ flex pin 31 − n) and is not allowed with this pin mapping. Top-and-bottom contact (p.2) means the flex face does not matter, only the plan-view geometry (Hirose p.4 FPC drawing: "Contact No.1 (Top contact)" on the right, "(Bottom contact)" on the left).
 
 ## J2
 
@@ -324,7 +330,7 @@ Wire pads, back side, no part.
 ## TP1–TP5
 
 - TP1 `VBAT`, TP2 `VQI_5V`, TP3 `V3V0`, TP4 `I2C_SDA`, TP5 `I2C_SCL`; back side
-- Part: none (bare SMD test pads, e.g. 1.0–1.5 mm round)
+- Part: none (bare SMD test pads, `TestPoint:TestPoint_Pad_D1.5mm`, symbol `Connector:TestPoint`, value = net name); TP4/TP5 drawn on the sensors_ui sheet
 - LCSC: none, excluded from BOM
 - Height: 0 mm
 - Datasheet: n/a
@@ -340,6 +346,8 @@ Same part for SW1 (LEFT), SW2 (MID), SW3 (RIGHT). Front side.
 - Datasheet: https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588907224005951488 (print of Alps' SKRAALE010 product page, 2017-06-19, 5 pages)
 - Operating force 3.92 N; travel 0.35 mm; IP67 equivalent; 100 000 cycles; 50 mA 12 V DC max (SKRAALE010 sheet p.1). Within the spec's 3.5–5 N window.
 - Contacts: terminals 1–2 are one side, 3–4 the other (SKRAALE010 sheet p.3). Wiring: 1/2 to the button net, 3/4 to GND.
+- Symbol `Switch:SW_Push_Dual` (pins 1–2 and 3–4 joined, matching the internal connection). Footprint: project `swim-pacer:SW_Push_Alps_SKRA_6.2x6.2mm` (no stock SKRA footprint), drawn from the sheet p.3 land pattern: four pads 2.75 × 1.0 mm at (±2.875, ±2.0) mm, pad 1 (−2.875, −2), pad 2 (+2.875, −2), pad 3 (−2.875, +2), pad 4 (+2.875, +2), i.e. 8.5 mm × 5 mm outer, 3 mm × 3 mm inner.
+- Buttons are active low with no series resistor. BTN_LEFT and BTN_RIGHT keep their single 100 kΩ pull-ups R16/R17 (mcu sheet); BTN_MID has no resistor and relies on U1's internal pull-up (Task 4 ruling).
 
 ## SW2, SW3
 
@@ -354,7 +362,8 @@ Status LED, front side next to the display.
 - Package: 0603 (1.6 × 0.8 mm) (KT-0603R datasheet p.2)
 - Height: 0.6 mm (KT-0603R datasheet p.2)
 - Datasheet: https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8763907065070653440
-- VF 1.8–2.4 V at 20 mA; IF 25 mA DC max (KT-0603R datasheet p.3); reverse voltage must stay ≤ 5 V (p.10). Polarity mark: see datasheet drawing (p.2); check at footprint stage.
+- VF 1.8–2.4 V at 20 mA; IF 25 mA DC max (KT-0603R datasheet p.3); reverse voltage must stay ≤ 5 V (p.10). Polarity: the datasheet numbers pin 1 = anode, pin 2 = cathode (green mark); the stock `LED_SMD:LED_0603_1608Metric` has pad 1 = cathode, matching KiCad's `Device:LED` (pin 1 = K). Assembly follows the cathode mark, so the numbering difference does not matter.
+- Circuit: LED_STATUS (U1) → R23 330 Ω → anode, cathode → GND, so the LED is off while the pin is high-impedance or low. Current from a 3.0 V high-drive GPIO: (3.0 − 1.9) / 330 = 3.3 mA typ; VF 1.8 V → 3.6 mA; VF 2.4 V (worst bin at 20 mA, lower at 3 mA) → 1.8 mA, headroom only 0.6 V. At low currents VF sits below the 20 mA bins, so the typical value is the realistic one. Firmware should use high drive (H0H1) for this pin.
 
 ## D2
 
@@ -439,15 +448,19 @@ Gate driver for Q2, back side. Same part as Q1.
 
 OLED VBAT load switch (controller ruling: panel VBAT pin fed from VBAT through a switch on new net `OLED_PWR_EN`). Back side.
 
-- Part: Texas Instruments TPS22916CYFPR (1–5.5 V, 2 A, 60 mΩ load switch; "C" = slow turn-on, quick output discharge, active-high ON) (TPS22916 SLVSDO5F p.1)
-- LCSC: C2680319 (stock 595, Extended)
+- Part: Texas Instruments **TPS22916CNYFPR** (1–5.5 V, 2 A, 60 mΩ load switch; "CN" = slow turn-on, **no** quick output discharge, active-high ON) (TPS22916 SLVSDO5F p.1). Changed in Task 4 from the QOD variant TPS22916CYFPR (C2680319).
+- LCSC: C2655476 (stock 746, Extended)
+- Why no QOD: the SSD1306 power sequence (SSD1306 Rev 1.1 p.27, notes 2 and 3) says VCC "should be kept float when it is OFF" and the power pins "can never be pulled to ground under any circumstance", and note 1 names an ESD path from VDD to VCC. Here VDD stays on V3V0 while VBAT is switched; a QOD switch would pull OLED_VBAT (the charge-pump input) to GND through 150 Ω with VDD still powered. The CN variant leaves OLED_VBAT floating when off. Default-off still holds: the smart ON pull-down is present in all variants (SLVSDO5F p.1, p.4).
+- Firmware order: display off (AEh) and charge pump off before OLED_PWR_EN goes low; at power-up OLED_RES low ≥ 3 µs with VDD present, then OLED_PWR_EN high, then AFh (SSD1306 p.27).
 - Package: DSBGA-4 (YFP0004), 0.78 × 0.78 mm, 0.4 mm ball pitch (SLVSDO5F p.1, p.24); needs Standard PCBA like U4
 - Height: 0.5 mm max (SLVSDO5F p.24)
 - Datasheet: https://www.ti.com/lit/ds/symlink/tps22916.pdf (SLVSDO5F, Dec. 2021)
 - Off-state leakage: ISD,VIN 10 nA typ, 100 nA max (−40 to +85 °C, TPS22916B/C/CN, disabled, VOUT = GND) (SLVSDO5F p.5)
 - On: IQ 0.5 µA typ / 1.0 µA max; RON 70 mΩ typ / 90 mΩ max at VIN 3.6 V, 25 °C (SLVSDO5F p.5)
 - ON pin: VIH ≥ 1.0 V, VIL ≤ 0.35 V (a 3.0 V GPIO drives it directly, no driver transistor); smart pull-down 750 kΩ typ while ON is low, disconnected once ON is driven high, ON leakage ±10 nA (SLVSDO5F p.1, p.4, p.5). The switch therefore stays off while U1 is in reset or its GPIO is floating, and no external pull-down is needed.
-- Quick output discharge 150 Ω when disabled; reverse-current blocking when enabled (SLVSDO5F p.1, p.5)
+- No quick output discharge in the CN variant (the B/C variants have 150 Ω); reverse-current blocking when enabled (SLVSDO5F p.1, p.5)
+- Input capacitor C28 1 µF on VBAT (SLVSDO5F p.18: 1 µF is sufficient); output capacitor C29 1 µF on OLED_VBAT (the panel's VBAT capacitor, ER-OLED0.96-1 p.12)
+- Footprint: project `swim-pacer:Texas_YFP0004_DSBGA-4_0.78x0.78mm_P0.4mm`, land per SLVSDO5F p.25 (NSMD, copper Ø0.23 mm, mask +0.05 mm, paste 0.25 mm square, ball A1 top left, row A on top). Symbol: project `swim-pacer:TPS22916CNYFP`.
 - Why not discrete P-FET + N-FET: datasheet-specified off leakage at the operating voltage (100 nA max) and one part instead of two; Q4/Q5 are not used.
 
 | Ball | Name (SLVSDO5F p.3) | Net |
@@ -475,6 +488,27 @@ LED_STATUS, MOTOR_EN, PIEZO_PWM, OLED_PWR_EN, OLED_RES (outputs); I2C_SDA,
 I2C_SCL (bidirectional). Already wired at the root (Task 3): V3V0, QI_PG,
 CHG_STAT, VBAT_SENSE, VBAT_SENSE_EN between the power and mcu sheet symbols.
 
+## Sheet-local nets (sensors_ui)
+
+Net names introduced on `sensors_ui.kicad_sch` that are not hierarchical:
+OLED_VBAT, OLED_C1P, OLED_C1N, OLED_C2P, OLED_C2N, OLED_VCC, OLED_VCOMH,
+OLED_IREF; the LED anode node (R23–D1) is unnamed (`Net-(D1-A)`).
+Hierarchical labels of the sheet: V3V0, VBAT, LED_STATUS, OLED_PWR_EN,
+OLED_RES (inputs); IMU_INT1, BTN_LEFT, BTN_MID, BTN_RIGHT (outputs); I2C_SDA,
+I2C_SCL (bidirectional). Wired at the root (Task 4): all of them, to the mcu
+sheet symbol, V3V0 to the existing power→mcu V3V0 wire and VBAT to a new VBAT
+pin on the power sheet symbol. MOTOR_EN and PIEZO_PWM remain unconnected until
+Task 5.
+
+I²C addresses on the bus: BMI270 0x68 (SDO = GND), SSD1306 0x3C (SA0 = D/C# =
+GND, SSD1306 Rev 1.1 p.19–20). Pull-ups R21/R22 4.7 kΩ to V3V0, one per line:
+with an estimated bus capacitance of 40 pF, tr = 0.8473 · 4.7 kΩ · 40 pF ≈
+159 ns ≤ 300 ns (400 kHz Fast-mode); Rmax for 300 ns at 40 pF ≈ 8.85 kΩ,
+Rmin = (3.0 − 0.4 V) / 3 mA ≈ 867 Ω. No current flows while the bus idles high.
+The panel's I/O is powered from VDD (V3V0, always on), so switching only its
+VBAT off leaves its I²C pins in their normal, high-impedance input state; it
+does not load the bus.
+
 ## Constraints for later tasks
 
 Decisions recorded from the Task 1 review (controller rulings). Later tasks must follow them.
@@ -490,12 +524,15 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
 9. **U1 availability:** not in JLCPCB stock as of 2026-12-29; pre-order or consign. The user chose to keep this module over the in-stock Ebyte E73-2G4M08S1C (see U1).
 10. **J4–J7 wires** must leave along the board plane (joint at the 1.0 mm back-side limit).
 11. **Board thickness:** `swim-pacer-rev-a.kicad_pcb` as created says `(thickness 1.6)`; the layout task must set it to 0.8 mm.
-12. **Sleep budget (typical / worst-case max, from the datasheets above):** U1 system-off 0.4 µA typ; U5 IQ 25 nA typ; U6 0.25 µA typ (1 µA max at 6.5 V); U7 DPD 0.007 / 0.35 µA; U8 off 0.01 / 0.1 µA; U4 battery drain 75 nA max; OLED VDD 1 / 5 µA; BMI270 suspend current not yet recorded (Task 3/4 to add). The typical total stays well below 15 µA; the worst case depends on the OLED VDD and the IMU.
+12. **Sleep budget (typical / worst-case max, from the datasheets above):** U1 system-off 0.4 µA typ; U5 IQ 25 nA typ; U6 0.25 µA typ (1 µA max at 6.5 V); U7 DPD 0.007 / 0.35 µA; U8 off 0.01 / 0.1 µA; U4 battery drain 75 nA max; OLED VDD 1 / 5 µA (panel in sleep, ER-OLED0.96-1 p.14); BMI270 accelerometer and gyroscope suspended 3.5 µA typ at VDD 1.8 V (BMI270 DS p.11; no max given); I²C pull-ups, buttons and LED 0 µA while idle. The typical total stays well below 15 µA; the worst case depends on the OLED VDD and the IMU.
 
 13. **Button pull-ups (Task 3 → Task 4).** BTN_LEFT and BTN_RIGHT already have 100 kΩ pull-ups to V3V0 on the mcu sheet (R16, R17), because U6 has no internal pull-ups and must work while U1 is in reset or its GPIOs are unconfigured (SBVS211B p.11). Task 4 must not add more pull-ups on those two nets. BTN_MID goes only to U1 (P1.11); a 100 kΩ pull-up in Task 4 or U1's internal pull-up (11–16 kΩ, nRF52840 PS v1.1 p.157) is enough. Buttons idle high, so the pull-ups draw current only while pressed (Review Focus 2).
 14. **NRESET pull-up.** R15 10 kΩ to V3V0 on the mcu sheet: U6's open-drain RST needs one (SBVS211B p.11), and the nRF52840 PS v1.1 gives no value for a reset-pin pull-up. NRESET idles high, so no sleep current.
 15. **QSPI flash pins in sleep.** WP#/SIO2 and RESET#/SIO3 lose their internal pull-ups once connected (MX25R6435F p.8). RESET#/SIO3 (QSPI_IO3, P1.00) now has a fitted 100 kΩ pull-up R19 to V3V0, so it no longer depends on firmware. Still firmware's job before system-off: send deep power-down (constraint 4), keep QSPI_CS high (R18 also holds it), and leave P0.22 (QSPI_IO2 = WP#) defined, either driven or with the internal pull-up (GPIO configuration is retained in system-off); a floating WP# only matters for status-register writes, but a floating CMOS input can draw shoot-through current. The QSPI pins should be configured with high drive (H0H1) for 32 MHz operation.
 16. **NFC pins.** P0.09 and P0.10 are unused and left as NFC pads (no-connect); firmware need not change UICR NFCPINS.
+17. **OLED flex geometry (layout).** J1 pad n must meet flex pin n: place J1 so the panel's flex runs flat, without a 180° fold, into the connector's insertion side (see J1). A folded-under flex needs the pin order mirrored in the schematic first.
+18. **OLED power sequence (firmware).** Keep OLED_PWR_EN low until VDD is up and OLED_RES has been held low ≥ 3 µs; send AEh before switching OLED_PWR_EN low; leave the panel in sleep (AEh) whenever the display is off, because VDD is never switched (SSD1306 Rev 1.1 p.27).
+19. **C34 dielectric (deviation).** The panel asks for 4.7 µF X7R on VCOMH (ER-OLED0.96-1 p.12); the only JLCPCB Basic 4.7 µF X7R is 1206 and too tall, so C34 is 0603 X5R (C19666, 16 V). X5R holds its rating to 85 °C; the panel operates to 70 °C.
 
 ## Off-board parts (bought separately)
 
@@ -510,7 +547,9 @@ These are not assembled by JLCPCB; the board must match them electrically and me
 - Supplies: VDD 1.65–3.3 V (logic); with the internal charge pump VBAT 3.5–4.2 V (VCC generated 7.25 V); VIH ≥ 0.8 × VDD (ER-OLED0.96-1 datasheet p.14)
 - Currents: VBAT 25.6 mA typ / 32 mA max in operation (internal DC/DC); sleep IDD 1 µA typ / 5 µA max and ICC 1 µA typ / 5 µA max (ER-OLED0.96-1 datasheet p.14)
 - I²C selection: BS0 = 0, BS1 = 1, BS2 = 0; D0 = SCL, D1 and D2 tied together = SDA; D/C# = SA0 (I²C address bit) (ER-OLED0.96-1 datasheet p.9, p.10)
-- External parts with the internal DC/DC (ER-OLED0.96-1 datasheet p.12): C1, C2, C5, C6 = 1 µF; C3 = 2.2 µF; C4 = 4.7 µF X7R; R1 (IREF) = 390 kΩ, IREF ≤ 12.5 µA. From the block diagram: C6 C2P–C2N, C5 C1P–C1N, C2 on VBAT, C1 on VDD, C3 on VCOMH, C4 on VCC (the diagram is low-resolution; this mapping follows the drawing and the usual SSD1306 circuit, confirm against the SSD1306 datasheet in the schematic task).
+- External parts with the internal DC/DC (ER-OLED0.96-1 datasheet p.12): C1, C2, C5, C6 = 1 µF; C3 = 2.2 µF; C4 = 4.7 µF X7R; R1 (IREF) = 390 kΩ, IREF ≤ 12.5 µA. **Corrected in Task 4:** C3 2.2 µF sits on **VCC (pin 28)** and C4 4.7 µF on **VCOMH (pin 27)** (ER-OLED0.96-1 p.12 block diagram re-read at higher zoom, and EastRising's interfacing schematic for this panel, I²C example: C5 2.2 µF on VCC, C6 4.7 µF on VCOMH). The SSD1306 application example (SSD1306 Rev 1.1 p.63) uses 2.2 µF on both. Flying caps C1P–C1N and C2P–C2N 1 µF; 1 µF on VBAT and on VDD.
+- SSD1306 datasheet used: Solomon Systech SSD1306 Rev 1.1 (Apr. 2008) with application note, copy at https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf. Unused data pins D3–D7: "Tie LOW" in I²C mode (p.15 interface table); R/W# and E/RD# to VSS in I²C mode (p.14); D0 = SCL, D1 + D2 = SDA, D/C# = SA0 (p.14, p.19–20).
+- Rev A parts (sensors_ui sheet): C31 1 µF C1P–C1N, C32 1 µF C2P–C2N, C29 1 µF OLED_VBAT, C30 1 µF VDD (V3V0), C33 2.2 µF 0603 X5R 16 V (C23630) on VCC, C34 4.7 µF 0603 X5R 16 V (C19666) on VCOMH (constraint 19), R20 402 kΩ (C2076841, Extended: no Basic part near 390 kΩ) on IREF: IREF = (VCC − 2.5 V) / R = (7.5 − 2.5) / 402 kΩ = 12.4 µA ≤ 12.5 µA; at the typical 7.25 V, 11.8 µA.
 
 Flex pinout (ER-OLED0.96-1 datasheet p.8; = J1 pin):
 
@@ -521,7 +560,7 @@ Flex pinout (ER-OLED0.96-1 datasheet p.8; = J1 pin):
 | 3 | C2N | charge-pump cap to C2P |
 | 4 | C1P | charge-pump cap to C1N |
 | 5 | C1N | charge-pump cap to C1P |
-| 6 | VBAT | VBAT (charge pump input) |
+| 6 | VBAT | OLED_VBAT (VBAT through U8; charge pump input) |
 | 7 | N.C. | not connected |
 | 8 | VSS | GND |
 | 9 | VDD | V3V0 |
@@ -529,17 +568,17 @@ Flex pinout (ER-OLED0.96-1 datasheet p.8; = J1 pin):
 | 11 | BS1 | V3V0 |
 | 12 | BS2 | GND |
 | 13 | CS# | GND |
-| 14 | RES# | GPIO or RC reset (decision for Task 4) |
+| 14 | RES# | OLED_RES (GPIO of U1, Task 4) |
 | 15 | D/C# | GND (SA0 = 0) |
 | 16 | R/W# | GND |
-| 17 | E/RD# | GND ("must be connected to VSS" in serial/I²C mode: stated for the same SSD13xx pin in the Wisevision X096 spec p.6; the ER datasheet p.10 does not say it) |
+| 17 | E/RD# | GND (to VSS in I²C mode, SSD1306 Rev 1.1 p.14) |
 | 18 | D0 | I2C_SCL |
 | 19 | D1 | I2C_SDA |
 | 20 | D2 | I2C_SDA (tied to D1) |
-| 21–25 | D3–D7 | GND (**UNVERIFIED** recommendation; the ER datasheet does not state the unused-pin treatment, check the SSD1306 datasheet) |
-| 26 | IREF | 390 kΩ to GND |
-| 27 | VCOMH | 2.2 µF to GND |
-| 28 | VCC | 4.7 µF X7R to GND |
+| 21–25 | D3–D7 | GND ("Tie LOW" in I²C mode, SSD1306 Rev 1.1 p.15; also the ER interfacing schematic) |
+| 26 | IREF | R20 402 kΩ to GND |
+| 27 | VCOMH | C34 4.7 µF to GND |
+| 28 | VCC | C33 2.2 µF to GND |
 | 29 | VLSS | GND |
 | 30 | N.C. (GND) | GND |
 
