@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="800" viewBox="0 0 1400 800">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="80.0" y="80.0" width="880.0" height="600.0" rx="120.0" fill="#e8f3e4" stroke="#4a7" stroke-width="2"/>
+<rect x="877.0" y="60.0" width="83.0" height="620.0" fill="#fdd" stroke="#c00" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="883.0" y="660.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#c00">ANT_KEEPOUT</text>
+<rect x="172.0" y="230.0" width="540.0" height="440.0" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="3,3"/>
+<text x="178.0" y="662.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#666">battery 27 x 22 (back)</text>
+<rect x="643.0" y="350.0" width="310.0" height="210.0" fill="#ccc" stroke="#333" stroke-width="1.5"/>
+<text x="718.0" y="455.0" font-family="sans-serif" font-size="11" text-anchor="start" fill="#000">U1 (2.05)</text>
+<rect x="96.0" y="230.0" width="534.0" height="385.2" fill="#cde" stroke="#36a" stroke-width="1.5"/>
+<rect x="145.6" y="272.0" width="434.9" height="217.3" fill="#fff" stroke="#36a" stroke-width="1.5" stroke-dasharray="4,3"/>
+<circle cx="363.0" cy="380.6" r="6.0" stroke="#36a" fill="#36a" stroke-width="1.5"/>
+<text x="363.0" y="368.6" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#000">active area centre (14.15, 15.03)</text>
+<rect x="208.0" y="615.2" width="310.0" height="36.2" fill="none" stroke="#d60" stroke-width="1.5" stroke-dasharray="3,2"/>
+<rect x="222.0" y="96.0" width="124.0" height="124.0" fill="#eee" stroke="#333" stroke-width="1.5"/>
+<circle cx="284.0" cy="158.0" r="29.0" stroke="#333" fill="none" stroke-width="1.5"/>
+<text x="284.0" y="165.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#000">SW1</text>
+<rect x="462.0" y="96.0" width="124.0" height="124.0" fill="#eee" stroke="#333" stroke-width="1.5"/>
+<circle cx="524.0" cy="158.0" r="29.0" stroke="#333" fill="none" stroke-width="1.5"/>
+<text x="524.0" y="165.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#000">SW2</text>
+<rect x="702.0" y="96.0" width="124.0" height="124.0" fill="#eee" stroke="#333" stroke-width="1.5"/>
+<circle cx="764.0" cy="158.0" r="29.0" stroke="#333" fill="none" stroke-width="1.5"/>
+<text x="764.0" y="165.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#000">SW3</text>
+<circle cx="664.0" cy="280.0" r="10.0" stroke="#c00" fill="#f88" stroke-width="1.5"/>
+<text x="680.0" y="286.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">D1 (29.2, 10.0)</text>
+<circle cx="148.0" cy="148.0" r="22.0" stroke="#000" fill="#fff" stroke-width="1.5"/>
+<circle cx="148.0" cy="148.0" r="50.0" stroke="#888" fill="none" stroke-width="1.5"/>
+<text x="202.0" y="154.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">H1 (3.4, 3.4)</text>
+<circle cx="764.0" cy="286.0" r="22.0" stroke="#000" fill="#fff" stroke-width="1.5"/>
+<circle cx="764.0" cy="286.0" r="50.0" stroke="#888" fill="none" stroke-width="1.5"/>
+<text x="818.0" y="292.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">H2 (34.2, 10.3)</text>
+<circle cx="764.0" cy="630.0" r="22.0" stroke="#000" fill="#fff" stroke-width="1.5"/>
+<circle cx="764.0" cy="630.0" r="50.0" stroke="#888" fill="none" stroke-width="1.5"/>
+<text x="818.0" y="636.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">H3 (34.2, 27.5)</text>
+<line x1="80.0" y1="80.0" x2="80.0" y2="30.0" stroke="#888" stroke-width="0.7"/>
+<line x1="960.0" y1="80.0" x2="960.0" y2="30.0" stroke="#888" stroke-width="0.7"/>
+<line x1="80.0" y1="30.0" x2="960.0" y2="30.0" stroke="#c00" stroke-width="0.9"/>
+<text x="520.0" y="13.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">44</text>
+<line x1="80.0" y1="80.0" x2="30.0" y2="80.0" stroke="#888" stroke-width="0.7"/>
+<line x1="80.0" y1="680.0" x2="30.0" y2="680.0" stroke="#888" stroke-width="0.7"/>
+<line x1="30.0" y1="80.0" x2="30.0" y2="680.0" stroke="#c00" stroke-width="0.9"/>
+<text x="10.0" y="383.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">30</text>
+<line x1="80.0" y1="230.0" x2="80.0" y2="214.0" stroke="#888" stroke-width="0.7"/>
+<line x1="96.0" y1="230.0" x2="96.0" y2="214.0" stroke="#888" stroke-width="0.7"/>
+<line x1="80.0" y1="214.0" x2="96.0" y2="214.0" stroke="#c00" stroke-width="0.9"/>
+<text x="88.0" y="210.6" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">0.8</text>
+<line x1="96.0" y1="615.2" x2="96.0" y2="667.2" stroke="#888" stroke-width="0.7"/>
+<line x1="630.0" y1="615.2" x2="630.0" y2="667.2" stroke="#888" stroke-width="0.7"/>
+<line x1="96.0" y1="667.2" x2="630.0" y2="667.2" stroke="#c00" stroke-width="0.9"/>
+<text x="363.0" y="691.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">panel 26.7</text>
+<line x1="630.0" y1="230.0" x2="654.0" y2="230.0" stroke="#888" stroke-width="0.7"/>
+<line x1="630.0" y1="615.2" x2="654.0" y2="615.2" stroke="#888" stroke-width="0.7"/>
+<line x1="654.0" y1="230.0" x2="654.0" y2="615.2" stroke="#c00" stroke-width="0.9"/>
+<text x="663.6" y="425.6" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">19.26</text>
+<line x1="960.0" y1="80.0" x2="1030.0" y2="80.0" stroke="#888" stroke-width="0.7"/>
+<line x1="960.0" y1="230.0" x2="1030.0" y2="230.0" stroke="#888" stroke-width="0.7"/>
+<line x1="1030.0" y1="80.0" x2="1030.0" y2="230.0" stroke="#c00" stroke-width="0.9"/>
+<text x="1058.0" y="158.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">7.5</text>
+<line x1="284.0" y1="88.0" x2="284.0" y2="88.0" stroke="#888" stroke-width="0.7"/>
+<line x1="524.0" y1="88.0" x2="524.0" y2="88.0" stroke="#888" stroke-width="0.7"/>
+<line x1="284.0" y1="88.0" x2="524.0" y2="88.0" stroke="#c00" stroke-width="0.9"/>
+<text x="404.0" y="91.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">12.0</text>
+<line x1="524.0" y1="88.0" x2="524.0" y2="88.0" stroke="#888" stroke-width="0.7"/>
+<line x1="764.0" y1="88.0" x2="764.0" y2="88.0" stroke="#888" stroke-width="0.7"/>
+<line x1="524.0" y1="88.0" x2="764.0" y2="88.0" stroke="#c00" stroke-width="0.9"/>
+<text x="644.0" y="91.0" font-family="sans-serif" font-size="10" text-anchor="middle" fill="#c00">12.0</text>
+<text x="990.0" y="120.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">Plan view, front (display side), board-local mm,</text>
+<text x="990.0" y="142.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">origin top-left corner, x right, y down.</text>
+<text x="990.0" y="164.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">Panel 0.80..27.50 x 7.50..26.76</text>
+<text x="990.0" y="186.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">Active area 3.28..25.02 x 9.60..20.46</text>
+<text x="990.0" y="208.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">Buttons (stem centres): SW1 (10.2, 3.9), SW2 (22.2, 3.9)</text>
+<text x="990.0" y="230.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">  SW3 (34.2, 3.9)</text>
+<text x="990.0" y="252.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">Holes M2: 2.2 NPTH; boss r 2.5 on the back</text>
+<text x="990.0" y="274.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">Antenna keep-out x &gt;= 39.85, both layers</text>
+<text x="990.0" y="296.0" font-family="sans-serif" font-size="10" text-anchor="start" fill="#000">Flex fold (orange) up to 1.81 below the panel edge</text>
+</svg>
