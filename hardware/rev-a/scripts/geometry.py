@@ -78,14 +78,16 @@ NETCLASSES = {
 U1_END_X = 0.35
 ANT_SIDE = -1                    # antenna end toward -X
 ANT_KEEPOUT = (-1.0, -1.0, U1_END_X + 3.8, BOARD_H + 1.0)
-# Spots for the GND stitching-via groups at the four corners of U1's footprint
-# (Raytac p.12), reserved now for Task 7: no back-side part may cover them.
-# (x, y, r): two at the keep-out band, two at the module's far end.
+# GND stitching vias at the four corners of U1's ground part (Raytac p.12), placed by
+# scripts/route_board.py (x, y, via radius). Task 7 (ruling 2): next to the corner GND
+# pads, never in them; 0.45 mm vias at the band edge, clear of SWDCLK pad 53 by 0.15 mm.
 U1_Y = 10.75                    # module centre y
 U1_BODY = (U1_END_X, U1_Y - 5.25, U1_END_X + 15.5, U1_Y + 5.25)   # 15.5 x 10.5 module outline
 VIA_SPOTS = [
-    (U1_BODY[0] + 4.55, U1_BODY[1] + 0.5, 0.6), (U1_BODY[0] + 4.55, U1_BODY[3] - 0.5, 0.6),
-    (U1_BODY[2] - 0.6, U1_BODY[1] + 0.5, 0.6), (U1_BODY[2] - 0.6, U1_BODY[3] - 0.5, 0.6),
+    (4.90, 5.45, 0.225),        # band edge, top: above pads 55 (GND) / 53
+    (4.90, 15.50, 0.225),       # band edge, bottom: between GND pads 1 and 2
+    (16.00, 7.20, 0.225),       # far end, top: right of GND pads 32/33, below the flash U7
+    (15.95, 15.55, 0.225),      # far end, bottom: right of GND pad 15
 ]
 
 # ------------------------------------------------------------------ display
@@ -159,6 +161,15 @@ CUSTOM_RULES = """(version 1)
 (rule "J3 Tag-Connect pad clearance"
   (condition "A.memberOfFootprint('J3') && A.Type == 'Pad' && !B.memberOfFootprint('J3')")
   (constraint clearance (min 0.508mm)))
+
+# Task 7 (ruling 13): the wire pads are hand-soldered, so they join copper pours through
+# thermal reliefs (the pours connect every other pad solidly).
+(rule "Wire pads thermal relief"
+  (condition "A.Type == 'Pad' && (A.memberOfFootprint('J4') || A.memberOfFootprint('J5') || A.memberOfFootprint('J6') || A.memberOfFootprint('J7'))")
+  (constraint zone_connection thermal_reliefs)
+  (constraint thermal_relief_gap (min 0.3mm))
+  (constraint thermal_spoke_width (min 0.5mm))
+  (constraint min_resolved_spokes 1))
 """
 
 # U4, U8 DSBGA at 0.4 mm pitch: 0.23 mm NSMD lands with 0.025 mm mask expansion
@@ -191,84 +202,84 @@ PLACEMENT = {
     "C1": (35.00, 25.40, 180, "B"),
     "C2": (35.00, 23.80, 180, "B"),
     "C3": (35.00, 22.20, 180, "B"),
-    "C4": (32.40, 24.20, 270, "B"),
-    "C5": (30.80, 24.20, 270, "B"),
+    "C4": (32.40, 24.20, 90, "B"),
+    "C5": (30.80, 24.20, 90, "B"),
     "U3": (27.00, 25.20, 90, "B"),
     "C6": (29.60, 28.40, 180, "B"),
-    "C7": (27.10, 28.40, 180, "B"),
+    "C7": (27.10, 28.50, 0, "B"),
     "C8": (24.60, 28.40, 180, "B"),
     "C15": (23.40, 25.60, 270, "B"),
     "C16": (22.00, 25.20, 270, "B"),
-    "R7": (22.90, 28.40, 90, "B"),
-    "C13": (31.30, 21.10, 270, "B"),
-    "C12": (29.70, 21.10, 270, "B"),
-    "C14": (28.35, 22.00, 270, "B"),
-    "C9": (27.25, 22.00, 270, "B"),
-    "C10": (25.95, 21.40, 270, "B"),
-    "C11": (24.65, 22.00, 270, "B"),
-    "R1": (29.00, 18.50, 270, "B"),
-    "R2": (27.90, 18.50, 270, "B"),
-    "R3": (26.80, 18.50, 270, "B"),
-    "R4": (25.70, 18.50, 270, "B"),
-    "R5": (24.60, 18.50, 270, "B"),
-    "R6": (23.50, 18.50, 270, "B"),
+    "R7": (22.90, 28.40, 270, "B"),
+    "C13": (23.40, 22.30, 270, "B"),
+    "C12": (30.40, 21.10, 270, "B"),
+    "C14": (29.15, 22.05, 90, "B"),
+    "C9": (27.90, 21.40, 270, "B"),
+    "C10": (27.60, 19.70, 180, "B"),
+    "C11": (26.55, 22.00, 270, "B"),
+    "R1": (24.30, 19.10, 90, "B"),
+    "R2": (23.60, 16.50, 90, "B"),
+    "R3": (24.70, 16.50, 90, "B"),
+    "R4": (25.80, 16.50, 270, "B"),
+    "R5": (26.90, 16.50, 270, "B"),
+    "R6": (25.35, 19.10, 90, "B"),
     # ---- back, bottom-left: battery connector (plug enters from +X), NTC pads, LDO, charger
     "J2": (7.60, 26.70, 270, "B"),
     "J7": (19.30, 28.05, 180, "B"),
-    "U5": (13.00, 23.95, 180, "B"),
+    "U5": (13.00, 23.95, 0, "B"),
     "C19": (14.50, 23.95, 270, "B"),
-    "C20": (11.50, 23.95, 270, "B"),
+    "C20": (11.50, 23.95, 90, "B"),
     "U4": (12.30, 26.50, 180, "B"),
     "C17": (14.10, 26.20, 270, "B"),
     "C18": (14.10, 28.30, 270, "B"),
-    "R8": (12.20, 28.40, 180, "B"),
+    "R8": (12.20, 28.40, 0, "B"),
     "R9": (15.60, 26.20, 270, "B"),
     "R10": (15.60, 28.30, 270, "B"),
     # ---- back, under U1 (outside the battery): IMU, battery sense
     "U2": (9.80, 10.40, 90, "B"),
     "C26": (9.80, 13.00, 180, "B"),
-    "C27": (9.80, 7.60, 180, "B"),
+    "C27": (12.13, 8.95, 270, "B"),
     "Q2": (7.20, 10.30, 180, "B"),
-    "Q3": (7.20, 8.70, 180, "B"),
-    "R11": (5.15, 10.30, 180, "B"),
+    "Q3": (7.20, 8.70, 0, "B"),
+    "R11": (7.15, 11.95, 0, "B"),
     "R12": (5.15, 9.25, 180, "B"),
     "R13": (5.15, 8.20, 180, "B"),
     "R14": (5.15, 11.35, 180, "B"),
     # ---- back, battery area (every part <= 1.0 mm): flash, MCU support
-    "U7": (19.50, 4.60, 180, "B"),
-    "C25": (16.60, 8.60, 180, "B"),
-    "R18": (19.00, 8.60, 180, "B"),
-    "R19": (19.00, 9.65, 180, "B"),
-    "Y1": (13.70, 13.55, 270, "B"),
-    "C22": (15.80, 13.70, 180, "B"),
-    "C23": (15.80, 12.20, 180, "B"),
-    "C21": (13.60, 8.40, 270, "B"),
-    "C24": (13.60, 5.70, 270, "B"),
+    "U7": (15.75, 4.30, 180, "B"),
+    "C25": (13.60, 0.95, 0, "B"),
+    "R18": (17.60, 0.95, 0, "B"),
+    "R19": (7.60, 6.35, 0, "B"),
+    "Y1": (13.70, 13.55, 90, "B"),
+    "C22": (16.15, 13.70, 0, "B"),
+    "C23": (16.15, 12.20, 0, "B"),
+    "C21": (13.60, 8.65, 270, "B"),
+    "C24": (15.20, 10.95, 180, "B"),
     "U6": (16.40, 18.60, 180, "B"),
     "R16": (16.40, 20.70, 180, "B"),
     "R17": (16.40, 16.60, 180, "B"),
     "R15": (18.60, 20.70, 180, "B"),
     # ---- back, battery area under J1: OLED support; U8 (DSBGA) outside, at the right edge
     "C31": (36.00, 10.10, 180, "B"),
-    "C32": (36.00, 9.00, 180, "B"),
+    "C32": (36.00, 9.00, 0, "B"),
     "U8": (41.80, 8.40, 180, "B"),
     "C29": (41.80, 10.30, 180, "B"),
     "C28": (31.60, 10.00, 270, "B"),
     "C30": (30.40, 10.00, 270, "B"),
-    "R24": (29.20, 10.00, 270, "B"),
-    "R21": (27.80, 10.00, 270, "B"),
-    "R22": (26.60, 10.00, 270, "B"),
-    "R20": (25.20, 10.00, 270, "B"),
-    "C34": (23.70, 9.60, 270, "B"),
-    "C33": (22.00, 9.60, 270, "B"),
+    "R24": (29.20, 10.00, 90, "B"),
+    "R21": (26.60, 10.00, 270, "B"),
+    "R22": (27.80, 10.00, 270, "B"),
+    "R20": (25.20, 10.00, 90, "B"),
+    "C34": (23.70, 9.60, 90, "B"),
+    "C33": (22.00, 9.60, 90, "B"),
     # ---- back, battery area: motor and piezo drivers next to their pads
     "D4": (38.10, 20.00, 180, "B"),
     "R26": (38.40, 17.80, 180, "B"),
     "R27": (36.40, 17.80, 180, "B"),
-    "Q1": (34.20, 15.40, 180, "B"),
-    "D2": (34.20, 13.90, 180, "B"),
-    "C35": (34.20, 12.50, 180, "B"),
-    "R25": (32.20, 15.10, 270, "B"),
+    "Q1": (39.00, 16.50, 0, "B"),
+    "D2": (38.45, 14.40, 270, "B"),
+    "C35": (39.75, 14.40, 270, "B"),
+    "R25": (37.30, 15.60, 270, "B"),
     # ---- back, top edge: test points (reachable with the battery lifted)
     "TP1": (36.50, 2.40, 180, "B"),
     "TP2": (33.50, 2.40, 180, "B"),

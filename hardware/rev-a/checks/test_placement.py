@@ -270,13 +270,29 @@ class Antenna(unittest.TestCase):
         self.assertFalse(intersects(area("BATTERY_AREA").Outline(), z))
 
     def test_stitching_via_spots_free(self):
-        # Raytac p.12: GND vias around the module's four corners; Task 7 places them here
+        # Raytac p.12: GND vias around the module's four corners. Task 7 (ruling 2): the spots
+        # sit next to U1's corner GND pads, not on them; nothing of another net within the via
+        # radius plus 0.15 mm on either side, and the x ~ 4.9 vias are <= 0.45 mm across.
         self.assertEqual(4, len(G.VIA_SPOTS))
         for x, y, r in G.VIA_SPOTS:
-            self.assertTrue(G.U1_BODY[0] <= x <= G.U1_BODY[2] and G.U1_BODY[1] <= y <= G.U1_BODY[3])
+            self.assertLessEqual(r, 0.3)
             self.assertFalse(rect_hit((x - r, y - r, x + r, y + r), G.ANT_KEEPOUT), "outside the band")
-            for ref in BACK:
-                self.assertFalse(circle_hits_box((x, y), r, box(ref)), f"{ref} on the via spot ({x}, {y})")
+            # corners of the module's ground part: band edge and far end
+            corner = min(((xc, G.U1_BODY[j]) for xc in (G.ANT_KEEPOUT[2], G.U1_BODY[2]) for j in (1, 3)),
+                         key=lambda c: dist(c, (x, y)))
+            self.assertLess(dist(corner, (x, y)), 1.8, f"({x}, {y}) at a module corner")
+            if x < 10:
+                self.assertLessEqual(2 * r, 0.45)
+            for f in B.GetFootprints():
+                for p in f.Pads():
+                    if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                        continue
+                    c = local(p.GetPosition())
+                    s = p.GetBoundingBox()
+                    hw, hh = mm(s.GetWidth()) / 2, mm(s.GetHeight()) / 2
+                    gap = 0.0 if p.GetNetname() == "GND" else 0.15
+                    self.assertFalse(circle_hits_box((x, y), r + gap, (c[0] - hw, c[1] - hh, c[0] + hw, c[1] + hh)),
+                                     f"{f.GetReference()} pad {p.GetNumber()} at via spot ({x}, {y})")
 
 
 class Back(unittest.TestCase):
@@ -406,8 +422,9 @@ class Silkscreen(unittest.TestCase):
 
 
 class Drc(unittest.TestCase):
-    def test_only_unconnected_items(self):
-        out = PROJECT / "build" / "drc-placement.json"
+    def test_drc_clean(self):
+        # Task 7 (ruling 15): routed board, 0 violations, 0 unconnected items, 0 parity issues
+        out = PROJECT / "build" / "drc.json"
         out.parent.mkdir(exist_ok=True)
         res = subprocess.run([KCLI, "pcb", "drc", "--severity-all", "--schematic-parity", "--format", "json",
                               "-o", str(out), str(PROJECT / "swim-pacer-rev-a.kicad_pcb")],
@@ -416,7 +433,7 @@ class Drc(unittest.TestCase):
         rep = json.loads(out.read_text())
         self.assertEqual([], [(v["type"], v["description"]) for v in rep["violations"]])
         self.assertEqual([], rep["schematic_parity"])
-        self.assertTrue(all(v["type"] == "unconnected_items" for v in rep["unconnected_items"]))
+        self.assertEqual([], [v["description"] for v in rep["unconnected_items"]])
 
 
 if __name__ == "__main__":

@@ -91,6 +91,76 @@ KiCad 10's Python bindings cannot save the project file, so `build_board.py`
 writes rules and netclasses into `swim-pacer-rev-a.kicad_pro` with the JSON keys
 KiCad uses.
 
+## Routing (Task 7)
+
+All copper (tracks, vias, pours, the `RT_` rule areas) comes from
+`scripts/route_board.py`, which reads the tables in `scripts/route_data.py` (grouped
+by net group: power, qi, oled, power2, mcu, misc, v3, fix, gnd). The script refuses to run
+while a board or schematic lock file exists. It removes the copper it owns and
+writes it again, so running it twice gives the same board. `checks/test_routing.py`
+runs it on a stripped temp copy and compares the geometry with the committed board.
+`scripts/build_board.py` still refuses once tracks exist. To change placement, strip
+the copper, run `build_board.py`, then run `route_board.py` again (both need the
+board closed in KiCad):
+
+```sh
+$KIPY scripts/route_board.py swim-pacer-rev-a.kicad_pcb
+```
+
+How the tables were made: the fine fan-outs (module pad escapes, the U4 DSBGA,
+the Qi AC loop, the crystal, the J3 stubs, the battery-sense cluster, J1) are
+drawn by hand as coordinates. The rest was found by a small self-written grid maze
+router (0.05 mm grid, A*, clearances from the netclasses plus a margin). It ran
+only as a scratch helper while the board was being designed. Its output is frozen
+as plain coordinates in `route_data.py`. No external autorouter was used, and the
+helper is not needed to rebuild the board.
+
+| Layer | Use |
+|---|---|
+| F.Cu | module and button fan-out, VBAT and VQI_5V trunks over the In1 plane, GND pour |
+| In1.Cu | solid GND plane, broken only by via antipads; no copper in the antenna band x ≤ 4.15 |
+| In2.Cu | V3V0 pour, V3V0 tracks, the long VBAT branch to the sense divider, overflow signals |
+| B.Cu | parts and short signals, GND pour (none under U2: rule area `RT_U2_NOPOUR`) |
+
+- Vias are through vias only: 0.45/0.30 (signals, fan-out, stitching) and
+  0.60/0.30 (VBAT, VQI_5V, Qi). No via sits in an SMD pad, in the J1 flex
+  area or in the antenna band. All vias are tented (covered by solder mask on
+  both sides).
+- U3's thermal pad gets its GND via at the left pad edge, outside the pad (no
+  via-in-pad, so no plugging is needed).
+- U2 (IMU): under it on B there are only its own tracks and no pour or vias. Pads 5, 8
+  and 12 (V3V0) are joined on B, and its GND pads escape to corner vias.
+- The wire pads J4–J7 join the pours through thermal reliefs (custom rule
+  "Wire pads thermal relief"; at the board edge one resolved spoke is enough).
+
+Numbers (from the committed board): 230 vias (0.45/0.30: 84 signal, 100 GND,
+25 V3V0, 5 power; 0.60/0.30: 16 power). Track length F 305 mm, In2 402 mm,
+B 470 mm. QSPI per line 6.6–11.4 mm (spread 4.8 mm, ≤ 2 vias), XL1 3.50 mm,
+XL2 3.09 mm.
+
+Voltage drop (copper 35 µm outer, 17.5 µm inner, ρ = 1.72e-8 Ωm, vias ignored):
+
+| Path | Length | Width / layer | Current | Drop |
+|---|---|---|---|---|
+| VBAT J2 → U4 / U5 | 8.8 / 10.4 mm | 0.5 F, 0.4 B | 0.35 A | ≈ 4 mV |
+| VBAT J2 → J5 (motor) | 49 mm | 0.4 F / In2 | 0.21 A | ≤ 15 mV |
+| VBAT J2 → U8 (OLED) | 55 mm | 0.4 F / In2 | ≈ 0.03 A | < 3 mV |
+| VQI_5V U3 → U4 | 35 mm | 0.4 F | 0.37 A | ≈ 16 mV |
+| QI_AC1 / QI_AC2 | 20 / 21 mm | 0.4–0.5 B / F | 0.7 A rms | ≈ 15 mV rms, ≈ 11 mW |
+| MOTOR_N J5 → Q1 | 1.3 mm | 0.4 B | 0.21 A | < 1 mV |
+| V3V0 U5 → U1 | 44 mm | 0.25 In2 / B / F (+ In2 pour) | ≤ 0.02 A | < 4 mV |
+
+All widths stay far below the IPC-2221 limits of the netclass table above (10 K rise).
+
+Deviations from the routing rulings:
+
+- C29 (OLED_VBAT decoupling at U8) shares U8's B1 GND via instead of having
+  its own: the 0.4 mm DSBGA leaves no room for a second via; the shared via
+  is 1.3 mm from C29's GND pad.
+- SWDIO runs 69 mm (mostly In2) from U1 to J3 because the direct path is
+  taken by the QSPI and module fan-out. SWD runs at ≤ 4 MHz from a programmer
+  on a short cable; the length is harmless at that speed.
+
 ## Assembly: both sides, panel with rails
 
 Parts are on both sides (front: U1, J1, SW1–SW3, D1, R23; back: everything else).
@@ -147,9 +217,9 @@ $KCLI sch erc --severity-all --exit-code-violations -o build/erc.rpt swim-pacer-
 $KCLI pcb drc --schematic-parity --severity-all --exit-code-violations -o build/drc.rpt swim-pacer-rev-a.kicad_pcb
 ```
 
-ERC and DRC must finish with 0 errors and 0 warnings. Until the board is routed
-(Task 7) the DRC report contains "unconnected items" and nothing else
-(`checks/test_placement.py`, class `Drc`). A warning excluded in
+ERC and DRC must finish with 0 errors and 0 warnings, 0 unconnected items and
+0 schematic parity issues (`checks/test_placement.py`, class `Drc`; routing
+checks in `checks/test_routing.py`). No DRC check is excluded. A warning excluded in
 KiCad needs a one-line justification here. No ERC warning is excluded (Task 5);
 the four checks the ERC report lists as "ignored" are KiCad's default
 severities, not project settings.
@@ -175,7 +245,10 @@ $KCLI sch export pdf -o out/swim-pacer-rev-a-schematic.pdf swim-pacer-rev-a.kica
 $KIPY scripts/build_board.py
 # OLED fold / stack-height model (OK / FAIL / UNDETERMINED per check, exit 1 on FAIL)
 $KIPY checks/fit_model.py
-# drawings for the enclosure, placement plots and Fab-layer PDFs into out/
+# all copper (tracks, vias, pours) from scripts/route_data.py; refuses while locked
+$KIPY scripts/route_board.py swim-pacer-rev-a.kicad_pcb
+# drawings for the enclosure, placement plots, Fab-layer PDFs and the routed
+# layer plots (out/routed-*.svg) into out/
 $KIPY scripts/draw_views.py
 ```
 

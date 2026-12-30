@@ -45,3 +45,45 @@ class Board(unittest.TestCase):
     def test_imu_axis_marked(self):
         texts = [d.GetText() for d in B.GetDrawings() if hasattr(d, "GetText")]
         self.assertIn("+X", texts)
+
+
+class Routed(unittest.TestCase):
+    """Task 7 (brief's three tests, adapted to the 4-layer rulings 2 and 4)."""
+
+    def test_no_copper_in_antenna_keepout(self):
+        # Raytac MDBT50Q spec p.11: no copper of any kind in the antenna band on any layer
+        ko = area("ANT_KEEPOUT").Outline()
+        def hits(poly):
+            p = pcbnew.SHAPE_POLY_SET(poly)
+            p.BooleanIntersection(ko)
+            return p.OutlineCount() > 0 and p.Area() > 0
+        for t in B.GetTracks():
+            for ly in t.GetLayerSet().CuStack():
+                poly = pcbnew.SHAPE_POLY_SET()
+                t.TransformShapeToPolygon(poly, ly, 0, pcbnew.FromMM(0.005), pcbnew.ERROR_INSIDE)
+                self.assertFalse(hits(poly), f"{t.GetClass()} {t.GetNetname()} at {mm(t.GetPosition().x)}")
+        for z in B.Zones():
+            if z.GetIsRuleArea():
+                continue
+            for ly in z.GetLayerSet().CuStack():
+                self.assertFalse(hits(z.GetFilledPolysList(ly)), f"zone {z.GetZoneName()} on {B.GetLayerName(ly)}")
+        for f in B.GetFootprints():
+            if f.GetReference() == "U1":
+                continue
+            for p in f.Pads():
+                if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                    continue
+                poly = pcbnew.SHAPE_POLY_SET()
+                p.TransformShapeToPolygon(poly, p.GetPrincipalLayer(), 0, pcbnew.FromMM(0.005), pcbnew.ERROR_INSIDE)
+                self.assertFalse(hits(poly), f"{f.GetReference()} pad {p.GetNumber()}")
+
+    def test_power_track_widths(self):
+        # >= 0.4 mm on the power and Qi nets, except neck-downs into fine-pitch pads
+        # (routing.NECK_PARTS): <= 1.0 mm per pad, >= 0.2 mm or the pad's width
+        import routing
+        bad = routing.width_violations(B, routing.WIDE_NETS, 0.4)
+        self.assertEqual([], bad)
+
+    def test_everything_connected(self):
+        B.BuildConnectivity()
+        self.assertEqual(0, B.GetConnectivity().GetUnconnectedCount(True))

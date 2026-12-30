@@ -10,6 +10,8 @@ writes into hardware/rev-a/out/:
                      buttons, LED, U1 and antenna keep-out, battery area (back)
   placement-front.svg, placement-back.svg   kicad-cli plots of both sides
   fab-front.pdf, fab-back.pdf               Fab-layer assembly drawings (back mirrored)
+  routed-{F,In1,In2,B}_Cu.svg               one plot per copper layer (Task 7)
+  routed-front.svg, routed-back.svg         copper + silk + mask per side, back mirrored (Task 7)
 """
 from __future__ import annotations
 
@@ -261,9 +263,24 @@ def placement_plots():
                         "-o", str(OUT / f"fab-{name}.pdf"), pcb], check=True, capture_output=True)
 
 
+def routed_plots():
+    """Task 7: one SVG per copper layer (with outline and pads), plus front/back views (back mirrored)."""
+    pcb = str(PROJECT / "swim-pacer-rev-a.kicad_pcb")
+    common = ["--mode-single", "--exclude-drawing-sheet", "--fit-page-to-board"]
+    for layer in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"):
+        subprocess.run([KCLI, "pcb", "export", "svg", "--layers", f"Edge.Cuts,{layer}", *common,
+                        "-o", str(OUT / f"routed-{layer.replace('.', '_')}.svg"), pcb], check=True, capture_output=True)
+    for side, extra in (("F", []), ("B", ["--mirror"])):
+        name = "front" if side == "F" else "back"
+        subprocess.run([KCLI, "pcb", "export", "svg", "--layers",
+                        f"Edge.Cuts,{side}.Cu,{side}.Silkscreen,{side}.Mask", *common, *extra,
+                        "-o", str(OUT / f"routed-{name}.svg"), pcb], check=True, capture_output=True)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     side_view()
     plan_view()
     placement_plots()
+    routed_plots()
     print("wrote", ", ".join(p.name for p in sorted(OUT.glob("*.svg")) + sorted(OUT.glob("fab-*.pdf"))))

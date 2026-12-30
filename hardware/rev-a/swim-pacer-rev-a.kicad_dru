@@ -10,3 +10,12 @@
 (rule "J3 Tag-Connect pad clearance"
   (condition "A.memberOfFootprint('J3') && A.Type == 'Pad' && !B.memberOfFootprint('J3')")
   (constraint clearance (min 0.508mm)))
+
+# Task 7 (ruling 13): the wire pads are hand-soldered, so they join copper pours through
+# thermal reliefs (the pours connect every other pad solidly).
+(rule "Wire pads thermal relief"
+  (condition "A.Type == 'Pad' && (A.memberOfFootprint('J4') || A.memberOfFootprint('J5') || A.memberOfFootprint('J6') || A.memberOfFootprint('J7'))")
+  (constraint zone_connection thermal_reliefs)
+  (constraint thermal_relief_gap (min 0.3mm))
+  (constraint thermal_spoke_width (min 0.5mm))
+  (constraint min_resolved_spokes 1))
