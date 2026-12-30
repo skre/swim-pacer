@@ -20,6 +20,11 @@ The charger U4 is a 0.4 mm-pitch DSBGA and the module U1 is listed as
 stock on 2026-12-29; it may need a parts pre-order or consignment (see
 `parts.md`).
 
+## Before ordering
+
+- Hold a real ER-OLED0.96-1.3W panel against the J1 sketch and confirm pin 1 side and contact face before ordering boards. (J1 sketch and derivation: `parts.md`, section J1, "Orientation"; the schematic maps J1 pad k = flex pin 31 − k for the flex folded under the panel.)
+- The panel flex is longer than Hirose's recommended FPC (4.5 mm stiffener, about 4 mm exposed fingers, against 2.5 mm / 1.5 mm): try the panel in a sample FH34SRJ connector (`parts.md`, J1).
+
 ## Bought separately (not assembled)
 
 - OLED panel EastRising ER-OLED0.96-1.3W (plugs into J1)
