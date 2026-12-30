@@ -3770,9 +3770,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "e1dd6478-15ba-4e5c-bc5c-684e4817f49d")
 		(property "Reference" "TP4"
@@ -3857,9 +3857,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "bac7c98f-675d-4841-8486-8f912602f0c8")
 		(property "Reference" "TP5"

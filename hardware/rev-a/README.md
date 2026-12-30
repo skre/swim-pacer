@@ -56,12 +56,29 @@ $KCLI pcb drc --schematic-parity --severity-all --exit-code-violations -o build/
 ```
 
 ERC and DRC must finish with 0 errors and 0 warnings. A warning excluded in
-KiCad needs a one-line justification here.
+KiCad needs a one-line justification here. No ERC warning is excluded (Task 5);
+the four checks the ERC report lists as "ignored" are KiCad's default
+severities, not project settings.
+
+```bash
+# DNP / not-assembled symbol attributes (idempotent; refuses while a sheet is open in KiCad)
+$KIPY checks/set_flags.py
+
+# BOM for JLCPCB (fitted parts only) and schematic PDF
+$KCLI sch export bom --fields 'Reference,Value,Footprint,LCSC,${QUANTITY}' \
+  --labels "Reference,Value,Footprint,LCSC,Qty" --group-by "Value,Footprint,LCSC" \
+  --exclude-dnp --ref-range-delimiter "" -o out/bom.csv swim-pacer-rev-a.kicad_sch
+$KCLI sch export pdf -o out/swim-pacer-rev-a-schematic.pdf swim-pacer-rev-a.kicad_sch
+```
+
+`out/bom-check.md` records the check of every LCSC number against the JLCPCB
+catalogue (2026-12-30).
 
 ## Exclusions and deviations
 
 - **U6 reset delay below the plan's 7–12 s window.** TPS3421EG: 6.0 / 7.5 / 9.0 s min/typ/max (TI SBVS211B p.5). Accepted because the only longer option, TPS3420D (12.5 s), holds reset until a button is released and so breaks the "reset on the charger with buttons still held enters the bootloader" gesture. User documentation says "hold LEFT and RIGHT for about 8 s".
 - **OLED supply switched.** The panel's charge-pump input (VBAT) is fed through load switch U8 on net `OLED_PWR_EN`, a net not in the plan's fixed-name list. The panel is out of spec below 3.5 V battery; firmware turns the display off below 3.5 V.
-- **Firmware duties the hardware relies on:** QSPI flash U7 in deep power-down before system-off; UICR PSELRESET programmed at first flash so nRESET works.
+- **Piezo protection and drive.** Besides the series resistor the spec asks for (R26 1 kΩ), the piezo node has a bleed resistor (R27 1 MΩ) and a clamp diode (D3 PESD3V3S1UL), because a knocked disc generates tens of volts. Single-pin 0/3 V drive makes the piezo quiet; vibration is the primary cue (`parts.md`, Piezo disc).
+- **Firmware duties the hardware relies on:** QSPI flash U7 in deep power-down before system-off; UICR PSELRESET programmed at first flash so nRESET works; motor PWM duty ≤ 3.0 V / VBAT; PIEZO_PWM in high drive.
 
 Details in `parts.md`, section "Constraints for later tasks".

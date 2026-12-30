@@ -344,7 +344,8 @@ Battery connector, back side, outside the battery area.
 
 Wire pads, back side, no part.
 
-- J4: Qi coil (pin 1 QI_COIL, behind the series capacitors C1–C3; pin 2 QI_AC2); J5: motor (VBAT, MOTOR_N); J6: piezo (PIEZO_PWM side, GND); J7: NTC (NTC, GND)
+- J4: Qi coil (pin 1 QI_COIL, behind the series capacitors C1–C3; pin 2 QI_AC2); J5: motor (pin 1 VBAT, pin 2 MOTOR_N); J6: piezo (pin 1 PIEZO_DRV, behind series resistor R26 from PIEZO_PWM; pin 2 GND); J7: NTC (NTC, GND)
+- Symbol attributes (Task 5, set by `checks/set_flags.py`): excluded from BOM and position files, on the board. J5/J6 use the same footprint as J4/J7 (`swim-pacer:WirePads_1x02_2.0x3.0mm_P3.5mm`).
 - Part: none (solder pads for wires)
 - LCSC: none, excluded from BOM and position file
 - Package: 2 SMD pads each, at least 2 × 3 mm per pad (Global Constraints)
@@ -402,6 +403,22 @@ Motor flyback diode, back side.
 - Datasheet: https://assets.nexperia.com/documents/data-sheet/PMEG3002AEL.pdf (blocked for automated download; copy read via https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590226850623754240)
 - IF 0.2 A, VR 30 V, IR 10 µA typ at 30 V; pin 1 cathode (marking bar), pin 2 anode (PMEG3002AEL datasheet p.1–3)
 - Connection: cathode to VBAT, anode to MOTOR_N. With the FET off both ends sit at VBAT, so no leakage path in sleep.
+- IFRM 1 A (tp ≤ 1 ms, δ ≤ 0.25); VF 420 mV typ / 480 mV max at 200 mA (PMEG3002AEL datasheet p.2, p.3).
+- Rating check (Task 5): the diode carries the motor current only after Q1 turns off, decaying with L/R of the winding (349 µH typ, motor section below) within tens of µs. Highest current to commutate: start (stall) current 150 mA max at 3 V, ≈ 210 mA scaled to a full 4.2 V cell (stall current ∝ voltage), which is above the 0.2 A continuous rating only as a µs pulse and far inside IFRM 1 A. Average diode current under PWM ≤ running current × (1 − duty) ≈ 90 mA × 0.3 ≈ 27 mA. VR 30 V ≫ VBAT 4.2 V.
+- Footprint: `Diode_SMD:D_SOD-882` (stock), pad 1 = cathode end with the silkscreen bracket; symbol `Device:D_Schottky` pin 1 = K, pin 2 = A. Pin 1 → VBAT, pin 2 → MOTOR_N (test_feedback).
+
+## D3
+
+Piezo clamp (ESD/TVS diode) on PIEZO_DRV, back side. Added in Task 5.
+
+- Part: Nexperia PESD3V3S1UL,315 (unidirectional ESD protection diode, VRWM 3.3 V)
+- LCSC: C70371 (stock 36243 on 2026-12-30, Extended)
+- Package: DFN1006-2 (SOD882), 1.0 × 0.6 mm, 0.65 mm pitch (PESD3V3S1UL datasheet p.2, p.8)
+- Height: 0.55 mm max (PESD3V3S1UL datasheet p.8)
+- Datasheet: https://assets.nexperia.com/documents/data-sheet/PESD3V3S1UL.pdf (copy read via https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588907366461427712, rev. 18 December 2019)
+- Pin 1 K (cathode, marking bar), pin 2 A (PESD3V3S1UL datasheet p.2). VBR 5.2 / 5.6 / 6.0 V at 5 mA; IRM 0.7 µA typ / 2 µA max at 3.3 V; VCL 8 V max at IPP 1 A (p.3).
+- Connection: cathode → PIEZO_DRV, anode → GND. Stock symbol `Diode:PESD3V3S1UL` (1 K, 2 A) with footprint `Diode_SMD:D_SOD-882` (pad 1 = cathode end).
+- Leakage: PIEZO_DRV sits at 0 V whenever PIEZO_PWM is low (R27 to GND), so no sleep current; IRM only while the pin is high during a beep.
 
 ## Q1
 
@@ -416,9 +433,21 @@ Motor low-side switch, back side.
 
 | Pin | Name (PMZB290UNE2 p.2) | Net |
 |---|---|---|
-| 1 | G | MOTOR_EN (series R and pull-down later) |
+| 1 | G | MOTOR_EN (R25 100 kΩ pull-down to GND, no series resistor) |
 | 2 | S | GND |
 | 3 | D | MOTOR_N |
+
+Footprint `Package_TO_SOT_SMD:SOT-883` and symbol `Transistor_FET:Q_NMOS_GSD`
+(1 G, 2 S, 3 D), the same pairing as Q3, checked in Task 2 against the SOT883B
+land pattern.
+
+Drive check (Task 5):
+
+- Gate drive: P0.25 in high drive gives VOH ≥ VDD − 0.4 V at 5 mA (nRF52840 PS v1.1 p.156); the gate draws no DC current, so VGS ≈ 3.0 V. That is above the 2.5 V point at which RDSon is specified: 360 mΩ typ / 480 mΩ max at ID 1.0 A (PMZB290UNE2 p.6), and far above VGSth 0.95 V max.
+- Motor current (see Vibration motor below): ≤ 150 mA start at 3 V, ≈ 210 mA at 4.2 V. VDS ≤ 0.21 A × 0.48 Ω ≈ 0.1 V, P ≤ 21 mW, against ID 1.2 A and 350 mW.
+- Pull-down R25 100 kΩ (C25741): P0.25 idles low (driven) in sleep, so R25 carries no current; 30 µA only while the motor runs. With the pin floating (reset, unflashed MCU) it holds the gate low; turn-off time constant 100 kΩ × Ciss 46 pF ≈ 5 µs (PMZB290UNE2 p.6).
+- No gate series resistor: QG(tot) is 0.8 nC typ / 1.4 nC max (p.6), the GPIO's own drive (IOH 6–14 mA, PS p.156) already limits the gate current, the gate trace is on-board and short, and the PWM is slow (≤ 20 kHz). A resistor would only add a part; the footprint can be added in layout if ringing shows up.
+- Off-state leakage in sleep: VDS = VBAT (drain pulled to VBAT through the motor winding), IDSS ≤ 1 µA max at VDS 20 V, 25 °C (p.6); less at 4.2 V. Counted as 1 µA in the sleep budget (constraint 12).
 
 ## Q2
 
@@ -502,7 +531,9 @@ Net names introduced on `power.kicad_sch` that are not hierarchical. Later
 sheets must not reuse them: QI_COIL, QI_AC1, QI_AC2, QI_BOOT1, QI_BOOT2,
 QI_CLAMP1, QI_CLAMP2, QI_COMM1, QI_COMM2, QI_RECT, QI_ILIM, QI_FOD, QI_TS,
 CHG_ISET, NTC, Q2_GATE, VBAT_SENSE_TOP. Hierarchical labels of the sheet:
-VBAT, VQI_5V, V3V0, QI_PG, CHG_STAT, VBAT_SENSE (outputs), VBAT_SENSE_EN (input).
+VBAT, V3V0, QI_PG, CHG_STAT, VBAT_SENSE (outputs), VBAT_SENSE_EN (input).
+VQI_5V is sheet-local since Task 5: its unused hierarchical label was removed
+(no other sheet consumes it); TP2 stays on the net.
 
 ## Sheet-local nets (mcu)
 
@@ -524,8 +555,8 @@ Hierarchical labels of the sheet: V3V0, VBAT, LED_STATUS, OLED_PWR_EN,
 OLED_RES (inputs); IMU_INT1, BTN_LEFT, BTN_MID, BTN_RIGHT (outputs); I2C_SDA,
 I2C_SCL (bidirectional). Wired at the root (Task 4): all of them, to the mcu
 sheet symbol, V3V0 to the existing power→mcu V3V0 wire and VBAT to a new VBAT
-pin on the power sheet symbol. MOTOR_EN and PIEZO_PWM remain unconnected until
-Task 5.
+pin on the power sheet symbol. MOTOR_EN and PIEZO_PWM were wired to the
+feedback sheet in Task 5.
 
 I²C addresses on the bus: BMI270 0x68 (SDO = GND), SSD1306 0x3C (SA0 = D/C# =
 GND, SSD1306 Rev 1.1 p.19–20). Pull-ups R21/R22 4.7 kΩ to V3V0, one per line:
@@ -535,6 +566,38 @@ Rmin = (3.0 − 0.4 V) / 3 mA ≈ 867 Ω. No current flows while the bus idles h
 The panel's I/O is powered from VDD (V3V0, always on), so switching only its
 VBAT off leaves its I²C pins in their normal, high-impedance input state; it
 does not load the bus.
+
+## Sheet-local nets (feedback)
+
+Net names introduced on `feedback.kicad_sch` that are not hierarchical:
+MOTOR_N (fixed-name list; motor low side, Q1 drain) and PIEZO_DRV (piezo
+drive node between R26 and J6). Hierarchical labels of the sheet: VBAT,
+MOTOR_EN, PIEZO_PWM (inputs). Wired at the root (Task 5): MOTOR_EN and
+PIEZO_PWM to new pins on the mcu sheet symbol, VBAT to the existing VBAT wire
+from the power sheet.
+
+Feedback parts (all back side, 0402 unless noted):
+
+| Ref | Value | Part (LCSC) | Nets |
+|---|---|---|---|
+| Q1 | PMZB290UNE2 | see Q1 (C547294) | 1 MOTOR_EN, 2 GND, 3 MOTOR_N |
+| D2 | PMEG3002AEL | see D2 (C478015) | 1 (K) VBAT, 2 (A) MOTOR_N |
+| C35 | 10 nF 50 V X7R | Samsung CL05B103KB5NNNC (C15195, Basic) | 1 VBAT, 2 MOTOR_N |
+| R25 | 100 kΩ | UNI-ROYAL 0402WGF1003TCE (C25741, Basic) | 1 MOTOR_EN, 2 GND |
+| J5 | MOTOR | wire pads | 1 VBAT, 2 MOTOR_N |
+| R26 | 1 kΩ | UNI-ROYAL 0402WGF1001TCE (C11702, Basic) | 1 PIEZO_PWM, 2 PIEZO_DRV |
+| R27 | 1 MΩ | UNI-ROYAL 0402WGF1004TCE (C26083, Basic) | 1 PIEZO_DRV, 2 GND |
+| D3 | PESD3V3S1UL | see D3 (C70371) | 1 (K) PIEZO_DRV, 2 (A) GND |
+| J6 | PIEZO | wire pads | 1 PIEZO_DRV, 2 GND |
+
+C35 (10 nF across the motor pads): a brushed ERM's commutator makes broadband
+noise and the motor leads act as an antenna next to the 2.4 GHz module and the
+IMU; a small ceramic directly at the pads shorts the brush spikes locally.
+10 nF rather than 100 nF because Q1 discharges it at every PWM turn-on: 10 nF ×
+4.2 V = 42 nC per edge, harmless for Q1 (IDM 4 A). Leakage nil (both ends at
+VBAT with Q1 off). No extra bulk capacitor: the motor's 87 ms rise time
+(motor section) is far longer than any MLCC could buffer; VBAT already has C18,
+C19, C28 at the charger, LDO and load switch.
 
 ## Constraints for later tasks
 
@@ -565,7 +628,9 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
     | U2 BMI270 suspended | 3.5 µA | 3.5 µA typ only (at VDD 1.8 V) | BMI270 DS p.11 |
     | R24 OLED_RES pull-down | 0 µA | 0 µA (RES# driven low before system-off) | this sheet |
     | I²C pull-ups, buttons, LED | 0 µA | 0 µA (idle high / off) | |
-    | **Sum** | **5.27 µA** | **10.45 µA** (contains three typ-only values) | |
+    | Q1 motor FET off, VDS = VBAT (Task 5) | 0 µA (no typ given; counted in max) | 1 µA (IDSS at 20 V, 25 °C; less at 4.2 V) | PMZB290UNE2 p.6 |
+    | R25, R26, R27, D3, C35, D2 (Task 5) | 0 µA | 0 µA (MOTOR_EN and PIEZO_PWM driven low; D2 and C35 have VBAT on both ends) | feedback sheet |
+    | **Sum** | **5.27 µA** | **11.45 µA** (contains three typ-only values) | |
 
     Both sums stay below 15 µA. The worst case is dominated by OLED VDD (5 µA max) and the IMU (typical only, measured at 1.8 V, not 3.0 V); measure on the first board.
 
@@ -583,6 +648,9 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
     | C34 | OLED_VCOMH | Samsung CL10A106MA8NRNC (C96446, Basic), 0603 X5R 25 V | 10 µF | −58.9 % at 5.8 V, −60.8 % at 6.0 V | 4.1 / 3.9 µF | ≥ 3 µF |
 
     For comparison, the previous choices: 2.2 µF 25 V CL10A225KA8NNN −69 % at 7.5 V → 0.68 µF; 4.7 µF 16 V CL10A475KO8NNN −58 % at 6 V → 2.0 µF; both below target. These are nominal-value curves: with the ±10 % / ±20 % tolerance and X5R's temperature drift (±15 % at 85 °C) the worst-case values are lower (C33 about 1.55 µF at −10 %, C34 about 3.1 µF at −20 %) and still at or just above target; not checked at temperature. **Height:** both 0.80 ± 0.15/0.20 mm, so ≤ 1.0 mm (Samsung data sheets above: 1.60 × 0.80 × 0.80 mm). Footprint stays `Capacitor_SMD:C_0603_1608Metric`. Dielectric deviation remains: X5R instead of X7R on VCOMH; X5R holds its rating to 85 °C, the panel operates to 70 °C.
+20. **Motor drive (firmware, Task 5).** The coin motor is rated 3 V, 3.6 V max (motor section below), but VBAT reaches 4.2 V. Firmware drives MOTOR_EN (P0.25, high drive) with PWM at duty ≤ 3.0 V / VBAT (from the battery measurement) and ≥ 20 kHz or ≤ 1 kHz to stay out of the audible band where the winding whines, and holds MOTOR_EN low (driven, not floating) in system-off. R25 covers reset and unflashed states.
+21. **Piezo drive (firmware, Task 5).** PIEZO_PWM (P0.24) must be configured high drive (H0H1): the series resistor R26 1 kΩ draws up to 3 mA at each edge, above the standard-drive IOH of 1–4 mA (nRF52840 PS v1.1 p.156). Hold it low in system-off (R27 then sees 0 V). Expected loudness is low: see Piezo disc below.
+22. **Schematic flags (Task 5).** DNP: C3, C5, R3, R5. Excluded from BOM and position files, still on the board: J3, J4–J7, TP1–TP5. Set as real symbol attributes by `checks/set_flags.py` (the old hidden `DNP` text fields on C3, C5, R3, R5 are kept; they only duplicate the attribute); BOM export uses `--exclude-dnp`. Task 6 must carry the same attributes onto the footprints (KiCad does this on "Update PCB from schematic").
 
 ## Off-board parts (bought separately)
 
@@ -665,6 +733,20 @@ are taller than the 1.0 mm back-side limit. X7R loses capacitance with DC bias
 and temperature, so the resonance must be re-checked on the bench with the
 fitted parts.
 No 20 mm candidate with a datasheet was found; the smallest verified coil is 22 mm.
+
+### Vibration motor (J5)
+
+- Coin ERM 8–10 mm, 3 V; reference part for the numbers: Precision Microdrives 310-103 (10 mm, body length 2.7 mm), data sheet https://precisionmicrodrives.com/cdn/catalog_product/89437681-576e-46e1-97cf-5ae185adeb1c/310-103-datasheet.pdf, read 2026-12-30.
+- Rated voltage 3 V, max operating voltage 3.6 V; rated current 58 mA typ, 90 mA max (inertial test load); start current 106 mA typ, 150 mA max at 3 V; terminal inductance 349 µH typ; rise time 87 ms, stop time 115 ms typ (310-103 datasheet p.1, p.3, p.4). The sheet's "terminal resistance 61 Ω typ" (p.4) does not fit the 106 mA start current (3 V / 106 mA ≈ 28 Ω); the current figures are used.
+- At a full cell (4.2 V) without PWM the start current scales to ≈ 210 mA and the motor runs above its 3.6 V maximum, hence constraint 20.
+- Any other 8–10 mm 3 V coin ERM with start current ≤ 200 mA at 3 V fits Q1 and D2 unchanged.
+
+### Piezo disc (J6)
+
+- Bare piezo disc 12–15 mm (brass + ceramic), no built-in driver, glued to the housing wall. Capacitance of such discs is roughly 10–30 nF (typical catalogue range for 12–15 mm discs, estimate, not from a specific datasheet; measure the chosen disc).
+- Drive: single-ended 0/3.0 V square wave from P0.24 through R26 1 kΩ. Edge current ≤ 3.0 V / 1 kΩ = 3 mA, inside IOH,HDH 6 mA min (nRF52840 PS v1.1 p.156); time constant 1 kΩ × 30 nF = 30 µs, so at a 4 kHz tone (125 µs half period) the disc still charges fully; at 2.2 kΩ it would reach only about 85 %.
+- Protection: a disc generates tens of volts when knocked or dropped. The nRF52840 allows −0.3 V to VDD + 0.3 V on a pin and names no injection current (PS v1.1 p.612). D3 clamps PIEZO_DRV to about 5.2–6.0 V positive (VBR, D3 section) and one diode drop negative; R26 then limits the current into the pin's protection diodes to ≤ (6.0 − 3.3) V / 1 kΩ ≈ 3 mA (about 0.3 mA on the negative side). R27 1 MΩ discharges the disc (τ = 1 MΩ × 30 nF = 30 ms) so it cannot hold a charge while the pin floats; while the pin is high it costs 3 µA.
+- Loudness (honest expectation): 3 Vpp across the disc. Discs of this size are usually specified at 10–30 Vpp, and sound pressure scales roughly with drive voltage, so expect about 10–20 dB below a disc's rated level, and less again through the housing wall under water. Driving the disc differentially from two GPIOs would give 6 Vpp (+6 dB) without new parts; a transistor/inductor driver would be needed for full loudness. Rev A keeps the spec's single-pin drive; vibration is the primary cue (spec, Risks).
 
 ### NTC
 

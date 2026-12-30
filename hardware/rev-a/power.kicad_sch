@@ -2993,9 +2993,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "39da6b0e-2788-4209-b9b3-cef213fc10e9")
 		(property "Reference" "J4"
@@ -3263,10 +3263,10 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
+		(in_pos_files no)
+		(dnp yes)
 		(uuid "eb3f9885-b8b6-4a20-9cc5-6b4d62061a6a")
 		(property "Reference" "C3"
 			(at 69.85 63.5 0)
@@ -3452,10 +3452,10 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
+		(in_pos_files no)
+		(dnp yes)
 		(uuid "088ef410-b59e-4e18-b390-3049d9a0aa95")
 		(property "Reference" "C5"
 			(at 92.71 63.5 0)
@@ -5539,10 +5539,10 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
+		(in_pos_files no)
+		(dnp yes)
 		(uuid "04c27fac-2b5b-44fd-b349-958442e97eb0")
 		(property "Reference" "R3"
 			(at 171.45 139.7 0)
@@ -5801,10 +5801,10 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
+		(in_pos_files no)
+		(dnp yes)
 		(uuid "d1618ef9-e4ff-4485-9a3f-3c784e0ce6ae")
 		(property "Reference" "R5"
 			(at 186.69 139.7 0)
@@ -7149,9 +7149,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "267b0d3d-8962-48fc-b132-0b7716588d23")
 		(property "Reference" "J7"
@@ -9280,9 +9280,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "30487792-6d01-41bf-b8e0-a0d7060e924a")
 		(property "Reference" "TP2"
@@ -9367,9 +9367,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "39e7b705-d5f2-4047-baa7-474f82dcb1d1")
 		(property "Reference" "TP3"
@@ -9750,16 +9750,6 @@
 	)
 	(wire
 		(pts
-			(xy 381 58.42) (xy 391.16 58.42)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fd223745-f22a-4365-a4c9-3a91eff70045")
-	)
-	(wire
-		(pts
 			(xy 381 66.04) (xy 391.16 66.04)
 		)
 		(stroke
@@ -9817,16 +9807,6 @@
 			(justify right bottom)
 		)
 		(uuid "bd62b61a-2731-4a1b-a714-958afa5163f3")
-	)
-	(label "VQI_5V"
-		(at 381 58.42 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "81a4cd0d-1022-47f7-a905-c2ac19b5f93b")
 	)
 	(label "V3V0"
 		(at 381 66.04 180)
@@ -9889,17 +9869,6 @@
 		)
 		(uuid "4eb43334-a92b-4e8a-87ee-254ef3208c06")
 	)
-	(hierarchical_label "VQI_5V"
-		(shape output)
-		(at 391.16 58.42 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "dd52c8ff-8d6e-4066-8710-0ffbde962283")
-	)
 	(hierarchical_label "V3V0"
 		(shape output)
 		(at 391.16 66.04 0)
@@ -9961,9 +9930,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "f8dc8a14-1a91-4cd1-9650-13a494d5630a")
 		(property "Reference" "TP1"

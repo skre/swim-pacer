@@ -52,15 +52,33 @@ def _parse():
             raise ValueError(f"nets {raw_of[name]!r} and {raw!r} both normalise to {name!r}")
         raw_of[name] = raw
         nets[name] = {(n.get("ref"), n.get("pin")) for n in net.iter("node")}
-    comps = {}
+    comps, attrs = {}, {}
     for comp in tree.iter("comp"):
+        attrs[comp.get("ref")] = {p.get("name") for p in comp.findall("property")
+                                  if p.get("name") in _ATTRIBUTES}
         fields = {f.get("name"): (f.text or "") for f in comp.iter("field")}
         fields["Value"] = comp.findtext("value", "")
         fields["Footprint"] = comp.findtext("footprint", "")
         src = comp.find("libsource")
         fields["LibId"] = f"{src.get('lib')}:{src.get('part')}" if src is not None else ""
         comps[comp.get("ref")] = fields
-    return nets, comps
+    return nets, comps, attrs
+
+
+# symbol attributes KiCad writes as value-less <property> elements
+_ATTRIBUTES = {"dnp", "exclude_from_bom", "exclude_from_board", "exclude_from_pos_files",
+               "exclude_from_sim"}
+
+
+def components() -> set[str]:
+    """References of all components in the netlist."""
+    return set(_parse()[1])
+
+
+def attributes(ref: str) -> set[str]:
+    """Set attributes of `ref`: subset of dnp, exclude_from_bom, exclude_from_board,
+    exclude_from_pos_files, exclude_from_sim."""
+    return set(_parse()[2][ref])
 
 
 def load() -> dict[str, set[tuple[str, str]]]:
