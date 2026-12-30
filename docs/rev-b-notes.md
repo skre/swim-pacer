@@ -10,3 +10,14 @@ Wishes and lessons collected while designing Rev A. Nothing here is decided for 
   board about 50 mm long (device about 56 mm), or a different position for the radio
   module. Decided by the user on 2026-12-30: keep 44 mm for Rev A, plan the centred
   arrangement for Rev B.
+
+## Enclosure
+
+- **The device should float.** Decided by the user on 2026-12-30 as a Rev B goal, not a
+  Rev A requirement. Rough estimate for Rev A (36 × 50 × 14 mm outer, not weighed):
+  about 29–30 g against about 22–25 g of displaced water, so it sinks slowly; floating
+  needs roughly 5–8 cm³ more enclosed air. This fits the longer Rev B board (see
+  Layout): 6 mm more length at a 36 × 14 mm section adds about 3 cm³ of volume, so about
+  half of the missing volume comes with the centred layout; the rest from a slightly larger footprint rather than more thickness, which is what
+  is felt under a swim cap. Weigh the finished Rev A unit and measure its displacement
+  before fixing the Rev B outer size.
