@@ -14,8 +14,11 @@ binding numbers (panel outline, button centres, screw holes, heights) are in
 - **Visual accents for finding a lost device.** High-contrast or signal-coloured
   elements so the device is easy to spot in the water or on the pool floor. Rev A does
   not float (see `docs/rev-b-notes.md`), so in open water colour alone does not save
-  it: a lanyard eyelet or a tether point to the goggle strap or cap belongs to this
-  requirement.
+  it.
+- **Clip or strap loop.** A clip or a loop moulded into the enclosure to hold the
+  device on the goggle strap or cap and to take a tether (confirmed by the user as
+  probably useful; form to be chosen in the enclosure design). It must not sit over
+  the antenna end, the Qi coil area of the back cover, or the O-ring seal.
 - **Opened from the back.** The front shell (window, button membranes) stays fixed and
   carries the board; a thin back cover with the O-ring is unscrewed. The programming
   pads and test points on the back of the board are then reachable with the cover off
