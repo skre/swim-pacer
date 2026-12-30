@@ -14,8 +14,9 @@ Run with KiCad's Python from hardware/rev-a or anywhere:
     $KIPY checks/set_flags.py --dry-run  # only report
 
 It is idempotent, refuses to run while a schematic is open in KiCad (a
-`*.kicad_sch.lck` exists), prints every change, and exits non-zero if a
-named reference is missing or placed more than once.
+`*.kicad_sch.lck` exists; a project lock alone only prints a note), prints
+every change, and exits non-zero if a named reference is missing or placed
+more than once. `--dry-run` says so and writes nothing.
 """
 from __future__ import annotations  # KiCad bundles Python 3.9
 
@@ -99,11 +100,26 @@ def placed_symbols(text: str):
         yield refs, sym
 
 
-def main(argv: list[str]) -> int:
-    dry = "--dry-run" in argv
-    locks = sorted(PROJECT.glob("*.kicad_sch.lck"))
+def refuse_if_locked() -> bool:
+    """True (and a message) if a schematic is open in KiCad.
+
+    A schematic lock means KiCad would overwrite our edit on its next save, so
+    refuse. A project lock alone (`~*.kicad_pro.lck`, KiCad's project window) is
+    harmless for the files edited here; only say that it is there.
+    """
+    locks = sorted(PROJECT.glob("*.kicad_sch.lck"))  # KiCad names them ~<sheet>.kicad_sch.lck
     if locks:
         print(f"refusing: schematic open in KiCad ({', '.join(p.name for p in locks)})")
+        return True
+    pro = sorted(PROJECT.glob("*.kicad_pro.lck"))
+    if pro:
+        print(f"note: project open in KiCad ({', '.join(p.name for p in pro)}); no schematic lock, continuing")
+    return False
+
+
+def main(argv: list[str]) -> int:
+    dry = "--dry-run" in argv
+    if refuse_if_locked():
         return 2
     found = {ref: [] for ref in WANTED}
     pending = []  # (path, text, edits)
@@ -135,7 +151,9 @@ def main(argv: list[str]) -> int:
         return 1
     if not pending:
         print("all flags already set")
-    elif not dry:
+    elif dry:
+        print("dry run: nothing written")
+    else:
         for path, text, edits in pending:
             for start, end, new in sorted(edits, reverse=True):
                 text = text[:start] + new + text[end:]

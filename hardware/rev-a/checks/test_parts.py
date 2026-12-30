@@ -1,7 +1,7 @@
 import re, unittest, pathlib
 TEXT = (pathlib.Path(__file__).parent.parent / "parts.md").read_text()
-REFS = ["U1","U2","U3","U4","U5","U6","U7","J1","J2","J3","SW1","D1","D2","D3","Q1","Q2"]
-BACK = ["U2","U3","U4","U5","U6","U7","D2","D3","Q1","Q2"]
+REFS = ["U1","U2","U3","U4","U5","U6","U7","J1","J2","J3","SW1","D1","D2","D4","Q1","Q2"]
+BACK = ["U2","U3","U4","U5","U6","U7","D2","D4","Q1","Q2"]
 
 def section(ref):
     m = re.search(rf"^## {ref}\b.*?(?=^## |\Z)", TEXT, re.S | re.M)

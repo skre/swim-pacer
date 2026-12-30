@@ -4,6 +4,13 @@
 	(generator_version "10.0")
 	(uuid 1de750cb-54fe-4684-85f7-5b8cf7bdc9be)
 	(paper "A4")
+	(title_block
+		(title "Swim Pacer Rev A")
+		(date "2026-12-30")
+		(rev "A")
+		(comment 1 "CERN-OHL-S-2.0")
+		(comment 2 "root")
+	)
 	(lib_symbols)
 	(sheet
 		(at 25.4 25.4)
@@ -631,13 +638,23 @@
 	)
 	(wire
 		(pts
-			(xy 165.1 55.88) (xy 177.8 55.88)
+			(xy 165.1 55.88) (xy 167.64 55.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a281d7fd-f8b3-45d4-a9c5-8fd876a4fa37")
+		(uuid "dea8f109-51ce-433b-af74-35d0336ba537")
+	)
+	(wire
+		(pts
+			(xy 167.64 55.88) (xy 177.8 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bc5158b1-ac40-49ce-82c8-c5e4083fad85")
 	)
 	(junction
 		(at 78.74 30.48)
@@ -772,6 +789,16 @@
 				(justify left)
 			)
 		)
+		(pin "V3V0" input
+			(at 162.56 81.28 0)
+			(uuid "60eb9c40-d938-4828-9e32-6f3fc95f286b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
 	)
 	(wire
 		(pts
@@ -858,6 +885,32 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "1854e7e8-0d7a-47d5-9969-03ccde29615d")
+	)
+	(wire
+		(pts
+			(xy 162.56 81.28) (xy 167.64 81.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bb39d7ff-eadb-4d73-9c84-f9c2e1e62d28")
+	)
+	(wire
+		(pts
+			(xy 167.64 81.28) (xy 167.64 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "80581bb0-8084-419b-a3a3-7e1bb5f2ea31")
+	)
+	(junction
+		(at 167.64 55.88)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "ce01072c-56b6-4770-ad69-619cac28e0f7")
 	)
 	(sheet_instances
 		(path "/"

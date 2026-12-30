@@ -19,16 +19,15 @@ pads), J4–J7 (wire pads) and TP1–TP5 (bare pads).
 | C6, C9, C35 | C15195 | Samsung CL05B103KB5NNNC | 10 nF 50 V X7R ±10 % 0402 | Basic | 6322666 | yes |
 | C7, C10 | C1623 | Samsung CL10B474KA8NNNC | 470 nF 25 V X7R ±10 % 0603 | Basic | 817738 | yes |
 | C8, C11 | C1532 | FH 0402B223K500NT | 22 nF 50 V X7R ±10 % 0402 | Basic | 518616 | yes |
-| C12, C13, C15, C21 | C96446 | Samsung CL10A106MA8NRNC | 10 µF 25 V X5R ±20 % 0603 | Basic | 4819523 | yes |
+| C12, C13, C15, C21, C34 | C96446 | Samsung CL10A106MA8NRNC | 10 µF 25 V X5R ±20 % 0603 | Basic | 4819523 | yes (see note 1) |
 | C14 | C307331 | Samsung CL05B104KB54PNC | 100 nF 50 V X7R ±10 % 0402 | Basic | 24005815 | yes |
 | C16, C24, C25, C26, C27 | C1525 | Samsung CL05B104KO5NNNC | 100 nF 16 V X7R ±10 % 0402 (nets VQI_5V ≤ 5 V, V3V0) | Basic | 22560770 | yes |
 | C17–C20, C28–C32 | C52923 | Samsung CL05A105KA5NQNC | 1 µF 25 V X5R ±10 % 0402 | Basic | 7514754 | yes |
 | C22, C23 | C1554 | FH 0402CG200J500NT | 20 pF 50 V C0G ±5 % 0402 | Basic | 1008933 | yes |
 | C33 | C69335 | Samsung CL10A475KA8NQNC | 4.7 µF 25 V X5R ±10 % 0603 | Extended | 1363219 | yes |
-| C34 | C96446 | Samsung CL10A106MA8NRNC | 10 µF 25 V X5R ±20 % 0603 | Basic | 4819523 | yes (see note 1) |
 | D1 | C2286 | KENTO KT-0603R | red LED 0603 | Basic | 7858146 | yes |
 | D2 | C478015 | Nexperia PMEG3002AEL,315 | Schottky 30 V 0.2 A SOD-882 | Extended | 47817 | yes |
-| D3 | C70371 | Nexperia PESD3V3S1UL,315 | unidirectional ESD diode 3.3 V, VBR 5.2 V, DFN1006-2 (SOD-882) | Extended | 36243 | yes |
+| D4 | C134358 | Diodes Inc. BAS40-04T-7-F | 2 Schottky in series, 40 V 0.2 A, 200 nA at 30 V, SC-75 (SOT-523) | Extended | 10135 | yes |
 | J1 | C324727 | Hirose FH34SRJ-30S-0.5SH(50) | 30-pin 0.5 mm FPC, top and bottom contact | Extended | 11123 | yes |
 | J2 | C160402 | JST SM02B-SRSS-TB(LF)(SN) | JST SH 2-pin, 1 mm, SMD right angle | Extended | 63871 | yes |
 | Q1, Q3 | C547294 | Nexperia PMZB290UNE2YL | N-MOSFET 20 V 1.2 A SOT-883 | Extended | 19980 | yes |
@@ -57,14 +56,16 @@ pads), J4–J7 (wire pads) and TP1–TP5 (bare pads).
 | Y1 | C55208 | Epson X1A0000610002 (FC-12M) | 32.768 kHz 12.5 pF ±20 ppm SMD2012 | Extended | 13816 | yes |
 
 40 distinct LCSC numbers; 39 found and matching, 1 (U1) not in stock.
-No schematic field or part had to be corrected.
+No schematic field or part had to be corrected. Review fixes (same day): D3
+C70371 removed, D4 C134358 added and looked up with `get_jlcpcb_part`.
 
 Notes:
 
-1. C34 ("10u 25V") and C12/C13/C15/C21 ("10u") use the same part C96446 but
-   different Value text, so the BOM lists C96446 on two rows. JLCPCB accepts
-   this; the parts are identical (C34's value text carries the DC-bias choice
-   from parts.md, constraint 19).
+1. C96446 is one row: C12, C13, C15, C21 and C34 all carry the Value text
+   "10u 25V" since the review fixes (before, C34 alone said "10u 25V" and the
+   others "10u", which split the part over two BOM rows). The "25V" records the
+   rating that the DC-bias choice in parts.md (constraint 19) depends on.
+   `test_one_row_per_lcsc_number` keeps every LCSC number on a single row.
 2. **U1 Raytac MDBT50Q-1MV2 (C5118826)** was not in JLCPCB stock on
    2026-12-29 and is not in the 2026-12-30 snapshot. Before ordering: place a
    JLCPCB parts pre-order for C5118826 (≥ 5 pieces) or consign the modules.

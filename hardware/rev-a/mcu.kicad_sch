@@ -4,6 +4,13 @@
 	(generator_version "10.0")
 	(uuid 88a68e56-fe07-4e86-a48c-5a4c03c85e02)
 	(paper "A3")
+	(title_block
+		(title "Swim Pacer Rev A")
+		(date "2026-12-30")
+		(rev "A")
+		(comment 1 "CERN-OHL-S-2.0")
+		(comment 2 "mcu")
+	)
 	(lib_symbols
 		(symbol "RF_Module:MDBT50Q-1MV2"
 			(exclude_from_sim no)
@@ -3259,7 +3266,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10u"
+		(property "Value" "10u 25V"
 			(at 168.91 89.154 0)
 			(show_name no)
 			(do_not_autoplace no)

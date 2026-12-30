@@ -6,6 +6,7 @@ import pathlib
 import re
 import subprocess
 import unittest
+import xml.etree.ElementTree as ET
 
 import netlist
 from netlist import refs, nets_of, net_of, ohms, fields, attributes, components
@@ -72,12 +73,20 @@ class Feedback(unittest.TestCase):
         self.assertGreaterEqual(ohms(series[0]), 3.0 / 6e-3)
         bleed = [r for r in refs("PIEZO_DRV") if r.startswith("R") and nets_of(r) == {"PIEZO_DRV", "GND"}]
         self.assertEqual(1, len(bleed), "bleed resistor across the disc")
-        # clamp: unidirectional TVS, cathode on the drive node (PESD3V3S1UL p.2)
-        self.assertEqual("PIEZO_DRV", net_of("D3", "1"))
-        self.assertEqual("GND", net_of("D3", "2"))
+        # rail clamp on the piezo side of the series resistor: series Schottky pair
+        # BAS40-04T (DS30265 p.1, SOT523): pin 1 anode of diode A, pin 2 cathode of
+        # diode B, pin 3 common (cathode A / anode B)
+        self.assertEqual("GND", net_of("D4", "1"))
+        self.assertEqual("V3V0", net_of("D4", "2"))
+        self.assertEqual("PIEZO_DRV", net_of("D4", "3"))
+        self.assertEqual(("BAS40-04T", "C134358", "Package_TO_SOT_SMD:SOT-523"),
+                         (fields("D4")["Value"], fields("D4")["LCSC"], fields("D4")["Footprint"]))
+        # nothing else clamps or loads the drive node
+        self.assertEqual({"J6", "D4", series[0], bleed[0]}, refs("PIEZO_DRV"))
+        self.assertNotIn("D3", components(), "PESD3V3S1UL clamp removed (review: VBR above the pin limit)")
 
     def test_lcsc_fields(self):
-        for ref in ("Q1", "D2", "D3") + tuple(r for r in refs("MOTOR_EN") | refs("PIEZO_DRV")
+        for ref in ("Q1", "D2", "D4") + tuple(r for r in refs("MOTOR_EN") | refs("PIEZO_DRV")
                                               | refs("MOTOR_N") if r[0] in "RC"):
             self.assertRegex(fields(ref).get("LCSC", ""), r"^C\d+$", ref)
         for ref in ("J5", "J6"):
@@ -107,12 +116,35 @@ class SignOff(unittest.TestCase):
         self.assertEqual(DNP | NOT_ASSEMBLED, having("exclude_from_pos_files"))
         self.assertEqual(set(), having("exclude_from_board"))
 
+    def test_dnp_is_an_attribute_only(self):
+        # the old hidden "DNP" text fields duplicated the attribute; removed in the review fixes
+        for ref in sorted(DNP):
+            self.assertNotIn("DNP", fields(ref), ref)
+
+    def test_title_blocks(self):
+        netlist.load()
+        sheets = ET.parse(netlist.NETLIST).getroot().find("design").findall("sheet")
+        names = {"/": "root", "/power/": "power", "/mcu/": "mcu",
+                 "/sensors_ui/": "sensors_ui", "/feedback/": "feedback"}
+        self.assertEqual(sorted(names), sorted(s.get("name") for s in sheets))
+        for s in sheets:
+            tb = s.find("title_block")
+            comments = {c.get("number"): c.get("value") for c in tb.findall("comment")}
+            self.assertEqual(("Swim Pacer Rev A", "A", "2026-12-30", "", "CERN-OHL-S-2.0", names[s.get("name")]),
+                             (tb.findtext("title"), tb.findtext("rev"), tb.findtext("date"),
+                              tb.findtext("company") or "", comments["1"], comments["2"]), s.get("name"))
+
     def test_bom_is_orderable(self):
         rows = bom_rows()
         self.assertTrue(rows)
         for row in rows:
             self.assertTrue(row["LCSC"].strip(), f"{row['Reference']} has no LCSC number or 'consigned'")
             self.assertRegex(row["LCSC"].strip(), r"^(C\d+|consigned)$", row["Reference"])
+
+    def test_one_row_per_lcsc_number(self):
+        numbers = [row["LCSC"].strip() for row in bom_rows()]
+        self.assertEqual(sorted(set(numbers)), sorted(numbers),
+                         "an LCSC number on two rows: unify the Value text")
 
     def test_bom_matches_fitted_parts(self):
         rows = bom_rows()

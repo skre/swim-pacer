@@ -407,18 +407,26 @@ Motor flyback diode, back side.
 - Rating check (Task 5): the diode carries the motor current only after Q1 turns off, decaying with L/R of the winding (349 µH typ, motor section below) within tens of µs. Highest current to commutate: start (stall) current 150 mA max at 3 V, ≈ 210 mA scaled to a full 4.2 V cell (stall current ∝ voltage), which is above the 0.2 A continuous rating only as a µs pulse and far inside IFRM 1 A. Average diode current under PWM ≤ running current × (1 − duty) ≈ 90 mA × 0.3 ≈ 27 mA. VR 30 V ≫ VBAT 4.2 V.
 - Footprint: `Diode_SMD:D_SOD-882` (stock), pad 1 = cathode end with the silkscreen bracket; symbol `Device:D_Schottky` pin 1 = K, pin 2 = A. Pin 1 → VBAT, pin 2 → MOTOR_N (test_feedback).
 
-## D3
+## D4
 
-Piezo clamp (ESD/TVS diode) on PIEZO_DRV, back side. Added in Task 5.
+Piezo rail clamp on PIEZO_DRV, back side. Added in the Task 5 review fixes; replaces the
+earlier PESD3V3S1UL (D3, removed: its VBR 5.2–6.0 V and VCL 8 V would have let
+2.7–4.7 mA flow into the pin's own ESD diode through R26, outside the nRF52840's
+−0.3 V … VDD + 0.3 V absolute maximum, PS v1.1 p.612).
 
-- Part: Nexperia PESD3V3S1UL,315 (unidirectional ESD protection diode, VRWM 3.3 V)
-- LCSC: C70371 (stock 36243 on 2026-12-30, Extended)
-- Package: DFN1006-2 (SOD882), 1.0 × 0.6 mm, 0.65 mm pitch (PESD3V3S1UL datasheet p.2, p.8)
-- Height: 0.55 mm max (PESD3V3S1UL datasheet p.8)
-- Datasheet: https://assets.nexperia.com/documents/data-sheet/PESD3V3S1UL.pdf (copy read via https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588907366461427712, rev. 18 December 2019)
-- Pin 1 K (cathode, marking bar), pin 2 A (PESD3V3S1UL datasheet p.2). VBR 5.2 / 5.6 / 6.0 V at 5 mA; IRM 0.7 µA typ / 2 µA max at 3.3 V; VCL 8 V max at IPP 1 A (p.3).
-- Connection: cathode → PIEZO_DRV, anode → GND. Stock symbol `Diode:PESD3V3S1UL` (1 K, 2 A) with footprint `Diode_SMD:D_SOD-882` (pad 1 = cathode end).
-- Leakage: PIEZO_DRV sits at 0 V whenever PIEZO_PWM is low (R27 to GND), so no sleep current; IRM only while the pin is high during a beep.
+- Part: Diodes Inc. BAS40-04T-7-F (two Schottky diodes in series, 40 V, 0.2 A)
+- LCSC: C134358 (stock 10135 on 2026-12-30, Extended; no Basic Schottky pair exists in the JLCPCB library, the Basic Schottkys are single 1–5 A rectifiers in SOD-123/SMA)
+- Package: SOT523 (SC-75), 1.6 × 1.6 mm incl. leads, body 0.8 mm wide (DS30265 p.4)
+- Height: 0.90 mm max (A2 0.80 max + A1 0.10 max, DS30265 p.4)
+- Datasheet: https://www.diodes.com/assets/Datasheets/ds30265.pdf (DS30265 Rev. 14-2, Sept. 2022; copy read via https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8560078909023670272)
+- Pinout (DS30265 p.1, BAS40-04T, top view): pin 1 (bottom left) anode of diode A, pin 3 (top) common = cathode A / anode B, pin 2 (bottom right) cathode of diode B. Stock symbol `Diode:BAS40-04` has the same numbering (1 A, 2 K, 3 common), footprint `Package_TO_SOT_SMD:SOT-523` (pads 1, 2 on one side, 3 opposite).
+- Connection: pin 3 → PIEZO_DRV, pin 1 → GND, pin 2 → V3V0 (test_feedback). So PIEZO_DRV is held between GND − VF and V3V0 + VF; the clamp sits on the piezo side of R26.
+- Forward voltage (DS30265 p.2, p.3 Fig. 1): VF ≤ 380 mV at 1 mA (25 °C, max); typical at 25 °C about 0.33 V at 1 mA and 0.42 V at 5 mA (Fig. 1, read from the curve); VF ≤ 1.0 V at 40 mA. A silicon ESD/parasitic diode of the pin starts to conduct noticeably only near 0.6 V, so at 1–5 mA the Schottky takes the charge and the pin's diode stays near cut-off.
+- Reverse leakage at VR = 3 V (the diode to V3V0 is reverse biased by 3.0 V while PIEZO_DRV sits at 0 V in sleep; the diode to GND then has 0 V across it):
+  - 25 °C: about 4 nA typ (Fig. 2); max 200 nA, from the 30 V specification (DS30265 p.2), which also bounds 3 V because IR rises with VR.
+  - 60 °C: about 50 nA typ, interpolated on a log scale between the 25 °C (4 nA) and 75 °C (150 nA) curves of Fig. 2 at 3 V. The datasheet gives no maximum above 25 °C; scaling the 200 nA maximum by the same typical temperature factor (≈ 12.6) gives an estimated 2.5 µA max.
+  - Sleep budget: constraint 12.
+- Rejected alternative: BAT54ST (Diodes Inc., C134414, SOT523, same pinout): lower VF (≤ 320 mV at 1 mA, ≤ 400 mV at 10 mA, DS30259 p.2) but ten times the leakage (2 µA max at 25 V; about 0.04 µA typ at 3 V/25 °C and about 0.7 µA typ at 60 °C from DS30259 Fig. 2), which would push the worst-case sleep sum past 15 µA at 60 °C. SOT-23 BAT54S/BAS40-04 versions are rejected for height (SOT-23 > 1.0 mm on the back side).
 
 ## Q1
 
@@ -572,9 +580,10 @@ does not load the bus.
 Net names introduced on `feedback.kicad_sch` that are not hierarchical:
 MOTOR_N (fixed-name list; motor low side, Q1 drain) and PIEZO_DRV (piezo
 drive node between R26 and J6). Hierarchical labels of the sheet: VBAT,
-MOTOR_EN, PIEZO_PWM (inputs). Wired at the root (Task 5): MOTOR_EN and
+MOTOR_EN, PIEZO_PWM, V3V0 (inputs). Wired at the root (Task 5): MOTOR_EN and
 PIEZO_PWM to new pins on the mcu sheet symbol, VBAT to the existing VBAT wire
-from the power sheet.
+from the power sheet, V3V0 (review fix, for the D4 clamp) to the existing
+power→mcu V3V0 wire.
 
 Feedback parts (all back side, 0402 unless noted):
 
@@ -587,7 +596,7 @@ Feedback parts (all back side, 0402 unless noted):
 | J5 | MOTOR | wire pads | 1 VBAT, 2 MOTOR_N |
 | R26 | 1 kΩ | UNI-ROYAL 0402WGF1001TCE (C11702, Basic) | 1 PIEZO_PWM, 2 PIEZO_DRV |
 | R27 | 1 MΩ | UNI-ROYAL 0402WGF1004TCE (C26083, Basic) | 1 PIEZO_DRV, 2 GND |
-| D3 | PESD3V3S1UL | see D3 (C70371) | 1 (K) PIEZO_DRV, 2 (A) GND |
+| D4 | BAS40-04T | see D4 (C134358) | 1 (A) GND, 2 (K) V3V0, 3 (common) PIEZO_DRV |
 | J6 | PIEZO | wire pads | 1 PIEZO_DRV, 2 GND |
 
 C35 (10 nF across the motor pads): a brushed ERM's commutator makes broadband
@@ -629,10 +638,11 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
     | R24 OLED_RES pull-down | 0 µA | 0 µA (RES# driven low before system-off) | this sheet |
     | I²C pull-ups, buttons, LED | 0 µA | 0 µA (idle high / off) | |
     | Q1 motor FET off, VDS = VBAT (Task 5) | 0 µA (no typ given; counted in max) | 1 µA (IDSS at 20 V, 25 °C; less at 4.2 V) | PMZB290UNE2 p.6 |
-    | R25, R26, R27, D3, C35, D2 (Task 5) | 0 µA | 0 µA (MOTOR_EN and PIEZO_PWM driven low; D2 and C35 have VBAT on both ends) | feedback sheet |
-    | **Sum** | **5.27 µA** | **11.45 µA** (contains three typ-only values) | |
+    | D4 piezo clamp, diode to V3V0 reverse biased by 3.0 V (review fix) | 0.004 µA | 0.2 µA (IR at 30 V, 25 °C, bounds 3 V) | DS30265 p.2, Fig. 2 |
+    | R25, R26, R27, C35, D2 (Task 5) | 0 µA | 0 µA (MOTOR_EN and PIEZO_PWM driven low; D2 and C35 have VBAT on both ends) | feedback sheet |
+    | **Sum** | **5.27 µA** | **11.65 µA** (contains three typ-only values) | |
 
-    Both sums stay below 15 µA. The worst case is dominated by OLED VDD (5 µA max) and the IMU (typical only, measured at 1.8 V, not 3.0 V); measure on the first board.
+    Both sums stay below 15 µA. All rows are 25 °C figures. At 60 °C (device left in a hot car or in the sun) D4 alone rises to about 0.05 µA typ and an estimated 2.5 µA max (D4 section), so the worst-case sum becomes about 14 µA before the other parts' temperature rise, which the datasheets above do not give; the typical sum stays near 5.3 µA. The worst case is dominated by OLED VDD (5 µA max) and the IMU (typical only, measured at 1.8 V, not 3.0 V); measure on the first board.
 
 13. **Button pull-ups (Task 3 → Task 4).** BTN_LEFT and BTN_RIGHT already have 100 kΩ pull-ups to V3V0 on the mcu sheet (R16, R17), because U6 has no internal pull-ups and must work while U1 is in reset or its GPIOs are unconfigured (SBVS211B p.11). Task 4 must not add more pull-ups on those two nets. BTN_MID goes only to U1 (P1.11); a 100 kΩ pull-up in Task 4 or U1's internal pull-up (11–16 kΩ, nRF52840 PS v1.1 p.157) is enough. Buttons idle high, so the pull-ups draw current only while pressed (Review Focus 2).
 14. **NRESET pull-up.** R15 10 kΩ to V3V0 on the mcu sheet: U6's open-drain RST needs one (SBVS211B p.11), and the nRF52840 PS v1.1 gives no value for a reset-pin pull-up. NRESET idles high, so no sleep current.
@@ -649,8 +659,8 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
 
     For comparison, the previous choices: 2.2 µF 25 V CL10A225KA8NNN −69 % at 7.5 V → 0.68 µF; 4.7 µF 16 V CL10A475KO8NNN −58 % at 6 V → 2.0 µF; both below target. These are nominal-value curves: with the ±10 % / ±20 % tolerance and X5R's temperature drift (±15 % at 85 °C) the worst-case values are lower (C33 about 1.55 µF at −10 %, C34 about 3.1 µF at −20 %) and still at or just above target; not checked at temperature. **Height:** both 0.80 ± 0.15/0.20 mm, so ≤ 1.0 mm (Samsung data sheets above: 1.60 × 0.80 × 0.80 mm). Footprint stays `Capacitor_SMD:C_0603_1608Metric`. Dielectric deviation remains: X5R instead of X7R on VCOMH; X5R holds its rating to 85 °C, the panel operates to 70 °C.
 20. **Motor drive (firmware, Task 5).** The coin motor is rated 3 V, 3.6 V max (motor section below), but VBAT reaches 4.2 V. Firmware drives MOTOR_EN (P0.25, high drive) with PWM at duty ≤ 3.0 V / VBAT (from the battery measurement) and ≥ 20 kHz or ≤ 1 kHz to stay out of the audible band where the winding whines, and holds MOTOR_EN low (driven, not floating) in system-off. R25 covers reset and unflashed states.
-21. **Piezo drive (firmware, Task 5).** PIEZO_PWM (P0.24) must be configured high drive (H0H1): the series resistor R26 1 kΩ draws up to 3 mA at each edge, above the standard-drive IOH of 1–4 mA (nRF52840 PS v1.1 p.156). Hold it low in system-off (R27 then sees 0 V). Expected loudness is low: see Piezo disc below.
-22. **Schematic flags (Task 5).** DNP: C3, C5, R3, R5. Excluded from BOM and position files, still on the board: J3, J4–J7, TP1–TP5. Set as real symbol attributes by `checks/set_flags.py` (the old hidden `DNP` text fields on C3, C5, R3, R5 are kept; they only duplicate the attribute); BOM export uses `--exclude-dnp`. Task 6 must carry the same attributes onto the footprints (KiCad does this on "Update PCB from schematic").
+21. **Piezo drive (firmware, Task 5).** PIEZO_PWM (P0.24) must be configured high drive (H0H1): the series resistor R26 1 kΩ draws up to 3 mA at each edge, and up to (3.0 + 0.42) V / 1 kΩ ≈ 3.4 mA while D4 clamps a knock against the driven pin; both are above the standard-drive IOH of 1–4 mA and inside IOH/IOL,HDH 6 mA min (nRF52840 PS v1.1 p.156). Keep the pin driven at all times after boot (low in system-off; R27 then sees 0 V): a driven pin cannot be pushed past its rails, a floating one (reset, unflashed) relies on D4 alone (Piezo disc below). Expected loudness is low: see Piezo disc below.
+22. **Schematic flags (Task 5).** DNP: C3, C5, R3, R5. Excluded from BOM and position files, still on the board: J3, J4–J7, TP1–TP5. Set as real symbol attributes by `checks/set_flags.py` (the old hidden `DNP` text fields on C3, C5, R3, R5 were removed in the review fixes; the attribute is the only DNP marker); BOM export uses `--exclude-dnp`. Task 6 must carry the same attributes onto the footprints (KiCad does this on "Update PCB from schematic").
 
 ## Off-board parts (bought separately)
 
@@ -745,7 +755,12 @@ No 20 mm candidate with a datasheet was found; the smallest verified coil is 22 
 
 - Bare piezo disc 12–15 mm (brass + ceramic), no built-in driver, glued to the housing wall. Capacitance of such discs is roughly 10–30 nF (typical catalogue range for 12–15 mm discs, estimate, not from a specific datasheet; measure the chosen disc).
 - Drive: single-ended 0/3.0 V square wave from P0.24 through R26 1 kΩ. Edge current ≤ 3.0 V / 1 kΩ = 3 mA, inside IOH,HDH 6 mA min (nRF52840 PS v1.1 p.156); time constant 1 kΩ × 30 nF = 30 µs, so at a 4 kHz tone (125 µs half period) the disc still charges fully; at 2.2 kΩ it would reach only about 85 %.
-- Protection: a disc generates tens of volts when knocked or dropped. The nRF52840 allows −0.3 V to VDD + 0.3 V on a pin and names no injection current (PS v1.1 p.612). D3 clamps PIEZO_DRV to about 5.2–6.0 V positive (VBR, D3 section) and one diode drop negative; R26 then limits the current into the pin's protection diodes to ≤ (6.0 − 3.3) V / 1 kΩ ≈ 3 mA (about 0.3 mA on the negative side). R27 1 MΩ discharges the disc (τ = 1 MΩ × 30 nF = 30 ms) so it cannot hold a charge while the pin floats; while the pin is high it costs 3 µA.
+- Protection: a disc generates tens of volts when knocked or dropped. The nRF52840 allows −0.3 V to VDD + 0.3 V on a pin and names no injection current (PS v1.1 p.612). D4 (BAS40-04T Schottky pair, D4 section) clamps PIEZO_DRV, on the disc side of R26, to V3V0 + VF and GND − VF, with VF about 0.33 V typ at 1 mA (≤ 0.38 V max) and about 0.42 V typ at 5 mA.
+  - Pin driven (normal operation and system-off, constraint 21): the driver holds the pin at its rail; R26 carries at most (3.0 + 0.42) V / 1 kΩ ≈ 3.4 mA during a clamp, inside the high-drive rating. Nothing flows into the pin's ESD diodes.
+  - Pin floating (reset, unflashed MCU): the pin can rise only to PIEZO_DRV, i.e. to V3V0 + 0.33–0.42 V at 1–5 mA clamp current. Its silicon protection diode needs about 0.6 V to conduct noticeably, so the current into it stays far below a milliampere, and R26 limits whatever does flow to (VF,D4 − VF,pin) / 1 kΩ. The pin voltage itself can exceed VDD + 0.3 V by up to about 0.1 V at 5 mA (more at larger knock currents: VF reaches 1.0 V at 40 mA); this is accepted for the reset/unflashed case only.
+  - Previous version (D3 PESD3V3S1UL to GND only, removed in the review fixes): it let PIEZO_DRV rise to VBR 6.0 V and up to VCL 8 V, so up to (6.0 … 8.0 − 3.3) V / 1 kΩ ≈ 2.7–4.7 mA would have flowed into the pin's ESD diode. The earlier text gave "≈ 3 mA" from VBR alone and ignored the clamping voltage; either way it was outside the pin's absolute maximum.
+  - Charge into V3V0: the positive half of a knock flows through D4 into V3V0, which the LDO U5 cannot sink. V3V0 decoupling is C21 10 µF + C20, C30 1 µF + C24–C27 4 × 100 nF = 12.4 µF nominal, about 10 µF after DC bias at 3 V (estimate). A 30 nF disc knocked to 30 V open circuit delivers Q = 30 nF × (30 − 3.4) V ≈ 0.8 µC → ΔV ≈ 0.8 µC / 10 µF ≈ 80 mV; at 100 V, 2.9 µC → 0.29 V. V3V0 stays below the 3.6 V maximum of the nRF52840, BMI270 and MX25R6435F up to about 6 µC, i.e. about 200 V open circuit on a 30 nF disc. The sleep load (≥ 5 µA) bleeds the excess off within seconds.
+  - R27 1 MΩ discharges the disc (τ = 1 MΩ × 30 nF = 30 ms) so it cannot hold a charge while the pin floats; while the pin is high it costs 3 µA.
 - Loudness (honest expectation): 3 Vpp across the disc. Discs of this size are usually specified at 10–30 Vpp, and sound pressure scales roughly with drive voltage, so expect about 10–20 dB below a disc's rated level, and less again through the housing wall under water. Driving the disc differentially from two GPIOs would give 6 Vpp (+6 dB) without new parts; a transistor/inductor driver would be needed for full loudness. Rev A keeps the spec's single-pin drive; vibration is the primary cue (spec, Risks).
 
 ### NTC
@@ -761,6 +776,8 @@ No 20 mm candidate with a datasheet was found; the smallest verified coil is 22 
 
 - XC6206 / TLV755 / TPS7A02 in SOT-23-5: too tall for the back side (SOT-23 class bodies exceed 1.0 mm); not datasheet-checked because rejected on package class alone.
 - BQ25100 (bq2510x without CHG output) and BQ25100A/H (other float voltages): see U4.
+- PESD3V3S1UL (Nexperia ESD diode, C70371) as piezo clamp: VBR 5.2–6.0 V and VCL 8 V are too high to keep the pin inside VDD + 0.3 V; replaced by D4 (D4 section).
+- BAT54ST (C134414): see D4, leakage too high for the sleep budget at 60 °C.
 - TPS3420: holds RST until a button is released, which defeats "reset with buttons still held enters the bootloader"; TPS3421 gives a fixed 400 ms pulse (SBVS211B p.1).
 
 ## Pin assignment
