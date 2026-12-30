@@ -11,12 +11,8 @@ import pathlib
 import subprocess
 import sys
 import unittest
-import warnings
 
-with warnings.catch_warnings():  # KiCad 10 warns that the SWIG API is deprecated
-    warnings.simplefilter("ignore", DeprecationWarning)
-    import pcbnew
-
+from kicad_env import pcbnew  # quiet import: SWIG deprecation warning, wxApp assert
 import netlist
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -141,8 +137,41 @@ class Parity(unittest.TestCase):
 
 class Setup(unittest.TestCase):
     def test_layers_and_thickness(self):
-        self.assertEqual(2, B.GetCopperLayerCount())
+        self.assertEqual(4, B.GetCopperLayerCount())
         self.assertAlmostEqual(0.8, mm(B.GetDesignSettings().GetBoardThickness()), delta=0.001)
+        self.assertEqual(pcbnew.LT_POWER, B.GetLayerType(pcbnew.In1_Cu), "In1.Cu is the GND plane")
+        self.assertEqual(pcbnew.LT_MIXED, B.GetLayerType(pcbnew.In2_Cu), "In2.Cu power + signals")
+        self.assertAlmostEqual(0.8, sum(t for _, _, t, _, _ in G.STACKUP), delta=0.002)
+
+    def test_custom_rules(self):
+        dru = (PROJECT / "swim-pacer-rev-a.kicad_dru").read_text()
+        self.assertNotIn("bridged_mask", dru)
+        self.assertIn("memberOfFootprint('J3')", dru)
+        self.assertIn("0.508mm", dru, "Tag-Connect: 0.020 in from any contact pad")
+
+    def test_dsbga_mask(self):
+        for ref in G.DSBGA_REFS:
+            for p in fp(ref).Pads():
+                if p.GetNumber():
+                    self.assertAlmostEqual(0.025, mm(p.GetLocalSolderMaskMargin()), delta=1e-6, msg=ref)
+                    web = 0.4 - (mm(p.GetSizeX()) + 2 * 0.025)
+                    self.assertGreaterEqual(web + 1e-9, G.RULES["mask_min_web"], ref)
+
+    def test_build_refuses(self):
+        import tempfile
+        sys.path.insert(0, str(PROJECT / "scripts"))
+        import build_board
+        board = pcbnew.BOARD()
+        build_board.refuse_if_unsafe(board, False, pathlib.Path(tempfile.mkdtemp()))   # empty board: fine
+        t = pcbnew.PCB_TRACK(board)
+        board.Add(t)
+        with self.assertRaises(SystemExit):
+            build_board.refuse_if_unsafe(board, False, pathlib.Path(tempfile.mkdtemp()))
+        build_board.refuse_if_unsafe(board, True, pathlib.Path(tempfile.mkdtemp()))    # --force
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "~x.kicad_pcb.lck").write_text("")
+        with self.assertRaises(SystemExit):
+            build_board.refuse_if_unsafe(pcbnew.BOARD(), True, d)
 
     def test_netclasses_in_project(self):
         pro = json.loads((PROJECT / "swim-pacer-rev-a.kicad_pro").read_text())
@@ -164,13 +193,23 @@ class Setup(unittest.TestCase):
 
 class Front(unittest.TestCase):
     def test_j1_orientation(self):
+        # panel rotated by 180 deg: flex from the panel's top edge, J1 opening toward -Y
         f = fp("J1")
         self.assertFalse(f.IsFlipped())
-        self.assertAlmostEqual(0.0, f.GetOrientationDegrees() % 360, delta=0.01)
-        self.assertGreater(pad("J1", "1")[0], pad("J1", "30")[0], "pad 1 at the higher X")
+        self.assertAlmostEqual(180.0, f.GetOrientationDegrees() % 360, delta=0.01)
+        self.assertLess(pad("J1", "1")[0], pad("J1", "30")[0], "pad 1 at the lower X (user's left)")
         mp = [local(p.GetPosition()) for p in f.Pads() if p.GetNumber() == "MP"]
         self.assertEqual(2, len(mp))
-        self.assertTrue(all(y > pad("J1", "1")[1] for _, y in mp), "fixing pads (opening) at the higher Y")
+        self.assertTrue(all(y < pad("J1", "1")[1] for _, y in mp), "fixing pads (opening) at the lower Y")
+        mouth = centre("J1")[1] - G.J1_MOUTH_DY
+        self.assertAlmostEqual(G.J1_MOUTH_INSET, mouth - G.TAIL_EDGE_Y, delta=0.01)
+        self.assertEqual(G.PANEL[1], G.TAIL_EDGE_Y, "tail edge is the panel's top edge")
+
+    def test_flex_fingers_area(self):
+        z = area("J1_FLEX")
+        self.assertTrue(z.IsOnLayer(pcbnew.F_Cu) and z.GetDoNotAllowVias() and z.GetDoNotAllowPads())
+        bb = z.GetBoundingBox()
+        self.assertLessEqual(mm(bb.GetBottom()) - G.ORIGIN[1], centre("J1")[1] - G.J1_MOUTH_DY + 1e-6)
 
     def test_button_order_and_clearance(self):
         xs = [centre(r)[0] for r in ("SW1", "SW2", "SW3")]
@@ -181,14 +220,16 @@ class Front(unittest.TestCase):
             self.assertFalse(rect_hit(b, G.PANEL), f"{ref} courtyard under the panel")
             for h, c in G.HOLES.items():
                 self.assertFalse(circle_hits_box(c, G.HOLE_HEAD_KEEPOUT_R, b), f"{ref} vs {h}")
-            self.assertLess(b[2], G.ANT_KEEPOUT[0], f"{ref} in the antenna keep-out")
+            self.assertFalse(rect_hit(b, G.ANT_KEEPOUT), f"{ref} in the antenna keep-out")
 
     def test_panel_clear_of_antenna_and_holes(self):
-        self.assertLess(G.PANEL[2], G.ANT_KEEPOUT[0])
+        self.assertFalse(rect_hit(G.PANEL, G.ANT_KEEPOUT))
         for h, c in G.HOLES.items():
             self.assertFalse(circle_hits_box(c, G.HOLE_HEAD_KEEPOUT_R, G.PANEL), h)
-        u1 = box("U1")
-        self.assertLessEqual(G.PANEL[2], u1[0] + 0.5, "panel does not cover U1's body")
+            self.assertFalse(circle_hits_box(c, G.HOLE_HEAD_KEEPOUT_R,
+                                             (G.FLEX_X[0], G.PANEL[1] - G.FOLD_OUTER_MAX, G.FLEX_X[1], G.PANEL[1])), h)
+        self.assertFalse(rect_hit(G.PANEL, box("U1")), "panel does not cover U1")
+        self.assertGreaterEqual(G.PANEL[1] - G.FOLD_OUTER_MAX, 0, "flex fold stays over the board")
 
     def test_fit_model(self):
         res = subprocess.run([sys.executable, str(HERE / "fit_model.py")], capture_output=True, text=True)
@@ -204,17 +245,20 @@ class Antenna(unittest.TestCase):
         zones = [z for z in f.Zones()]
         self.assertTrue(zones)
         zx = mm(zones[0].GetBoundingBox().GetCenter().x) - G.ORIGIN[0]
-        self.assertGreater(zx, centre("U1")[0], "antenna end points to +X")
-        self.assertLessEqual(G.BOARD_W - G.U1_END_X, 0.5, "module end at the board edge")
+        self.assertLess(zx, centre("U1")[0], "antenna end points to -X")
+        self.assertLessEqual(G.U1_END_X, 0.5, "module end at the board edge")
+        self.assertAlmostEqual(G.U1_END_X, box("U1")[0] + 0.54, delta=0.02, msg="U1_END_X matches the footprint")
 
     def test_keepout_geometry(self):
         z = area("ANT_KEEPOUT")
-        self.assertTrue(z.IsOnLayer(pcbnew.F_Cu) and z.IsOnLayer(pcbnew.B_Cu))
+        for ly in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+            self.assertTrue(z.IsOnLayer(ly), "Raytac p.11: every layer")
         for get in (z.GetDoNotAllowTracks, z.GetDoNotAllowVias, z.GetDoNotAllowPads, z.GetDoNotAllowZoneFills):
             self.assertTrue(get())
         bb = z.GetBoundingBox()
-        x0 = mm(bb.GetLeft()) - G.ORIGIN[0]
-        self.assertLessEqual(x0, G.U1_END_X - 3.8 + 1e-6, "Raytac: 3.8 mm from the module end")
+        self.assertGreaterEqual(mm(bb.GetRight()) - G.ORIGIN[0], G.U1_END_X + 3.8 - 1e-6,
+                                "Raytac: 3.8 mm from the module end")
+        self.assertLessEqual(mm(bb.GetLeft()) - G.ORIGIN[0], 0)
         self.assertLessEqual(mm(bb.GetTop()) - G.ORIGIN[1], 0)
         self.assertGreaterEqual(mm(bb.GetBottom()) - G.ORIGIN[1], G.BOARD_H, "full board width")
 
@@ -224,6 +268,15 @@ class Antenna(unittest.TestCase):
             if ref != "U1":
                 self.assertFalse(intersects(courtyard(ref), z), ref)
         self.assertFalse(intersects(area("BATTERY_AREA").Outline(), z))
+
+    def test_stitching_via_spots_free(self):
+        # Raytac p.12: GND vias around the module's four corners; Task 7 places them here
+        self.assertEqual(4, len(G.VIA_SPOTS))
+        for x, y, r in G.VIA_SPOTS:
+            self.assertTrue(G.U1_BODY[0] <= x <= G.U1_BODY[2] and G.U1_BODY[1] <= y <= G.U1_BODY[3])
+            self.assertFalse(rect_hit((x - r, y - r, x + r, y + r), G.ANT_KEEPOUT), "outside the band")
+            for ref in BACK:
+                self.assertFalse(circle_hits_box((x, y), r, box(ref)), f"{ref} on the via spot ({x}, {y})")
 
 
 class Back(unittest.TestCase):
@@ -240,6 +293,28 @@ class Back(unittest.TestCase):
             self.assertFalse(intersects(courtyard(ref), ba), f"{ref} (connector) in the battery area")
         for h, c in G.HOLES.items():
             self.assertFalse(circle_hits_box(c, G.BOSS_R, G.BATTERY_AREA), f"boss {h}")
+
+    def test_dsbgas_and_imu_not_under_battery(self):
+        ba = area("BATTERY_AREA")
+        for ref in ("U2", "U4", "U8"):
+            self.assertFalse(intersects(courtyard(ref), ba), ref)
+
+    def test_j3_reachable_and_clear(self):
+        b = box("J3")
+        self.assertFalse(rect_hit(b, G.PANEL), "J3 outside the panel projection")
+        self.assertFalse(rect_hit(b, G.BATTERY_AREA), "J3 outside the battery area")
+        holes = [p for p in fp("J3").Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH]
+        self.assertEqual(3, len(holes))
+        front = [r for r in PARTS if not fp(r).IsFlipped()]
+        for p in holes:
+            c, r = local(p.GetPosition()), mm(p.GetDrillSize().x) / 2
+            self.assertFalse(circle_hits_box(c, r, G.PANEL), f"J3 hole {c} under the panel")
+            for ref in front:   # the plug's guide pins come through to the front
+                self.assertFalse(circle_hits_box(c, r, box(ref)), f"J3 hole {c} under {ref}")
+            for h, hc in G.HOLES.items():
+                self.assertFalse(circle_hits_box(hc, G.BOSS_R, (c[0] - r, c[1] - r, c[0] + r, c[1] + r)), h)
+        ko = area("J3_KEEPOUT")
+        self.assertTrue(ko.GetDoNotAllowTracks() and ko.GetDoNotAllowVias())
 
     def test_back_heights(self):
         for ref in BACK:
@@ -266,11 +341,11 @@ class Back(unittest.TestCase):
 
     def test_groups(self):
         self.assertLess(dist(centre("J4"), centre("U3")), 9.0)
-        for ref in ("J2", "J7", "U5"):   # J7 sits left of J2's plug path: 14 mm from U4
-            self.assertLess(dist(centre(ref), centre("U4")), 15.0, ref)
+        for ref in ("J2", "J7", "U5"):   # charger, battery plug, NTC pads and LDO together
+            self.assertLessEqual(dist(centre(ref), centre("U4")), 8.0, ref)
         for ref in ("J5", "J6"):
             self.assertGreaterEqual(dist(centre(ref), centre("U2")), 10.0, ref)
-            self.assertGreaterEqual(G.ANT_KEEPOUT[0] - box(ref)[2], 10.0, f"{ref} near the antenna")
+            self.assertGreaterEqual(box(ref)[0] - G.ANT_KEEPOUT[2], 10.0, f"{ref} near the antenna")
         for ref in ("C1", "C2", "C3", "C4", "C5"):          # tuning capacitors between J4 and U3
             self.assertLess(min(dist(centre(ref), centre("J4")), dist(centre(ref), pad("U3", "2"))), 6.5, ref)
         for ref in ("C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16"):
@@ -280,7 +355,7 @@ class Back(unittest.TestCase):
         # Qi AC nodes away from the antenna, the crystal and the IMU
         ac = [pad(r, n) for r, n in (("U3", "2"), ("U3", "19"), ("J4", "1"), ("J4", "2"))]
         for p in ac:
-            self.assertGreater(G.ANT_KEEPOUT[0] - p[0], 20.0)
+            self.assertGreater(p[0] - G.ANT_KEEPOUT[2], 20.0)
             self.assertGreater(dist(p, centre("Y1")), 15.0)
             self.assertGreater(dist(p, centre("U2")), 10.0)
 
@@ -289,7 +364,14 @@ class Back(unittest.TestCase):
         import build_board
         c, ex, _ = build_board.imu_axes(B)
         self.assertGreater(abs(ex[0]), 0.99, "+X along the long edge")
-        self.assertLess(dist(c, (G.BOARD_W / 2, G.BOARD_H / 2)), 5.0, "near the board centre")
+        # moved out from under the battery (review 2026-12-30): "near the board centre"
+        # relaxed to ">= 5 mm from any edge and hole"
+        self.assertGreaterEqual(min(c[0], c[1], G.BOARD_W - c[0], G.BOARD_H - c[1]), 5.0, "edge")
+        for h, hc in G.HOLES.items():
+            self.assertGreaterEqual(dist(c, hc), 5.0, h)
+        for p in fp("J3").Pads():
+            if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                self.assertGreaterEqual(dist(c, local(p.GetPosition())), 5.0, "J3 guide hole")
         t = [d for d in B.GetDrawings() if hasattr(d, "GetText") and d.GetText() == "+X"]
         self.assertEqual(1, len(t))
         self.assertTrue(t[0].IsOnLayer(pcbnew.B_SilkS))

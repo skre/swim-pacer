@@ -3,10 +3,15 @@
 """Shared mechanical numbers of the Rev A board (Task 6).
 
 Board-local millimetres: origin at the board's top-left corner, x to the
-right, y down, seen from the FRONT (display side, buttons at the top). The
+right, y down, seen from the FRONT (display side) exactly as the user sees the
+device: display at the top, button row at the bottom (decided 2026-12-30). The
 board file places this origin at ORIGIN on the KiCad page. Used by
-build_board.py (to draw), checks/fit_model.py and checks/test_board.py (to
-check), and recorded for the enclosure in parts.md, "Mechanical interface".
+build_board.py (to draw), checks/fit_model.py and the checks (to check), and
+recorded for the enclosure in parts.md, "Mechanical interface".
+
+The OLED panel is mounted rotated by 180 deg against its datasheet drawing: its
+flex leaves the panel's TOP long edge and folds under the panel into J1. The
+firmware flips the image (SSD1306 segment remap and COM scan direction).
 """
 
 ORIGIN = (100.0, 100.0)          # KiCad page position of board-local (0, 0)
@@ -14,14 +19,15 @@ ORIGIN = (100.0, 100.0)          # KiCad page position of board-local (0, 0)
 # ------------------------------------------------------------------ board
 BOARD_W, BOARD_H, CORNER_R = 44.0, 30.0, 6.0
 THICKNESS = 0.8
+COPPER_LAYERS = 4
 
-# JLCPCB standard 2-layer capabilities (jlcpcb.com/capabilities/pcb-capabilities,
-# read 2026-12-30) with margin; see README "Design rules".
+# JLCPCB capabilities (jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-30),
+# multilayer column, with margin; see README "Design rules".
 RULES = dict(
-    min_clearance=0.10,          # JLC min 0.10 (1 oz); netclasses use 0.15
-    min_track=0.10,              # JLC min 0.10; netclasses use 0.15+
-    min_via_diameter=0.40,       # JLC min 0.25; via dia = hole + 0.15 "preferred"
-    min_drill=0.20,              # JLC min 0.15, "preferred min via hole 0.2"
+    min_clearance=0.10,          # JLC multilayer min 0.09 (1 oz outer); netclasses use 0.15
+    min_track=0.10,              # JLC multilayer min 0.09; netclasses use 0.15+
+    min_via_diameter=0.40,       # JLC multilayer min 0.25; dia = hole + 0.15 "preferred"
+    min_drill=0.20,              # JLC multilayer min 0.15, "preferred min via hole 0.2"
     min_via_annular=0.075,       # (0.40 - 0.20) / 2 is 0.10; JLC: dia >= hole + 0.1
     hole_to_hole=0.25,           # JLC via hole-to-hole 0.2
     hole_clearance=0.20,         # hole to copper of other nets (no JLC figure; IPC-ish margin)
@@ -31,6 +37,24 @@ RULES = dict(
     min_silk_text_thickness=0.15,  # JLC min line width 0.15
     mask_min_web=0.10,           # JLC solder mask bridge 0.10 (green)
 )
+
+# 4-layer 0.8 mm stack (JLC04081H-3313 family: 1 oz outer, 0.5 oz inner). JLCPCB
+# publishes the per-layer numbers only as images on its stackup page; the core
+# (0.45-0.47) and prepreg (~0.1) thicknesses below are estimates that sum to the
+# finished 0.8 mm (JLC tolerance +-0.1). Confirm the stackup name in the order form.
+# (name, type, thickness mm, material, epsilon_r)
+STACKUP = [
+    ("F.Mask", "mask", 0.015, "LPI", 3.8),
+    ("F.Cu", "copper", 0.035, None, None),          # signals and parts
+    ("dielectric 1", "prepreg", 0.100, "3313", 4.1),
+    ("In1.Cu", "copper", 0.0152, None, None),       # solid GND plane
+    ("dielectric 2", "core", 0.4696, "FR4 NP-155F", 4.6),
+    ("In2.Cu", "copper", 0.0152, None, None),       # power (VBAT, V3V0) + remaining signals
+    ("dielectric 3", "prepreg", 0.100, "3313", 4.1),
+    ("B.Cu", "copper", 0.035, None, None),          # signals and parts
+    ("B.Mask", "mask", 0.015, "LPI", 3.8),
+]
+LAYER_ROLES = {"F.Cu": "signal", "In1.Cu": "power", "In2.Cu": "mixed", "B.Cu": "signal"}
 
 NETCLASSES = {
     "Default": dict(clearance=0.15, track=0.15, via=0.45, drill=0.30),
@@ -46,51 +70,76 @@ NETCLASSES = {
 
 # ------------------------------------------------------------------ RF
 # Raytac MDBT50Q-1MV2 spec Ver. L p.11-12: no ground/copper in a 3.8 mm band
-# across the antenna end on every layer, as wide as possible, module at the
-# board edge. U1's antenna end points to +X (right short edge), module end
-# 0.2 mm inside the edge. Band = 3.8 mm from the module end + the 0.2 mm to
-# the edge, full board height (extends past the outline on purpose).
-U1_END_X = 43.65
-ANT_KEEPOUT = (U1_END_X - 3.8, -1.0, BOARD_W + 1.0, BOARD_H + 1.0)
+# across the antenna end on EACH layer, as wide as possible, module at the board
+# edge; GND vias "as many as possible, especially around the four corners".
+# U1's antenna end points to -X (left short edge); the module end is 0.35 mm
+# inside the edge. Band = the 0.35 mm to the edge + 3.8 mm from the module end,
+# full board height (extends past the outline on purpose), all four copper layers.
+U1_END_X = 0.35
+ANT_SIDE = -1                    # antenna end toward -X
+ANT_KEEPOUT = (-1.0, -1.0, U1_END_X + 3.8, BOARD_H + 1.0)
+# Spots for the GND stitching-via groups at the four corners of U1's footprint
+# (Raytac p.12), reserved now for Task 7: no back-side part may cover them.
+# (x, y, r): two at the keep-out band, two at the module's far end.
+U1_Y = 10.75                    # module centre y
+U1_BODY = (U1_END_X, U1_Y - 5.25, U1_END_X + 15.5, U1_Y + 5.25)   # 15.5 x 10.5 module outline
+VIA_SPOTS = [
+    (U1_BODY[0] + 4.55, U1_BODY[1] + 0.5, 0.6), (U1_BODY[0] + 4.55, U1_BODY[3] - 0.5, 0.6),
+    (U1_BODY[2] - 0.6, U1_BODY[1] + 0.5, 0.6), (U1_BODY[2] - 0.6, U1_BODY[3] - 0.5, 0.6),
+]
 
 # ------------------------------------------------------------------ display
 # EastRising ER-OLED0.96-1.3W, datasheet rev 3.0 p.8: panel 26.70 x 19.26,
 # active area 21.744 x 10.864, 2.1 mm from the edge opposite the tail and
 # centred on the long side; flex 15.5 wide, centred on the long (tail) edge.
+# The back face is the encapsulation cap, 15.5 +-0.2 ("Cap Size") from the edge
+# opposite the tail; the remaining 3.76 mm along the tail edge is the substrate
+# ledge carrying the flex bond. The ledge is higher than the cap back by the cap
+# thickness, so the panel is carried on the CAP back only.
 PANEL_W, PANEL_H = 26.70, 19.26
-PANEL_X0, PANEL_Y0 = 0.8, 7.5   # left edge 0.8 from the board edge; 0.65 from U1's body
+PANEL_X0, PANEL_Y0 = 16.5, 3.24  # right edge 0.8 from the board edge; left edge 0.11 from U1's courtyard
 PANEL = (PANEL_X0, PANEL_Y0, PANEL_X0 + PANEL_W, PANEL_Y0 + PANEL_H)
-AA_W, AA_H, AA_FROM_TOP = 21.744, 10.864, 2.1
-ACTIVE_AREA = (PANEL_X0 + (PANEL_W - AA_W) / 2, PANEL_Y0 + AA_FROM_TOP,
-               PANEL_X0 + (PANEL_W + AA_W) / 2, PANEL_Y0 + AA_FROM_TOP + AA_H)
+TAIL_EDGE_Y = PANEL[1]           # the flex leaves the panel's top long edge
+CAP_H, CAP_TOL = 15.5, 0.2
+LEDGE = (PANEL[0], PANEL[1], PANEL[2], PANEL[3] - CAP_H)          # 3.76 deep along the tail edge
+CAP = (PANEL[0], PANEL[3] - CAP_H, PANEL[2], PANEL[3])
+AA_W, AA_H, AA_FROM_EDGE = 21.744, 10.864, 2.1
+ACTIVE_AREA = (PANEL_X0 + (PANEL_W - AA_W) / 2, PANEL[3] - AA_FROM_EDGE - AA_H,
+               PANEL_X0 + (PANEL_W + AA_W) / 2, PANEL[3] - AA_FROM_EDGE)
 FLEX_W = 15.5
 FLEX_X = (PANEL_X0 + (PANEL_W - FLEX_W) / 2, PANEL_X0 + (PANEL_W + FLEX_W) / 2)
-FOLD_OUTER_MAX = 2.0             # drawn envelope; fit_model computes the real value
-# 1.0 mm foam pads that carry the panel next to J1 (Dwgs.User)
+FOLD_OUTER_MAX = 2.5             # drawn envelope beyond the tail edge; fit_model checks the real value
+# J1 mouth (FPC opening) distance inside the tail edge; checks/fit_model.py derives it
+J1_MOUTH_INSET = 6.40
+J1_MOUTH_DY = 1.83               # project footprint: fab body front edge 1.83 from the J1 origin
+# Rigid spacers that carry the panel on its cap back, 0.1-0.2 mm taller than J1
+# (Hirose FH34SRJ p.9: do not press on the actuator or housing). Dwgs.User.
+SPACER_H = (1.10, 1.20)          # J1 is 1.0 high
 PANEL_SUPPORTS = [
-    (2.6, 8.6, 25.7, 11.6),      # along the top edge of the panel
-    (4.2, 22.2, 6.2, 25.8),      # bottom-left, beside the flex, clear of the J3 guide holes
-    (22.7, 22.2, 26.7, 25.8),    # bottom-right corner, beside the flex
+    (17.2, 7.8, 20.6, 14.2),     # left of J1, under the cap
+    (39.1, 7.8, 42.5, 14.2),     # right of J1, under the cap
+    (17.2, 19.0, 42.5, 21.8),    # along the edge opposite the tail
 ]
 
 # ------------------------------------------------------------------ holes
 # M2: 2.2 mm hole (ISO 273 fine series), ISO 7380 button head dk 3.5 mm.
 # KiCad MountingHole_2.2mm_M2_ISO7380: NPTH, no copper, courtyard r 2.0.
 HOLE_FOOTPRINT = "MountingHole_2.2mm_M2_ISO7380"
-HOLES = {"H1": (3.4, 3.4), "H2": (34.2, 10.3), "H3": (34.2, 27.5)}
+HOLES = {"H1": (40.6, 26.6), "H2": (10.75, 20.0), "H3": (9.8, 2.5)}
 HOLE_HEAD_KEEPOUT_R = 2.0        # no copper under the screw head (1.75) + 0.25
 BOSS_R = 2.5                     # enclosure boss under the board (back): no parts
 
 # ------------------------------------------------------------------ battery
-# 27 x 22 mm, back side, under the display (plan: 22 x 27)
-BATTERY_AREA = (4.6, 7.5, 31.6, 29.5)
+# 27 x 22 mm, back side, under the display
+BATTERY_AREA = (13.3, 1.0, 40.3, 23.0)
 
 # ------------------------------------------------------------------ silkscreen
-# front, under the panel (x, y = text centre)
+# front, under the panel between J1 and the far spacer (x, y = text centre); upright
+# in the user's view
 BOARD_MARKING = [
-    ("SWIM PACER", 14.15, 21.6, 1.2),
-    ("Rev A  2026-12-30", 14.15, 23.3, 1.0),
-    ("CERN-OHL-S-2.0", 14.15, 24.9, 1.0),
+    ("SWIM PACER", 29.85, 15.2, 1.2),
+    ("Rev A  2026-12-30", 29.85, 16.9, 1.0),
+    ("CERN-OHL-S-2.0", 29.85, 18.4, 1.0),
 ]
 # (ref, pad, text): placed next to that pad
 PAD_LABELS = [("J2", "1", "+"), ("J2", "2", "-"), ("J5", "1", "+")]
@@ -105,123 +154,125 @@ CUSTOM_RULES = """(version 1)
   (condition "A.memberOfFootprint('U5') && B.memberOfFootprint('U5')")
   (constraint clearance (min 0.11mm)))
 
-# U4, U8 DSBGA at 0.4 mm pitch: 0.23 mm NSMD lands with 0.33 mm mask openings
-# leave a 0.07 mm mask web, below JLCPCB's 0.10 mm minimum, so the fab opens
-# the mask over the whole ball field (ganged opening). Intended; ENIG finish.
-(rule "DSBGA ganged mask opening"
-  (condition "A.memberOfFootprint('U4') || A.memberOfFootprint('U8')")
-  (constraint bridged_mask)
-  (severity ignore))
+# Tag-Connect TC2030-IDC-NL footprint drawing, note 2: "No other track or signal
+# within 0.020 in of any contact pad" (0.508 mm).
+(rule "J3 Tag-Connect pad clearance"
+  (condition "A.memberOfFootprint('J3') && A.Type == 'Pad' && !B.memberOfFootprint('J3')")
+  (constraint clearance (min 0.508mm)))
 """
 
-OWNED_ZONE_NAMES = {"ANT_KEEPOUT", "BATTERY_AREA", "J3_KEEPOUT"} | {
+# U4, U8 DSBGA at 0.4 mm pitch: 0.23 mm NSMD lands with 0.025 mm mask expansion
+# per side -> 0.28 mm openings, 0.12 mm mask web (JLCPCB minimum 0.10). Set on
+# the pads in lib/swim-pacer.pretty and on the board (build_board.py).
+DSBGA_REFS = ("U4", "U8")
+DSBGA_MASK_MARGIN = 0.025
+
+OWNED_ZONE_NAMES = {"ANT_KEEPOUT", "BATTERY_AREA", "J3_KEEPOUT", "J1_FLEX"} | {
     f"{h}_{k}" for h in HOLES for k in ("HEAD", "BOSS")}
 
 # ------------------------------------------------------------------ placement
 # ref: (x, y, rotation, side)
 PLACEMENT = {
-    # ---- front: module at the right edge (antenna +X), panel, buttons, LED
-    "U1": (U1_END_X - 7.75, 18.75, -90, "F"),
-    "J1": (PANEL_X0 + PANEL_W / 2, 17.64, 0, "F"),   # y from checks/fit_model.py
-    "SW1": (10.2, 3.9, 0, "F"),
-    "SW2": (22.2, 3.9, 0, "F"),
-    "SW3": (34.2, 3.9, 0, "F"),
-    "D1": (29.2, 10.0, 90, "F"),
-    "R23": (30.7, 10.0, 90, "F"),
-    # ---- back, left edge: wire pads (wires leave to -X), SWD pads
-    "J6": (2.0, 9.2, 90, "B"),
-    "J5": (2.0, 15.6, 90, "B"),
-    "J3": (2.55, 22.45, 90, "B"),
-    # ---- back, top edge: coil wire pads (wires leave to -Y), Qi receiver
-    "J4": (9.0, 1.95, 0, "B"),
-    "C1": (9.0, 4.6, 0, "B"),
-    "C2": (9.0, 6.2, 0, "B"),
-    "C3": (9.0, 7.8, 0, "B"),
-    "C4": (11.6, 5.8, 90, "B"),
-    "C5": (13.2, 5.8, 90, "B"),
-    "U3": (17.0, 4.8, 270, "B"),
-    "C6": (14.4, 1.6, 0, "B"),
-    "C7": (16.9, 1.6, 0, "B"),
-    "C8": (19.4, 1.6, 0, "B"),
-    "C15": (20.6, 4.4, 90, "B"),
-    "C16": (22.0, 4.4, 90, "B"),
-    "R7": (21.6, 1.0, 0, "B"),
-    "C13": (12.7, 8.9, 90, "B"),
-    "C12": (14.3, 8.9, 90, "B"),
-    "C14": (15.65, 8.0, 90, "B"),
-    "C9": (16.75, 8.0, 90, "B"),
-    "C10": (18.05, 8.6, 90, "B"),
-    "C11": (19.35, 8.0, 90, "B"),
-    "R1": (15.0, 11.5, 90, "B"),
-    "R2": (16.1, 11.5, 90, "B"),
-    "R3": (17.2, 11.5, 90, "B"),
-    "R4": (18.3, 11.5, 90, "B"),
-    "R5": (19.4, 11.5, 90, "B"),
-    "R6": (20.5, 11.5, 90, "B"),
-    # ---- back, top edge: NTC wire pads, battery connector (plug enters from -X)
-    "J7": (26.0, 1.95, 0, "B"),
-    "J2": (36.4, 3.3, 90, "B"),
-    # LDO between J7 and J2, below the plug's insertion path
-    "U5": (30.4, 7.0, 0, "B"),
-    "C19": (28.4, 7.0, 90, "B"),
-    "C20": (32.3, 7.0, 90, "B"),
-    # ---- back, right of the H2 boss: charger
-    "U4": (38.4, 8.4, 0, "B"),
-    "C17": (38.4, 10.2, 0, "B"),
-    "C18": (38.4, 11.25, 0, "B"),
-    "R8": (38.4, 12.3, 0, "B"),
-    "R9": (38.4, 13.35, 0, "B"),
-    "R10": (38.4, 14.4, 0, "B"),
-    # ---- back, under U1: battery sense, flash
-    "Q2": (32.8, 13.7, 0, "B"),
-    "Q3": (32.8, 15.3, 0, "B"),
-    "R11": (35.0, 13.7, 0, "B"),
-    "R12": (35.0, 14.75, 0, "B"),
-    "R13": (35.0, 15.8, 0, "B"),
-    "R14": (32.8, 16.75, 0, "B"),
-    "U7": (35.8, 21.6, 0, "B"),
-    "C25": (38.4, 17.6, 0, "B"),
-    "R18": (35.0, 17.6, 0, "B"),
-    "R19": (32.8, 17.85, 0, "B"),
-    # ---- back, battery area (every part <= 1.0 mm): MCU support
-    "Y1": (30.3, 15.95, 90, "B"),
-    "C22": (28.2, 15.2, 0, "B"),
-    "C23": (28.2, 16.7, 0, "B"),
-    "C21": (30.4, 20.6, 90, "B"),
-    "C24": (30.4, 23.3, 90, "B"),
-    "U6": (27.6, 11.4, 0, "B"),
-    "R16": (27.6, 9.3, 0, "B"),
-    "R17": (27.6, 13.4, 0, "B"),
-    "R15": (25.4, 9.3, 0, "B"),
-    # ---- back, battery area: IMU near the centre
-    "U2": (22.5, 15.0, 90, "B"),
-    "C26": (22.5, 12.5, 0, "B"),
-    "C27": (22.5, 17.5, 0, "B"),
-    # ---- back, battery area: OLED support under J1
-    "C31": (8.0, 19.9, 0, "B"),
-    "C32": (8.0, 21.0, 0, "B"),
-    "U8": (10.4, 20.0, 0, "B"),
-    "C29": (10.4, 21.9, 0, "B"),
-    "C28": (12.4, 20.0, 90, "B"),
-    "C30": (13.6, 20.0, 90, "B"),
-    "R24": (14.8, 20.0, 90, "B"),
-    "R21": (16.2, 20.0, 90, "B"),
-    "R22": (17.4, 20.0, 90, "B"),
-    "R20": (18.8, 20.0, 90, "B"),
-    "C34": (20.3, 20.4, 90, "B"),
-    "C33": (22.0, 20.4, 90, "B"),
+    # ---- front: module at the left edge (antenna -X), panel, buttons below, LED
+    "U1": (U1_END_X + 7.75, U1_Y, 90, "F"),
+    "J1": (PANEL_X0 + PANEL_W / 2, TAIL_EDGE_Y + J1_MOUTH_INSET + J1_MOUTH_DY, 180, "F"),
+    "SW1": (9.80, 26.50, 180, "F"),
+    "SW2": (21.80, 26.50, 180, "F"),
+    "SW3": (33.80, 26.50, 180, "F"),
+    "D1": (15.30, 19.40, 270, "F"),
+    "R23": (13.80, 19.40, 270, "F"),
+    # ---- back, right edge: wire pads (wires leave to +X)
+    "J6": (42.15, 20.80, 270, "B"),
+    "J5": (42.15, 14.40, 270, "B"),
+    # ---- back, between U1 and the button row: SWD pads (holes clear of every front part)
+    "J3": (6.20, 19.79, 90, "B"),
+    # ---- back, bottom edge: coil wire pads (wires leave to +Y), Qi receiver
+    "J4": (35.00, 28.05, 180, "B"),
+    "C1": (35.00, 25.40, 180, "B"),
+    "C2": (35.00, 23.80, 180, "B"),
+    "C3": (35.00, 22.20, 180, "B"),
+    "C4": (32.40, 24.20, 270, "B"),
+    "C5": (30.80, 24.20, 270, "B"),
+    "U3": (27.00, 25.20, 90, "B"),
+    "C6": (29.60, 28.40, 180, "B"),
+    "C7": (27.10, 28.40, 180, "B"),
+    "C8": (24.60, 28.40, 180, "B"),
+    "C15": (23.40, 25.60, 270, "B"),
+    "C16": (22.00, 25.20, 270, "B"),
+    "R7": (22.90, 28.40, 90, "B"),
+    "C13": (31.30, 21.10, 270, "B"),
+    "C12": (29.70, 21.10, 270, "B"),
+    "C14": (28.35, 22.00, 270, "B"),
+    "C9": (27.25, 22.00, 270, "B"),
+    "C10": (25.95, 21.40, 270, "B"),
+    "C11": (24.65, 22.00, 270, "B"),
+    "R1": (29.00, 18.50, 270, "B"),
+    "R2": (27.90, 18.50, 270, "B"),
+    "R3": (26.80, 18.50, 270, "B"),
+    "R4": (25.70, 18.50, 270, "B"),
+    "R5": (24.60, 18.50, 270, "B"),
+    "R6": (23.50, 18.50, 270, "B"),
+    # ---- back, bottom-left: battery connector (plug enters from +X), NTC pads, LDO, charger
+    "J2": (7.60, 26.70, 270, "B"),
+    "J7": (19.30, 28.05, 180, "B"),
+    "U5": (13.00, 23.95, 180, "B"),
+    "C19": (14.50, 23.95, 270, "B"),
+    "C20": (11.50, 23.95, 270, "B"),
+    "U4": (12.30, 26.50, 180, "B"),
+    "C17": (14.10, 26.20, 270, "B"),
+    "C18": (14.10, 28.30, 270, "B"),
+    "R8": (12.20, 28.40, 180, "B"),
+    "R9": (15.60, 26.20, 270, "B"),
+    "R10": (15.60, 28.30, 270, "B"),
+    # ---- back, under U1 (outside the battery): IMU, battery sense
+    "U2": (9.80, 10.40, 90, "B"),
+    "C26": (9.80, 13.00, 180, "B"),
+    "C27": (9.80, 7.60, 180, "B"),
+    "Q2": (7.20, 10.30, 180, "B"),
+    "Q3": (7.20, 8.70, 180, "B"),
+    "R11": (5.15, 10.30, 180, "B"),
+    "R12": (5.15, 9.25, 180, "B"),
+    "R13": (5.15, 8.20, 180, "B"),
+    "R14": (5.15, 11.35, 180, "B"),
+    # ---- back, battery area (every part <= 1.0 mm): flash, MCU support
+    "U7": (19.50, 4.60, 180, "B"),
+    "C25": (16.60, 8.60, 180, "B"),
+    "R18": (19.00, 8.60, 180, "B"),
+    "R19": (19.00, 9.65, 180, "B"),
+    "Y1": (13.70, 13.55, 270, "B"),
+    "C22": (15.80, 13.70, 180, "B"),
+    "C23": (15.80, 12.20, 180, "B"),
+    "C21": (13.60, 8.40, 270, "B"),
+    "C24": (13.60, 5.70, 270, "B"),
+    "U6": (16.40, 18.60, 180, "B"),
+    "R16": (16.40, 20.70, 180, "B"),
+    "R17": (16.40, 16.60, 180, "B"),
+    "R15": (18.60, 20.70, 180, "B"),
+    # ---- back, battery area under J1: OLED support; U8 (DSBGA) outside, at the right edge
+    "C31": (36.00, 10.10, 180, "B"),
+    "C32": (36.00, 9.00, 180, "B"),
+    "U8": (41.80, 8.40, 180, "B"),
+    "C29": (41.80, 10.30, 180, "B"),
+    "C28": (31.60, 10.00, 270, "B"),
+    "C30": (30.40, 10.00, 270, "B"),
+    "R24": (29.20, 10.00, 270, "B"),
+    "R21": (27.80, 10.00, 270, "B"),
+    "R22": (26.60, 10.00, 270, "B"),
+    "R20": (25.20, 10.00, 270, "B"),
+    "C34": (23.70, 9.60, 270, "B"),
+    "C33": (22.00, 9.60, 270, "B"),
     # ---- back, battery area: motor and piezo drivers next to their pads
-    "D4": (5.9, 10.0, 0, "B"),
-    "R26": (5.6, 12.2, 0, "B"),
-    "R27": (7.6, 12.2, 0, "B"),
-    "Q1": (9.8, 14.6, 0, "B"),
-    "D2": (9.8, 16.1, 0, "B"),
-    "C35": (9.8, 17.5, 0, "B"),
-    "R25": (11.8, 14.9, 90, "B"),
-    # ---- back, bottom edge: test points (reachable with the battery lifted)
-    "TP1": (9.0, 27.6, 0, "B"),
-    "TP2": (12.0, 27.6, 0, "B"),
-    "TP3": (15.0, 27.6, 0, "B"),
-    "TP4": (18.0, 27.6, 0, "B"),
-    "TP5": (21.0, 27.6, 0, "B"),
+    "D4": (38.10, 20.00, 180, "B"),
+    "R26": (38.40, 17.80, 180, "B"),
+    "R27": (36.40, 17.80, 180, "B"),
+    "Q1": (34.20, 15.40, 180, "B"),
+    "D2": (34.20, 13.90, 180, "B"),
+    "C35": (34.20, 12.50, 180, "B"),
+    "R25": (32.20, 15.10, 270, "B"),
+    # ---- back, top edge: test points (reachable with the battery lifted)
+    "TP1": (36.50, 2.40, 180, "B"),
+    "TP2": (33.50, 2.40, 180, "B"),
+    "TP3": (30.50, 2.40, 180, "B"),
+    "TP4": (27.50, 2.40, 180, "B"),
+    "TP5": (24.50, 2.40, 180, "B"),
 }

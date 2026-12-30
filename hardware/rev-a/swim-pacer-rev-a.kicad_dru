@@ -5,10 +5,8 @@
   (condition "A.memberOfFootprint('U5') && B.memberOfFootprint('U5')")
   (constraint clearance (min 0.11mm)))
 
-# U4, U8 DSBGA at 0.4 mm pitch: 0.23 mm NSMD lands with 0.33 mm mask openings
-# leave a 0.07 mm mask web, below JLCPCB's 0.10 mm minimum, so the fab opens
-# the mask over the whole ball field (ganged opening). Intended; ENIG finish.
-(rule "DSBGA ganged mask opening"
-  (condition "A.memberOfFootprint('U4') || A.memberOfFootprint('U8')")
-  (constraint bridged_mask)
-  (severity ignore))
+# Tag-Connect TC2030-IDC-NL footprint drawing, note 2: "No other track or signal
+# within 0.020 in of any contact pad" (0.508 mm).
+(rule "J3 Tag-Connect pad clearance"
+  (condition "A.memberOfFootprint('J3') && A.Type == 'Pad' && !B.memberOfFootprint('J3')")
+  (constraint clearance (min 0.508mm)))

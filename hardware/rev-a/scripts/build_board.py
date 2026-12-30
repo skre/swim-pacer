@@ -7,15 +7,20 @@ sync_schematic_to_board) has put the footprints and nets on the board:
 
     $KIPY scripts/build_board.py
 
-It is idempotent: it removes what it drew before (Edge.Cuts outline, its named
-rule areas, board-level texts and drawings on the layers it owns, H* holes) and
-draws them again, then places every footprint from the table below. KiCad's own
-pcbnew API writes the file; nothing is hand-edited.
+It removes what it drew before (Edge.Cuts outline, its named rule areas,
+board-level texts and drawings on the layers it owns, H* holes) and draws them
+again, then places every footprint from the table in scripts/geometry.py.
+KiCad's own pcbnew API writes the file; nothing is hand-edited.
+
+Placing moves every footprint, which would tear up routing, so the script
+refuses to run once the board has tracks or vias (pass --force to override)
+and refuses while the board or schematic is open in a KiCad editor (lock file).
 
 Coordinates in the table are board-local millimetres: origin at the board's
 top-left corner (KiCad page position ORIGIN), x to the right, y down, as seen
-from the FRONT (display side, buttons at the top). Rotation in degrees as KiCad
-shows it in the PCB editor (front view). Side "F" or "B".
+from the FRONT (display side) as the user sees it: display at the top, buttons
+at the bottom. Rotation in degrees as KiCad shows it in the PCB editor (front
+view). Side "F" or "B".
 """
 from __future__ import annotations
 
@@ -24,15 +29,15 @@ import math
 import pathlib
 import sys
 
-import pcbnew
-
 HERE = pathlib.Path(__file__).resolve().parent
 PROJECT = HERE.parent
 BOARD = PROJECT / "swim-pacer-rev-a.kicad_pcb"
 FPLIB = pathlib.Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints")
+PROJECT_FPLIB = PROJECT / "lib" / "swim-pacer.pretty"
 
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(PROJECT / "checks"))
+from kicad_env import pcbnew  # noqa: E402  (quiet import: SWIG deprecation warning, wxApp assert)
 import geometry as G  # noqa: E402  (shared numbers: outline, panel, keep-outs, holes)
 import netlist  # noqa: E402  (schematic netlist via kicad-cli)
 
@@ -156,6 +161,15 @@ def design_rules(board):
     keys KiCad itself uses; KiCad and kicad-cli read them from there.
     """
     board.GetDesignSettings().SetBoardThickness(mm(G.THICKNESS))
+    board.SetCopperLayerCount(G.COPPER_LAYERS)
+    # U1's own antenna keep-out (RF_Module:Raytac_MDBT50Q) is on all copper layers in the
+    # library; the board copy follows the layer count, or DRC reports a library mismatch
+    for z in board.FindFootprintByReference("U1").Zones():
+        if z.GetLayerSet().CuStack().size() > 1:
+            z.SetLayerSet(pcbnew.LSET.AllCuMask())
+    types = {"signal": pcbnew.LT_SIGNAL, "power": pcbnew.LT_POWER, "mixed": pcbnew.LT_MIXED}
+    for name, role in G.LAYER_ROLES.items():
+        board.SetLayerType(board.GetLayerID(name), types[role])
     pro = BOARD.with_suffix(".kicad_pro")
     d = json.loads(pro.read_text())
     R = G.RULES
@@ -242,9 +256,15 @@ def holes(board):
 
 def rule_areas(board):
     F, B = pcbnew.F_Cu, pcbnew.B_Cu
+    copper = [board.GetLayerID(n) for n in G.LAYER_ROLES]        # all four copper layers
     x0, y0, x1, y1 = G.ANT_KEEPOUT
-    rule_area(board, "ANT_KEEPOUT", (F, B), [(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
+    rule_area(board, "ANT_KEEPOUT", copper, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
               tracks=True, vias=True, pads=True, zones=True, footprints=False)
+    # flex fingers outside J1's mouth lie on F.Cu: no vias or exposed pads there (tracks under mask are fine)
+    mouth = G.PLACEMENT["J1"][1] - G.J1_MOUTH_DY
+    fx0, fx1 = G.FLEX_X
+    rule_area(board, "J1_FLEX", (F,), [(fx0, mouth - 2.0), (fx1, mouth - 2.0), (fx1, mouth - 0.05), (fx0, mouth - 0.05)],
+              tracks=False, vias=True, pads=True, zones=False, footprints=False)
     x0, y0, x1, y1 = G.BATTERY_AREA
     rule_area(board, "BATTERY_AREA", (B,), [(x0, y0), (x1, y0), (x1, y1), (x0, y1)],
               tracks=False, vias=False, pads=False, zones=False, footprints=False)
@@ -271,23 +291,30 @@ def rule_areas(board):
 
 def drawings(board):
     D, C = pcbnew.Dwgs_User, pcbnew.Cmts_User
-    # display panel, active area, flex and fold, panel supports (mechanical interface)
+    # display panel (cap and ledge), active area, flex and fold, spacers (mechanical interface)
     px0, py0, px1, py1 = G.PANEL
     rect(board, D, px0, py0, px1, py1, 0.1)
+    segment(board, D, (px0, G.CAP[1]), (px1, G.CAP[1]), 0.05)
+    text(board, D, "LEDGE 3.76 (flex bond, higher than the cap back)", px0 + 0.5, (py0 + G.CAP[1]) / 2, 0.6, 0.08,
+         justify="left")
     ax0, ay0, ax1, ay1 = G.ACTIVE_AREA
     rect(board, D, ax0, ay0, ax1, ay1, 0.05)
     fx0, fx1 = G.FLEX_X
-    rect(board, D, fx0, py1, fx1, py1 + G.FOLD_OUTER_MAX, 0.05)
-    text(board, D, "OLED panel 26.70 x 19.26 (outline), active area dashed", px0 + 0.5, py0 + 0.8, 0.6, 0.08,
-         justify="left")
+    rect(board, D, fx0, py0 - G.FOLD_OUTER_MAX, fx1, py0, 0.05)
+    text(board, D, "FLEX FOLD", (fx0 + fx1) / 2, py0 - G.FOLD_OUTER_MAX / 2, 0.6, 0.08)
+    text(board, D, "OLED panel 26.70 x 19.26 rotated 180 deg, tail edge at the top; active area inside",
+         px0 + 0.5, py1 - 0.8, 0.6, 0.08, justify="left")
     for (x0, y0, x1, y1) in G.PANEL_SUPPORTS:
         rect(board, D, x0, y0, x1, y1, 0.05)
-        text(board, D, "FOAM 1.0", (x0 + x1) / 2, (y0 + y1) / 2, 0.5, 0.07)
+        text(board, D, "SPACER %.1f-%.1f" % G.SPACER_H, (x0 + x1) / 2, (y0 + y1) / 2, 0.5, 0.07)
     x0, y0, x1, y1 = G.BATTERY_AREA
     rect(board, C, x0, y0, x1, y1, 0.1)
     text(board, C, "BATTERY_AREA 27 x 22 (back)", (x0 + x1) / 2, y1 - 1.0, 0.8, 0.1)
     for ref, c in G.HOLES.items():
         circle(board, C, c, G.BOSS_R, 0.05)
+    for (x, y, r) in G.VIA_SPOTS:          # reserved for Task 7: GND stitching vias (Raytac p.12)
+        circle(board, C, (x, y), r, 0.05)
+        text(board, C, "GND VIAS", x, y, 0.4, 0.06)
 
 
 # ------------------------------------------------------------------ silkscreen
@@ -468,14 +495,47 @@ def custom_rules():
     BOARD.with_suffix(".kicad_dru").write_text(G.CUSTOM_RULES)
 
 
+def dsbga_mask(board):
+    """0.025 mm solder-mask expansion on the DSBGA lands, in the project library
+    (so the board stays equal to its library footprint) and on the board."""
+    margin = mm(G.DSBGA_MASK_MARGIN)
+    for ref in G.DSBGA_REFS:
+        f = board.FindFootprintByReference(ref)
+        name = str(f.GetFPID().GetLibItemName())
+        lib = pcbnew.FootprintLoad(str(PROJECT_FPLIB), name)
+        if any(p.GetNumber() and p.GetLocalSolderMaskMargin() != margin for p in lib.Pads()):
+            for p in lib.Pads():
+                if p.GetNumber():
+                    p.SetLocalSolderMaskMargin(margin)
+            pcbnew.FootprintSave(str(PROJECT_FPLIB), lib)
+            _GRAVEYARD.append(lib)
+            print("library footprint updated:", name)
+        for p in f.Pads():
+            if p.GetNumber():
+                p.SetLocalSolderMaskMargin(margin)
+
+
+def refuse_if_unsafe(board, force, project=PROJECT):
+    locks = sorted(p.name for p in project.glob("*.lck") if p.name.endswith((".kicad_pcb.lck", ".kicad_sch.lck")))
+    if locks:
+        raise SystemExit(f"refusing: KiCad editor open ({', '.join(locks)}); close it first")
+    n = len(board.GetTracks())
+    if n and not force:
+        raise SystemExit(f"refusing: the board has {n} tracks/vias and placing would tear them up; "
+                         "pass --force to place anyway")
+
+
 def main():
+    force = "--force" in sys.argv[1:]
     board = pcbnew.LoadBoard(str(BOARD))
+    refuse_if_unsafe(board, force)
     remove_owned(board)
     outline(board)
     design_rules(board)
     place(board)
     sync_flags(board)
     hide_extra_fields(board)
+    dsbga_mask(board)
     holes(board)
     rule_areas(board)
     drawings(board)

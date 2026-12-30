@@ -1,9 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Stefan Kremer
 # SPDX-License-Identifier: CERN-OHL-S-2.0
-import unittest, pathlib, warnings
-with warnings.catch_warnings():  # KiCad 10 warns that the SWIG API is deprecated; -W error would abort the import
-    warnings.simplefilter("ignore", DeprecationWarning)
-    import pcbnew
+import unittest, pathlib
+from kicad_env import pcbnew  # quiet import: SWIG deprecation warning, wxApp assert
 B = pcbnew.LoadBoard(str(pathlib.Path(__file__).parent.parent / "swim-pacer-rev-a.kicad_pcb"))
 mm = pcbnew.ToMM
 def fp(ref): return B.FindFootprintByReference(ref)
@@ -28,7 +26,7 @@ class Board(unittest.TestCase):
         self.assertAlmostEqual(12.0, x2 - x1, delta=0.5)   # LEFT, MID, RIGHT left to right
         self.assertAlmostEqual(12.0, x3 - x2, delta=0.5)
         self.assertAlmostEqual(y1, y2, delta=0.1); self.assertAlmostEqual(y2, y3, delta=0.1)
-        self.assertLess(y2, pos("J1")[1], "button row sits above the display connector")
+        self.assertGreater(y2, pos("J1")[1], "button row sits below the display connector")
     def test_mounting_holes(self):
         holes = [f for f in B.GetFootprints() if f.GetReference().startswith("H")]
         self.assertGreaterEqual(len(holes), 3)

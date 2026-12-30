@@ -1,166 +1,193 @@
 (footprint "Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm"
-  (version 20241229)
-  (generator "kicad-mcp")
-  (generator_version "9.0")
-  (layer "F.Cu")
-  (descr "TI YFP0006 DSBGA-6, 0.9x1.6 mm body, 2x3 balls 0.4 mm pitch, 0.23 mm NSMD lands (bq2510x SLUSBV8C p.31-33, drawing 4223410/A)")
-  (tags "DSBGA YFP0006 bq25101")
-  (attr smd)
-
-  (property "Reference" "REF**" (at 0 -1.5 0)
-    (layer "F.SilkS")
-    (uuid "051816e2-1740-4e00-88c3-9de40b39954d")
-    (effects (font (size 1 1) (thickness 0.15)))
-  )
-  (property "Value" "Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm" (at 0 1.5 0)
-    (layer "F.Fab")
-    (uuid "4e306438-b32e-44e4-99a1-5ef9533aac2f")
-    (effects (font (size 1 1) (thickness 0.15)))
-  )
-  (property "Datasheet" "" (at 0 0 0)
-    (layer "F.Fab")
-    (uuid "a2af99b5-c26d-44c0-a1ae-93337653eaa8")
-    (effects (font (size 1 1) (thickness 0.15)))
-  )
-
-  (fp_rect
-    (start -0.85 -1.2)
-    (end 0.7 1.05)
-    (stroke (width 0.05) (type default))
-    (fill none)
-    (layer "F.CrtYd")
-    (uuid "635f3c03-4962-418e-a4ec-d0064af7991b")
-  )
-
-  (fp_rect
-    (start -0.6 -0.95)
-    (end 0.6 0.95)
-    (stroke (width 0.1) (type default))
-    (fill none)
-    (layer "F.SilkS")
-    (uuid "d46bcd66-d997-4591-93ed-52365e3eef7d")
-  )
-
-  (fp_rect
-    (start -0.45 -0.8)
-    (end 0.45 0.8)
-    (stroke (width 0.1) (type default))
-    (fill none)
-    (layer "F.Fab")
-    (uuid "bac6a64c-3289-4919-bf92-f5904fcb0c8f")
-  )
-
-  (pad "A1" smd circle
-    (at -0.2 -0.4)
-    (size 0.23 0.23)
-    (layers "F.Cu" "F.Mask")
-    (solder_mask_margin 0.05)
-    (uuid "509d3351-c751-4dd2-9b12-0bea37dead08")
-  )
-
-  (pad "A2" smd circle
-    (at 0.2 -0.4)
-    (size 0.23 0.23)
-    (layers "F.Cu" "F.Mask")
-    (solder_mask_margin 0.05)
-    (uuid "6ffe94ff-1f3e-42a8-9a76-385071e5c8db")
-  )
-
-  (pad "B1" smd circle
-    (at -0.2 0)
-    (size 0.23 0.23)
-    (layers "F.Cu" "F.Mask")
-    (solder_mask_margin 0.05)
-    (uuid "07fbb5d7-9d0b-4a04-916e-8f90ab8b877d")
-  )
-
-  (pad "B2" smd circle
-    (at 0.2 0)
-    (size 0.23 0.23)
-    (layers "F.Cu" "F.Mask")
-    (solder_mask_margin 0.05)
-    (uuid "6ef2e91a-8f43-4d58-8c76-2412cf57b421")
-  )
-
-  (pad "C1" smd circle
-    (at -0.2 0.4)
-    (size 0.23 0.23)
-    (layers "F.Cu" "F.Mask")
-    (solder_mask_margin 0.05)
-    (uuid "888c2325-4b18-4540-9015-6ac037fe5788")
-  )
-
-  (pad "C2" smd circle
-    (at 0.2 0.4)
-    (size 0.23 0.23)
-    (layers "F.Cu" "F.Mask")
-    (solder_mask_margin 0.05)
-    (uuid "d6f6f4d9-9ad6-4726-9484-cf60f985319b")
-  )
-
-  (fp_circle
-    (center -0.75 -1.1)
-    (end -0.68 -1.1)
-    (stroke (width 0.1) (type default))
-    (fill solid)
-    (layer "F.SilkS")
-    (uuid "4cb45368-614c-4fad-9d8f-46d34da7f5b1")
-  )
-
-  (fp_line
-    (start -0.45 -0.55)
-    (end -0.2 -0.8)
-    (stroke (width 0.1) (type default))
-    (layer "F.Fab")
-    (uuid "e1f5ba5c-2132-4fae-aca7-6c932612266f")
-  )
-
-  (pad "" smd roundrect
-    (at -0.2 -0.4)
-    (size 0.25 0.25)
-    (layers "F.Paste")
-    (roundrect_rratio 0.2)
-    (uuid "ed0b8a0b-6295-4183-bf56-62772db4461b")
-  )
-
-  (pad "" smd roundrect
-    (at 0.2 -0.4)
-    (size 0.25 0.25)
-    (layers "F.Paste")
-    (roundrect_rratio 0.2)
-    (uuid "0504b8d3-b112-4f2d-b74b-e7a08644a4ae")
-  )
-
-  (pad "" smd roundrect
-    (at -0.2 0)
-    (size 0.25 0.25)
-    (layers "F.Paste")
-    (roundrect_rratio 0.2)
-    (uuid "c742baf8-e5b4-42c2-a1a8-5a14c6a11f2b")
-  )
-
-  (pad "" smd roundrect
-    (at 0.2 0)
-    (size 0.25 0.25)
-    (layers "F.Paste")
-    (roundrect_rratio 0.2)
-    (uuid "a9a5fc43-a7ac-48fb-8503-b5eff118a20f")
-  )
-
-  (pad "" smd roundrect
-    (at -0.2 0.4)
-    (size 0.25 0.25)
-    (layers "F.Paste")
-    (roundrect_rratio 0.2)
-    (uuid "4ca1ae94-bc15-4157-9363-b7413154d969")
-  )
-
-  (pad "" smd roundrect
-    (at 0.2 0.4)
-    (size 0.25 0.25)
-    (layers "F.Paste")
-    (roundrect_rratio 0.2)
-    (uuid "0136af76-5888-4bc1-8516-cd043d34c066")
-  )
-
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "TI YFP0006 DSBGA-6, 0.9x1.6 mm body, 2x3 balls 0.4 mm pitch, 0.23 mm NSMD lands (bq2510x SLUSBV8C p.31-33, drawing 4223410/A)")
+	(tags "DSBGA YFP0006 bq25101")
+	(property "Reference" "REF**"
+		(at 0 -1.5 0)
+		(layer "F.SilkS")
+		(uuid "aa6e038b-9928-40f9-b38f-131643bf402a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm"
+		(at 0 1.5 0)
+		(layer "F.Fab")
+		(uuid "e87d5666-5f6a-4988-bdd5-4a3eb1188013")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "af8e6c6a-8396-4145-8a65-adaf76676afa")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "cfb070c2-3db9-44d2-88bc-a9507ca58045")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -0.6 -0.95)
+		(end 0.6 0.95)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "d95cf5ba-1d8f-409a-8a37-a203d77e736f")
+	)
+	(fp_circle
+		(center -0.75 -1.1)
+		(end -0.68 -1.1)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "8a68e601-9b83-4cef-9e92-98069afb1d49")
+	)
+	(fp_rect
+		(start -0.85 -1.2)
+		(end 0.7 1.05)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "c2e1ddff-a184-4abc-8425-bef3ea09ebc5")
+	)
+	(fp_line
+		(start -0.45 -0.55)
+		(end -0.2 -0.8)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "01dcfff9-9694-4a39-9987-911b0df9379c")
+	)
+	(fp_rect
+		(start -0.45 -0.8)
+		(end 0.45 0.8)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "2159f298-7f69-4859-b18b-514c3940852a")
+	)
+	(pad "" smd roundrect
+		(at -0.2 -0.4)
+		(size 0.25 0.25)
+		(layers "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "e81d9f3a-13fa-4842-9130-dc89a6df593e")
+	)
+	(pad "" smd roundrect
+		(at -0.2 0)
+		(size 0.25 0.25)
+		(layers "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "b2671466-8f51-4a0f-9004-b9dd96583428")
+	)
+	(pad "" smd roundrect
+		(at -0.2 0.4)
+		(size 0.25 0.25)
+		(layers "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "f1ca9187-72d6-498c-a426-a5846e97a5d3")
+	)
+	(pad "" smd roundrect
+		(at 0.2 -0.4)
+		(size 0.25 0.25)
+		(layers "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "afe8313b-82d9-4b2f-bcb1-4f02a39d2c41")
+	)
+	(pad "" smd roundrect
+		(at 0.2 0)
+		(size 0.25 0.25)
+		(layers "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "514e1a95-b8d3-49d2-83c7-b5c2606cbcd9")
+	)
+	(pad "" smd roundrect
+		(at 0.2 0.4)
+		(size 0.25 0.25)
+		(layers "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "c314eb85-4a2c-4768-962f-ae9b68377aed")
+	)
+	(pad "A1" smd circle
+		(at -0.2 -0.4)
+		(size 0.23 0.23)
+		(layers "F.Cu" "F.Mask")
+		(solder_mask_margin 0.025)
+		(uuid "1ff7c118-5a51-445d-8a63-ece20a739a9d")
+	)
+	(pad "A2" smd circle
+		(at 0.2 -0.4)
+		(size 0.23 0.23)
+		(layers "F.Cu" "F.Mask")
+		(solder_mask_margin 0.025)
+		(uuid "a46bf07f-6132-4dd4-b91b-8292c7edd72e")
+	)
+	(pad "B1" smd circle
+		(at -0.2 0)
+		(size 0.23 0.23)
+		(layers "F.Cu" "F.Mask")
+		(solder_mask_margin 0.025)
+		(uuid "ff64db29-58ef-40c2-81fe-7c7de0b6768f")
+	)
+	(pad "B2" smd circle
+		(at 0.2 0)
+		(size 0.23 0.23)
+		(layers "F.Cu" "F.Mask")
+		(solder_mask_margin 0.025)
+		(uuid "3c31900f-b849-48f0-bb44-197bf837b6b6")
+	)
+	(pad "C1" smd circle
+		(at -0.2 0.4)
+		(size 0.23 0.23)
+		(layers "F.Cu" "F.Mask")
+		(solder_mask_margin 0.025)
+		(uuid "7284bbde-6a22-4a4a-bce4-077dd65666a7")
+	)
+	(pad "C2" smd circle
+		(at 0.2 0.4)
+		(size 0.23 0.23)
+		(layers "F.Cu" "F.Mask")
+		(solder_mask_margin 0.025)
+		(uuid "d1433fdd-46ec-433b-aadc-b670cf82bdd8")
+	)
+	(embedded_fonts no)
 )
