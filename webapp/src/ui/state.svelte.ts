@@ -267,7 +267,7 @@ class AppState {
   }
 
   /** Changes a swim in the list and in every recording it is attached to. */
-  async changeWorkout({ id }: Workout, patch: Partial<Pick<Workout, 'kind' | 'route'>>) {
+  async changeWorkout({ id }: Workout, patch: Partial<Workout>) {
     const listed = this.workouts.find((w) => w.id === id);
     if (listed) await store.putWorkout({ ...listed, ...patch });
     if (this.swim?.id === id) this.swim = { ...this.swim, ...patch };

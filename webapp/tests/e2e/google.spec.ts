@@ -23,7 +23,10 @@ async function google(page: Page, { denied = false, status = 200, tcx = '' } = {
   const dataSource = { platform: 'FITBIT', device: { displayName: 'Fitbit Air' } };
   await page.route('https://health.googleapis.com/**', (r) => {
     const url = r.request().url();
-    if (url.includes('exportExerciseTcx')) return r.fulfill({ body: tcx, headers: { 'access-control-allow-origin': '*' } });
+    if (url.includes('exportExerciseTcx')) {
+      // Like the real one: the download variant may not be read by a page.
+      return url.includes('alt=media') ? r.abort() : r.fulfill({ json: { tcxData: tcx }, headers: { 'access-control-allow-origin': '*' } });
+    }
     if (status !== 200) return r.fulfill({ status, json: {}, headers: { 'access-control-allow-origin': '*' } });
     const exercise = (exerciseType: string, id: string) => ({ name: `users/1/dataTypes/exercise/dataPoints/${id}`, dataSource,
       exercise: { exerciseType, interval: { startTime: at(0), endTime: at(600) }, metricsSummary: {} } });
@@ -39,7 +42,7 @@ async function fetchSwims(page: Page) {
   await page.getByRole('button', { name: 'Von Google holen' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Schwimmtrainings von Google' });
   await dialog.getByRole('button', { name: 'Mit Google verbinden' }).click();
-  await expect(dialog).toContainText('1 neues Schwimmtraining');
+  await expect(dialog).toContainText('1 Schwimmtraining gefunden');
   await dialog.getByLabel('Schwimmart').selectOption('Brust');
   await dialog.getByRole('button', { name: '1 holen' }).click();
   await expect(dialog).toHaveCount(0);
@@ -84,7 +87,8 @@ test('swims are fetched once, shown with their heart rate and kept', async ({ pa
   await page.getByRole('button', { name: 'Von Google holen' }).first().click();
   await page.getByRole('button', { name: 'Mit Google verbinden' }).click();
   await expect(page.getByRole('dialog')).toContainText('schon in der App');
-  await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.getByRole('button', { name: '0 holen' })).toBeDisabled();
+  await page.getByRole('dialog').getByRole('button', { name: 'Schließen', exact: true }).last().click();
   await page.getByRole('button', { name: 'Aus der App löschen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Aus der App löschen' }).click();
   await expect(list(page).getByRole('button', { name: /Freiwasser/ })).toHaveCount(0);
@@ -192,4 +196,46 @@ test('a swim without GPS says so', async ({ page }) => {
   await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
   await page.getByRole('button', { name: 'Route von Google holen' }).click();
   await expect(page.getByRole('alert')).toContainText('kein GPS aufgezeichnet');
+});
+
+test('the user chooses period, swims and what to fetch', async ({ page }) => {
+  await google(page, { tcx: TCX });
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('health.googleapis.com')) asked.push(decodeURIComponent(r.url()).replaceAll('+', ' ')); });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Schwimmtrainings von Google' });
+  await dialog.getByLabel('Zeitraum').selectOption('Von … bis …');
+  await dialog.getByLabel('Von', { exact: true }).fill('2026-08-31');
+  await dialog.getByLabel('Bis', { exact: true }).fill('2026-06-01');
+  await expect(dialog.getByRole('button', { name: 'Mit Google verbinden' })).toBeDisabled();
+  await dialog.getByLabel('Von', { exact: true }).fill('2026-06-01');
+  await dialog.getByLabel('Bis', { exact: true }).fill('2026-08-31');
+  await dialog.getByRole('button', { name: 'Mit Google verbinden' }).click();
+  await expect(dialog.getByRole('button', { name: '1 holen' })).toBeEnabled();
+  expect(asked[0]).toContain('>= "2026-06-01" AND exercise.interval.civil_start_time < "2026-09-01"');
+
+  await dialog.getByLabel(/^Wo/).selectOption('Becken');
+  await expect(dialog).toContainText('Kein Training passt');
+  await expect(dialog.getByRole('button', { name: '0 holen' })).toBeDisabled();
+  await dialog.getByLabel(/^Wo/).selectOption('Freiwasser');
+  await dialog.getByRole('checkbox', { name: 'Puls' }).uncheck();
+  await dialog.getByRole('checkbox', { name: /Route/ }).check();
+  await dialog.getByRole('button', { name: '1 holen' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(asked.some((u) => u.includes('/heart-rate/'))).toBe(false);
+  await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await expect(tile(page, 'Strecke laut GPS')).toContainText(/5[89]\d/);
+  await expect(tile(page, 'Bahnen laut Uhr')).toHaveText('7');
+  await page.getByLabel('Schwimmart').selectOption('Brust');
+
+  // Once more for the heart rate: the rest stays
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  await dialog.getByRole('button', { name: 'Suchen' }).click();
+  await dialog.getByRole('checkbox', { name: /schon in der App/ }).check();
+  await dialog.getByRole('button', { name: 'Alle auswählen' }).click();
+  await dialog.getByRole('button', { name: '1 holen' }).click();
+  await expect(tile(page, 'Puls im Schnitt')).toContainText('150');
+  await expect(tile(page, 'Strecke laut GPS')).toContainText(/5[89]\d/);
+  await expect(page.getByLabel('Schwimmart')).toHaveValue('brust');
 });

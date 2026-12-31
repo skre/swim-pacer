@@ -68,7 +68,7 @@ So far it holds the outline study, two wear dummies and a button sample; the rea
 Changing the filename pattern, the `# tag=` line, the CSV columns, or the dump markers in the firmware requires matching changes in the tools and the web app (`resolve_mode` maps the tag to a filter mode; `load_log` also skips stray `--- ` marker lines and `#` comments).
 
 5. **`webapp/`** reads the same CSV files (`src/lib/log.ts`) and speaks the same serial commands and markers (`src/lib/stickProtocol.ts`). `src/lib/detect.ts` is a port of the detection in `plot_swim_log.py`, and the tests hold both equal: change the Python first, run `.venv/bin/python tools/make_webapp_fixtures.py`, then change the port.
-6. **Heart rate** comes from the Google Health API, read by the page itself (`src/adapters/google.ts`, client ID in the uncommitted `webapp/.env.local`). It is health data: never put real values into the repository, and `makeShare` leaves it out unless the user ticks it. The same holds for the GPS route (`src/lib/route.ts`), which is fetched per swim on request only.
+6. **Heart rate** comes from the Google Health API, read by the page itself (`src/adapters/google.ts`, client ID in the uncommitted `webapp/.env.local`). It is health data: never put real values into the repository, and `makeShare` leaves it out unless the user ticks it. The same holds for the GPS route (`src/lib/route.ts`), which is fetched only when the user asks for it.
 
 ## Signal processing
 

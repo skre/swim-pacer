@@ -23,6 +23,10 @@ stehen danach als eigene Einträge in der Liste. Bei einer Aufnahme vom Stick ho
 passende Training dazu; der Regler darunter schiebt beides übereinander. Die Anmeldung gilt etwa eine
 Stunde. Beim Teilen bleibt der Puls weg, solange du ihn nicht ankreuzt.
 
+Zuerst wählst du den Zeitraum, danach filterst du die gefundenen Trainings nach Becken oder Freiwasser,
+Gerät und Dauer. Puls, Bahnen und Route lassen sich einzeln an- und abwählen. Ein Training, das schon da
+ist, kannst du noch einmal holen, um etwas zu ergänzen; der Rest bleibt erhalten.
+
 **Route im Freiwasser:** „Route von Google holen“ lädt den Weg eines einzelnen Trainings, wenn GPS
 aufgezeichnet wurde. Daraus schätzt die App Strecke, Tempo und Weg pro Zug. Erst dabei fragt Google nach
 dem Ort. Auch die Route wird nur geteilt, wenn du sie ankreuzt; in „Alles sichern“ ist sie enthalten.

@@ -11,7 +11,7 @@ export interface DataPoint {
   dataSource?: { platform?: string; device?: { displayName?: string } };
   exercise?: {
     exerciseType?: string; interval: Interval;
-    metricsSummary?: { distanceMillimeters?: number };
+    metricsSummary?: { distanceMillimeters?: number; averageHeartRateBeatsPerMinute?: string };
   };
   heartRate?: { beatsPerMinute: string; sampleTime: { physicalTime: string } };
   swimLengthsData?: { interval: Interval; strokeCount?: string; swimStrokeType?: string };
@@ -22,6 +22,8 @@ const STYLE: Record<string, Kind> = { FREESTYLE: 'kraul', BACKSTROKE: 'ruecken',
 
 export const isSwimPoint = (p: DataPoint) => (p.exercise?.exerciseType ?? '') in PLACE;
 const deviceOf = (p: DataPoint) => p.dataSource?.device?.displayName;
+
+export const averagePulse = (p: DataPoint) => Number(p.exercise?.metricsSummary?.averageHeartRateBeatsPerMinute) || null;
 
 /** The workout without heart rate and lengths, enough for a list to choose from. */
 export function outline(p: DataPoint): Workout {

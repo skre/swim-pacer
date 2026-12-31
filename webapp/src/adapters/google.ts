@@ -5,8 +5,9 @@
  * Reads swims from the user's Google account. Nothing is sent but the questions themselves, and
  * Google's sign-in script is loaded only when the user connects. The token stays in memory.
  */
-import { isSwimPoint, outline, toWorkout, type DataPoint } from '../lib/googleHealth';
+import { averagePulse, isSwimPoint, outline, toWorkout, type DataPoint } from '../lib/googleHealth';
 import type { GOOGLE_ERROR } from '../lib/texts';
+import { startFilter, type Parts, type Pick, type Range } from '../lib/pick';
 import { parseTcx, type Route } from '../lib/route';
 import { ID_PREFIX, type Workout } from '../lib/watch';
 
@@ -16,7 +17,6 @@ const API = 'https://health.googleapis.com/v4/users/me/dataTypes';
 const SCOPE = 'https://www.googleapis.com/auth/googlehealth.';
 const SCOPES = [`${SCOPE}health_metrics_and_measurements.readonly`, `${SCOPE}activity_and_fitness.readonly`];
 const PLACE_SCOPE = `${SCOPE}location.readonly`;
-const SINCE = '2015-01-01';
 
 export class GoogleError extends Error {
   constructor(readonly code: keyof typeof GOOGLE_ERROR) {
@@ -37,6 +37,7 @@ declare global {
 let token = '';
 let until = 0;
 let withPlace = false;
+export const connected = () => Date.now() < until;
 
 function loadScript(): Promise<SignIn> {
   if (window.google) return Promise.resolve(window.google.accounts.oauth2);
@@ -51,7 +52,7 @@ function loadScript(): Promise<SignIn> {
 
 /** Call from a click, or the browser blocks the window. The place is asked for only where it is needed. */
 export async function connect(place = false): Promise<void> {
-  if (Date.now() < until && (withPlace || !place)) return;
+  if (connected() && (withPlace || !place)) return;
   const scopes = place ? [...SCOPES, PLACE_SCOPE] : SCOPES;
   const signIn = await loadScript();
   await new Promise<void>((resolve, reject) => {
@@ -100,28 +101,30 @@ async function points(type: string, filter: string, pageSize: number, progress?:
   return all;
 }
 
-export interface Found { point: DataPoint; outline: Workout }
+export interface Found extends Pick { point: DataPoint }
 
-/** All swims in the account, newest first, without their details. */
-export async function findSwims(progress: (checked: number) => void): Promise<Found[]> {
-  const all = await points('exercise', `exercise.interval.civil_start_time >= "${SINCE}"`, 25, progress);
-  return all.filter(isSwimPoint).map((point) => ({ point, outline: outline(point) }))
+/** The swims of a period, newest first, without their details. */
+export async function findSwims(range: Range, progress: (checked: number) => void): Promise<Found[]> {
+  const all = await points('exercise', startFilter(range), 25, progress);
+  return all.filter(isSwimPoint).map((point) => ({ point, outline: outline(point), bpm: averagePulse(point) }))
     .sort((a, b) => Date.parse(b.outline.start) - Date.parse(a.outline.start));
 }
 
-export async function loadSwim({ point }: Found): Promise<Workout> {
+export async function loadSwim({ point }: Found, parts: Parts): Promise<Workout> {
   const { startTime, endTime } = point.exercise!.interval;
   const during = (field: string) => `${field} >= "${startTime}" AND ${field} < "${endTime}"`;
-  const beats = await points('heart-rate', during('heart_rate.sample_time.physical_time'), 10000);
-  const lengths = await points('swim-lengths-data', during('swim_lengths_data.interval.start_time'), 1000);
+  const beats = !parts.pulse ? [] : await points('heart-rate', during('heart_rate.sample_time.physical_time'), 10000);
+  const lengths = !parts.lengths ? [] : await points('swim-lengths-data', during('swim_lengths_data.interval.start_time'), 1000);
   return toWorkout(point, beats, lengths);
 }
 
-/** The way of one swim. Needs connect(true). */
+/** The way of one swim. Needs connect(true). Not with alt=media, as Google recommends: a page may not read that answer. */
 export async function loadRoute(w: Workout): Promise<Route> {
-  const answer = await ask(`exercise/dataPoints/${encodeURIComponent(w.id.slice(ID_PREFIX.length))}:exportExerciseTcx?alt=media`);
+  const answer = await ask(`exercise/dataPoints/${encodeURIComponent(w.id.slice(ID_PREFIX.length))}:exportExerciseTcx`);
   if (answer.status >= 500) throw new GoogleError('api');
-  const route = answer.ok ? parseTcx(await answer.text(), w.start) : null;
+  if (!answer.ok) console.warn('Google route:', answer.status);
+  const { tcxData = '' } = answer.ok ? ((await answer.json()) as { tcxData?: string }) : {};
+  const route = parseTcx(tcxData, w.start);
   if (!route) throw new GoogleError('route');
   return route;
 }
