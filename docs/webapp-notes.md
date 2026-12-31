@@ -98,8 +98,8 @@ traces as waveforms over time, with marked and named regions.
 ## Integration with Garmin and others
 
 Not needed for the app to be useful; it becomes interesting for heart rate (see
-above) and for swimmers who keep their training log elsewhere. Proposed order, by
-effort (not decided):
+above) and for swimmers who keep their training log elsewhere. **Decided
+(2026-12-31): step 1 is enough.** The further steps are listed for later:
 
 1. **File import and export, no partner needed.** Import an activity file exported
    from the watch maker's portal (FIT, TCX) to lay heart rate and lap times over the
@@ -115,3 +115,21 @@ effort (not decided):
 
 Terms, limits and access rules of these services change; verify them when the web
 app is designed.
+
+## Time and synchronisation
+
+Laying a watch's heart rate over the pacer's data needs both on one time line.
+
+- **Coarse alignment by the clock.** The device keeps time from its 32.768 kHz
+  crystal (±20 ppm, about 2 seconds per day). Every Bluetooth connection to the app
+  sets the device clock from the phone or computer, and the app records the offset it
+  found, so earlier sessions can be corrected afterwards.
+- **Fine alignment by events.** Both devices see the same turns and rests; the app
+  shifts the watch data until they match. A few seconds of clock error are then
+  harmless. A manual shift in the waveform view is the fallback.
+- **Inside a session** time comes from the sample counter, not from the clock, so
+  setting the clock never tears a recording.
+- **Stored as UTC** with the time zone added by the app.
+- **Unknown time.** After a reset or an empty battery the device does not know the
+  time. Sessions recorded then are marked "time unknown" and get their date at the
+  next connection (counted back from the running counter) or from the user.

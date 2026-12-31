@@ -79,3 +79,17 @@ existing logs before planning them in.
 - Enough for a start: free swimming with a target stroke rate, and simple intervals
   with a send-off cue.
 
+
+## Clock
+
+- The app needs sessions with a wall-clock time (see `docs/webapp-notes.md`, "Time
+  and synchronisation").
+- **Conflict to settle in the firmware design:** the Rev A sleep budget
+  (`hardware/rev-a/parts.md`, constraint 12) assumes nRF52840 system-off, in which
+  the low-frequency clock and the RTC stop, so the time of day would be lost every
+  time the device sleeps. Keeping the time means sleeping in System ON with the RTC
+  running from the crystal Y1 instead; that costs roughly 1 to 3 µA more (verify in
+  the nRF52840 product specification and measure) and uses up most of the margin to
+  the 15 µA target. The hardware allows both.
+- Time stamps inside a session come from the sample counter; the clock is set at
+  every Bluetooth connection; after a reset the time is unknown until then.
