@@ -129,3 +129,16 @@ per file (`25m`, `50m`, `ow`) the logger writes today.
   privacy notice and must be optional.
 - The sensor sits on the head: it sees roll, head position, rhythm and breathing
   well, but neither the arm pull nor the kick directly.
+
+## Labelling tool: a waveform editor
+
+User idea (2026-12-31): label recordings in something like a wave editor: the sensor
+traces as waveforms over time, with marked and named regions.
+
+- This is the usual way to label time series. Detected strokes, turns and rests are
+  drawn as proposed regions; the person corrects and names them.
+- Cheapest start: an existing tool. The traces can be exported as a multi-channel WAV
+  file and labelled in an audio editor with a label track, or loaded into a
+  time-series labelling tool; the exported labels become the companion file.
+- Later: the same view inside the web app, where it doubles as the session view for
+  the swimmer (zoom into a length, see strokes, breaths and turns).
