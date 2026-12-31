@@ -37,6 +37,9 @@ binding numbers (panel outline, button centres, screw holes, heights) are in
 - Back cover at most 1 mm thick under the Qi coil, with a stiffened rim so the O-ring
   is compressed evenly.
 - The corner of the board farthest from the three screw holes needs a support rib.
+- The board is supported from behind along the button row, so that pressing a button
+  does not bend it: two ceramic capacitors sit on the front between the middle and
+  the right button and could crack if the 0.8 mm board flexes there.
 - The battery must not press on the IMU and the chip-scale parts on the back of the
   board: insulating sheet plus a spacer frame or cut-out.
 - Coil wires long enough to fold the battery and coil pack aside.
