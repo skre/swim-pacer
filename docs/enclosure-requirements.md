@@ -1,5 +1,9 @@
 # Enclosure requirements (Rev A)
 
+> Where this list and `docs/superpowers/specs/2026-12-31-rev-a-enclosure-design.md` differ,
+> the design counts: no clip but a flush eyelet, a soft groove insert instead of printed
+> button membranes, a flat back, no piezo in the first version.
+
 Wishes and constraints for the enclosure, collected while the Rev A board was designed.
 The enclosure is a separate project that starts once the board placement is final; the
 binding numbers (panel outline, button centres, screw holes, heights) are in
@@ -58,7 +62,7 @@ the right, y down. Seen from the back everything is mirrored left to right.
   inserts, battery, coil, ferrite or other metal.
 - **Ferrite sheet shape.** The ferrite sheet between coil and battery covers the cavity
   floor from x ≥ 4.15 to the right edge and leaves the antenna end free; it is cut to
-  that shape. The coil (x 20–37) and the battery area (x 13.3–40.3) lie inside it.
+  that shape. The coil (22 mm, placed by the enclosure) and the battery area (x 13.3–40.3) lie inside it.
   This replaces the earlier "whole cavity floor" (final review 2026-12-31). Bluetooth
   range with sheet, battery and coil fitted is checked on the first board.
 - **Pockets for the programming cable's guide pins.** The Tag-Connect TC2030-NL cable
