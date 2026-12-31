@@ -19,6 +19,7 @@ like a prototype. The user orders prints and assembles without fine soldering.
   buttons, a bump marks the middle one.
 - Domed front outwards; the back towards the head is **flat** with a broad rounded rim. A
   hollow back was considered and dropped because it adds thickness.
+- Battery of 150 mAh, to save thickness.
 - No piezo in the first version; vibration is the signal. The pads J6 on the board stay free.
 - Small tether eyelet, flush in the outline. No clip. Optional accessory: a wide elastic band.
 - First version in a neutral colour; form and function first, signal colour later. Yellow can
@@ -67,10 +68,9 @@ which stays the binding source for every board-side number.
   line. The straight sides offer 9 mm beside the board and need about 9.1 mm for seal and
   screw; the corners offer only about 7 mm. So screws sit on the long sides and the right end,
   never in the corners, and the outline may grow by 1–2 mm. It must not become boxy.
-- **Thickness:** about 16 mm (estimate): front about 5.5 mm above the board, board
-  0.8, parts and foam under the cell 1.35, cell 5 plus 0.5 for swelling, ferrite and coil about
-  1.2, free gap to the cover 0.6, cover 1.0: together about 16. A 4 mm cell
-  saves 1 mm and is the first lever if it is too thick.
+- **Thickness:** about 15 mm (estimate): front about 5.5 mm above the board, board 0.8, parts
+  and foam under the cell 1.35, cell 4 plus 0.5 for swelling, ferrite and coil about 1.2, free
+  gap to the cover 0.6, cover 1.0: together about 15.
 - **Window band:** across most of the width, over the display and the status LED. It sits on
   a ledge from outside, flush with the surface, so water pressure seats it. It bends up to
   about 0.25 mm at 1 bar (estimate), so the clearance to the display is at least 0.5 mm. Only
@@ -89,7 +89,7 @@ which stays the binding source for every board-side number.
 - **Support behind the buttons:** the spots straight behind them hold J2 and the wire pads J7
   and J4, so the inner frame supports the board with small pads beside them, on free board
   only, never on a part, a wire pad or a test point.
-- **Cell:** up to 5 × 20 × 25 mm **including its protection board** (150–200 mAh) at y 1–21,
+- **Cell:** 150 mAh (user decision), at most 4 × 20 × 25 mm **including its protection board**, at y 1–21,
   with insulating sheet. The frame keeps the plug of J2 off U4. Nothing presses on U2, U4 or U8.
 - **Motor:** coin type, 8 mm (10 mm does not fit), below the cell at about x 23–31,
   y 21.5–29.5, carried by the frame.
@@ -122,7 +122,7 @@ is uncomfortable, the elastic band gets a soft pocket.
 1. **Outline study in CAD:** seal, screws and board in one section, so that the dummies have a
    size that can be built.
 2. **Wear dummies and button sample,** ordered together. Dummies: the large
-   outline and 56 × 42 mm for comparison, both flat and about 16 mm thick; solid PA12, which
+   outline and 56 × 42 mm for comparison, both flat and about 15 mm thick; solid PA12, which
    gives roughly the real weight, worn while swimming at side and back, once bare and once with
    self-adhesive foam on the back. Button sample: a flat
    piece with the groove and three openings over loose switches, to compare insert materials
@@ -155,7 +155,7 @@ is uncomfortable, the elastic band gets a soft pocket.
   stack covers this only for a span up to about 30 mm; the model has to show it.
 - **Pressure test at home.** The user has no pressure vessel. Plan: a garden pressure sprayer
   with hand pump, safety valve and a filler opening of at least 52 mm (the device goes in
-  endwise, 48 × 16 mm), filled almost completely with water, only up to its rated pressure and
+  endwise, 48 × 15 mm), filled almost completely with water, only up to its rated pressure and
   at 1 bar for the test, pressure released before opening. A gauge is needed. Fallback without
   margin: lowered on a cord in 4–5 m deep water; the depth reached is then the depth claimed.
 - **Bonded joints** (window, insert) depend on the smoothed PA12 surface; tested on the empty
