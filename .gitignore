@@ -9,3 +9,4 @@ notes-private/
 # Local AI tooling (machine-specific paths, third-party checkout)
 KiCAD-MCP-Server/
 opencode.json
+opencode-kicad-mcp.sh

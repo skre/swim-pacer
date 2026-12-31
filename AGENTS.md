@@ -55,6 +55,6 @@ The Python tools are the prototype for the on-device nRF52 algorithm. Their defa
 ## Repo conventions
 
 - `notes-private/` is gitignored, holds real swim logs, and is the default input/output directory of the tools. Never commit it.
-- `KiCAD-MCP-Server/` and `opencode.json` are gitignored and machine-local: a third-party checkout wired up as the `kicad` MCP server. It is not part of this project — ignore its `package.json`, `pyproject.toml`, pre-commit config, and tests.
+- `KiCAD-MCP-Server/`, `opencode.json` and `opencode-kicad-mcp.sh` are gitignored and machine-local: a third-party checkout wired up as the `kicad` MCP server through a launcher that waits until its Python venv is usable before starting it (OpenCode reloads MCP servers on every config save, which used to race the venv setup). It is not part of this project — ignore its `package.json`, `pyproject.toml`, pre-commit config, and tests.
 - Commits use Conventional Commits with a scope: `feat(m5sticks3-log): …`, `fix(m5sticks3-log): …`, `tools: …`, `docs: …`.
 - Licensing is per directory: hardware/enclosure `CERN-OHL-S v2`, firmware/webapp `GPLv3` (or `Apache-2.0`), docs `CC BY-SA 4.0` (see `docs/licensing-eu.md`).
