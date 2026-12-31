@@ -1,27 +1,84 @@
 # Smart Swim Pacer
 
-Open-source, closed-loop swim pacer monorepo (`Rev A` hardware concept + `M5Stack StickS3` 50 Hz field-test logger).
+Open-source, closed-loop swim pacer: a small device worn on the head that measures the
+stroke rate and cues the swimmer only when the rate is above the target.
 
 - **Repository:** https://github.com/skre/swim-pacer
 - **Hardware / Enclosure:** `CERN-OHL-S v2`
 - **Firmware / Web App / Tools:** `GPL-3.0-or-later`
 - **Docs:** `CC BY-SA 4.0`
 
-## Quickstart (M5Stack StickS3)
-1. Open `firmware/m5sticks3-log/` in PlatformIO and flash.
-2. Seal in a double bag and wear under the swim cap (temple or back of head).
-3. Press `BtnA` to start/stop 50 Hz CSV logging (`LittleFS`, radios off).
-4. Swim 3–4 × 25 m laps with >= 5 s pause at the wall.
-5. Export via USB serial (`115200 baud`): `LS`, `DUMP`, `CLEAR`.
+Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 
-## Log Analysis (`tools/plot_swim_log.py`)
+## Status
 
-After exporting CSV logs from the M5Stack StickS3 via USB serial (`LS`, `DUMP`, `CLEAR`), filter the gyro signal, inspect strokes and turns, and save a plot:
+| Part | State |
+|---|---|
+| Field-data logger (`firmware/m5sticks3-log/`) | working, used for pool recordings |
+| Analysis tools (`tools/`) | working; prototype of the on-device stroke and turn detection |
+| Rev A board (`hardware/rev-a/`) | in design: schematic finished, board placed and routed, routing under review; fabrication files not yet generated; nothing ordered or built |
+| Enclosure (`enclosure/`) | not started; requirements collected |
+| Product firmware (`firmware/nrf52-pacer/`) | not started; notes collected |
+| Web app (`webapp/`) | not started; notes collected |
 
-- Pool log (auto mode from `# tag=...` header, default axis `gx`): `python3 tools/plot_swim_log.py notes-private/swim_001_25m.csv --save notes-private/swim_001_25m.png`
-- Rotated cap mounting test: `python3 tools/plot_swim_log.py notes-private/swim_001_25m.csv --axis gy --mode pool`
-- Open water (`0.4–2.5 Hz` FFT bandpass, turn detection off by default): `python3 tools/plot_swim_log.py notes-private/swim_002_ow.csv --axis gx --mode openwater --hyst 15.0`
+Order of work: Rev A board, then enclosure and sealing, then firmware, then web app.
 
-Options:
-- `--axis`: `gx` (default), `gy`, or `gz`.
-- `--mode`: `auto` (default, reads `# tag=...`), `pool` (low-pass + wall/pause detection), or `openwater` (bandpass to reject swell/splash).
+## Rev A in brief
+
+Board 44 × 30 mm, four layers, ordered assembled. nRF52840 module (Bluetooth), BMI270
+motion sensor, 0.96" OLED with three buttons below it, vibration motor and piezo for
+cues, Qi wireless charging of a 150–250 mAh LiPo cell, firmware updates over
+Bluetooth. The enclosure is screwed with an O-ring and meant for 5 m depth.
+
+The design has not been built or measured yet. Before boards are ordered it needs a
+review by someone with PCB experience and the checks listed in
+`hardware/rev-a/README.md` ("Before ordering").
+
+## Where things are
+
+| Topic | File |
+|---|---|
+| Architecture overview | `docs/architecture-rev-a.md` |
+| Rev A board: design decisions | `docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md` |
+| Rev A board: how to check and order it, firmware duties | `hardware/rev-a/README.md` |
+| Rev A board: verified part facts, pin assignment, mechanical interface | `hardware/rev-a/parts.md` |
+| Enclosure requirements | `docs/enclosure-requirements.md` |
+| Firmware notes (metrics, patterns to detect, training patterns, clock) | `docs/firmware-notes.md` |
+| Web app notes (labelling view, import, synchronisation, AI tips) | `docs/webapp-notes.md` |
+| Wishes for the next hardware revision | `docs/rev-b-notes.md` |
+
+## Quickstart (M5Stack StickS3 logger)
+
+1. Build and flash: `pio run -d firmware/m5sticks3-log -t upload`.
+2. Choose the session tag with `BtnB` before recording: `25m`, `50m` or `ow` (open
+   water).
+3. Seal the stick in a double bag and wear it under the swim cap (temple or back of
+   the head).
+4. Press `BtnA` to start 50 Hz logging (one CSV file per session on `LittleFS`, radios
+   off). Hold `BtnA` for 2 s to stop.
+5. Swim 3–4 × 25 m with a pause of at least 5 s at the wall.
+6. Export over USB serial (`115200 baud`) with the line commands `LS`, `DUMP`,
+   `CLEAR`. `DUMP` and `CLEAR` are refused while recording.
+
+Note for every recording what was swum, in order and with the stroke type; recordings
+without such a note are of little use for later pattern recognition.
+
+## Log analysis
+
+The tools need `numpy`, `pandas` and `matplotlib`. `notes-private/` is git-ignored and
+is their default input and output directory; real swim logs stay there and are never
+committed.
+
+```sh
+python3 tools/split_dump.py dump.txt        # captured DUMP output -> one CSV per session
+python3 tools/summarize_logs.py             # strokes, turns and stroke rate for every CSV
+python3 tools/plot_swim_log.py notes-private/swim_001_25m.csv --save notes-private/swim_001_25m.png
+```
+
+`plot_swim_log.py` options:
+
+- `--axis`: `gx` (default, head roll), `gy` or `gz` for a rotated mounting.
+- `--mode`: `auto` (default, from the `# tag=...` line in the file), `pool` (low-pass
+  at 2.5 Hz plus wall and pause detection) or `openwater` (0.4–2.5 Hz band-pass
+  against swell and splash; turn detection off).
+- Example for open water: `python3 tools/plot_swim_log.py notes-private/swim_002_ow.csv --mode openwater --hyst 15.0`
