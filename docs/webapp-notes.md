@@ -8,9 +8,9 @@ device and app, the metrics and the patterns to detect are in
 
 ## When
 
-**Decided (2026-12-31):** not now. The hardware including the enclosure is finished
-first, then the firmware; the web app follows. Nothing is built before its own design
-discussion.
+**Decided (2026-12-31, replaces the earlier "not now"):** before the firmware, so that it
+serves the tests with the M5StickS3. The first version is designed in
+`docs/superpowers/specs/2026-12-31-webapp-design.md`; what is below and not in it stays an idea.
 
 ## What it is for
 

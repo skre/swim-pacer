@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). The only working code is a 50 Hz IMU logger for the M5Stack StickS3 and the Python tools that analyze its logs. `hardware/rev-a/` holds the Rev A board as a KiCad 10 project (designed, not yet built); `enclosure/rev-a/` holds generated test parts for its enclosure; `firmware/nrf52-pacer/` and `webapp/` are empty placeholders (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`. Order of work: board, enclosure, firmware, web app; notes for the later parts are in `docs/enclosure-requirements.md`, `docs/firmware-notes.md`, `docs/webapp-notes.md` and `docs/rev-b-notes.md`.
+Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). Working code: a 50 Hz IMU logger for the M5Stack StickS3, the Python tools that analyze its logs, and `webapp/`, a static page (TypeScript, Svelte) that loads, labels and exports those logs. `hardware/rev-a/` holds the Rev A board as a KiCad 10 project (designed, not yet built); `enclosure/rev-a/` holds generated test parts for its enclosure; `firmware/nrf52-pacer/` is an empty placeholder (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`. Order of work: board, enclosure, web app, firmware; notes for the later parts are in `docs/enclosure-requirements.md`, `docs/firmware-notes.md`, `docs/webapp-notes.md` and `docs/rev-b-notes.md`.
 
 ## Commands
 
@@ -25,6 +25,16 @@ Analysis tools (need `numpy`, `pandas`, `matplotlib`; a local `.venv/` has them,
 ```
 
 There are no tests, linter, or CI for the firmware and tools.
+
+Web app (`webapp/`, guide in its `README.md`):
+
+```sh
+cd webapp
+npm test                                   # unit tests; one file: npm test -- tests/detect.test.ts
+npm run check                              # types, no warnings allowed
+npm run e2e                                # whole app in the installed Google Chrome; one test: npm run e2e -- -g "labels"
+npm run dev                                # development server
+```
 
 Rev A board (`hardware/rev-a/`, details and all commands in its `README.md`):
 
@@ -55,7 +65,9 @@ So far it holds the outline study, two wear dummies and a button sample; the rea
 3. **`tools/split_dump.py`** parses exactly those markers to split a captured dump back into CSV files.
 4. **`tools/plot_swim_log.py`** owns all signal processing (`load_log`, `lowpass_1pole`, `bandpass_fft`, `detect_turns`, `detect_strokes`, `resolve_mode`). **`tools/summarize_logs.py`** imports those functions rather than duplicating them, so detection changes belong in `plot_swim_log.py`.
 
-Changing the filename pattern, the `# tag=` line, the CSV columns, or the dump markers in the firmware requires matching changes in the tools (`resolve_mode` maps the tag to a filter mode; `load_log` also skips stray `--- ` marker lines and `#` comments).
+Changing the filename pattern, the `# tag=` line, the CSV columns, or the dump markers in the firmware requires matching changes in the tools and the web app (`resolve_mode` maps the tag to a filter mode; `load_log` also skips stray `--- ` marker lines and `#` comments).
+
+5. **`webapp/`** reads the same CSV files (`src/lib/log.ts`) and speaks the same serial commands and markers (`src/lib/stickProtocol.ts`). `src/lib/detect.ts` is a port of the detection in `plot_swim_log.py`, and the tests hold both equal: change the Python first, run `.venv/bin/python tools/make_webapp_fixtures.py`, then change the port.
 
 ## Signal processing
 

@@ -19,9 +19,10 @@ Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 | Rev A board (`hardware/rev-a/`) | design complete: schematic, placement, routing and fabrication files are finished, checked by automated tests and reviews, and the final review of the whole design is complete with its fixes applied; nothing ordered or built |
 | Enclosure (`enclosure/rev-a/`) | designed on paper; print files for two wear dummies and a button sample ready to order |
 | Product firmware (`firmware/nrf52-pacer/`) | not started; notes collected |
-| Web app (`webapp/`) | not started; notes collected |
+| Web app (`webapp/`) | part 1 working: load recordings from the logger, label them, KPIs, export and share; heart rate from Google Health planned |
 
-Order of work: Rev A board, then enclosure and sealing, then firmware, then web app.
+Order of work: Rev A board, then enclosure and sealing; the web app comes before the firmware,
+so that it can be used with the logger.
 
 ## Rev A in brief
 
@@ -46,6 +47,8 @@ review by someone with PCB experience and the checks listed in
 | Enclosure design | `docs/superpowers/specs/2026-12-31-rev-a-enclosure-design.md` |
 | Enclosure test parts: ordering and testing | `enclosure/rev-a/README.md` |
 | Firmware notes (metrics, patterns to detect, training patterns, clock) | `docs/firmware-notes.md` |
+| Web app: start, use and development | `webapp/README.md` |
+| Web app design | `docs/superpowers/specs/2026-12-31-webapp-design.md` |
 | Web app notes (labelling view, import, synchronisation, AI tips) | `docs/webapp-notes.md` |
 | Wishes for the next hardware revision | `docs/rev-b-notes.md` |
 
@@ -59,7 +62,7 @@ review by someone with PCB experience and the checks listed in
 4. Press `BtnA` to start 50 Hz logging (one CSV file per session on `LittleFS`, radios
    off). Hold `BtnA` for 2 s to stop.
 5. Swim 3–4 × 25 m with a pause of at least 5 s at the wall.
-6. Export over USB serial (`115200 baud`) with the line commands `LS`, `DUMP`,
+6. Load the recordings in the web app (`webapp/README.md`), or export over USB serial (`115200 baud`) with the line commands `LS`, `DUMP`,
    `CLEAR`. `DUMP` and `CLEAR` are refused while recording.
 
 Note for every recording what was swum, in order and with the stroke type; recordings

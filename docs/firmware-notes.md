@@ -7,10 +7,9 @@ the user; everything else is a proposal. Ideas for the web app are in
 
 ## Order of the projects
 
-**Decided (2026-12-31):** Rev A board, then enclosure and sealing, then firmware. The
-web page or app follows the firmware. The user wants the hardware including the
-enclosure finished first; the web app is not pulled forward, its ideas are collected
-in `docs/webapp-notes.md`.
+**Decided (2026-12-31):** Rev A board, then enclosure and sealing, then firmware. The web
+app was pulled forward on the same day, because it is already useful with the M5StickS3
+logger (`webapp/README.md`); further ideas are in `docs/webapp-notes.md`.
 
 ## Split between device and app
 
