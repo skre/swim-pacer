@@ -139,8 +139,9 @@ BOSS_R = 2.5                     # enclosure boss under the board (back): no par
 # - left, y 18.0-23.0 (review round 2): inside the antenna band (no copper at x <= 4.15), below
 #   U1's courtyard overhang (ends y 16.55) and above J2 and the corner arc (y 23.75 / 24.0).
 # No tab anywhere else: none on the right edge (U8 DSBGA) or the bottom edge (wire pads), and none
-# on the left edge at y 5-16.5 where U1 overhangs. The panel needs a rail or frame on the top
-# and on the left side; out/panel-tabs.svg (scripts/export_fab.py) shows the tabs at exactly these two windows.
+# on the left edge at y 5-16.5 where U1 overhangs. Each board is joined to the panel frame only by
+# tabs at these two windows (routed gap elsewhere; the frame may surround the board);
+# out/panel-tabs.svg (scripts/export_fab.py) shows them.
 TAB_WINDOWS = [("top", 16.9, 21.9), ("left", 18.0, 23.0)]
 TAB_W = 5.0
 TAB_MARGIN = 1.0                 # keep-outs extend this far either side of a window

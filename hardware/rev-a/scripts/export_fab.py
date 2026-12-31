@@ -121,7 +121,9 @@ def bom_and_positions():
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
         for r in pos:
-            w.writerow([r["Ref"], f"{float(r['PosX']):.4f}mm", f"{float(r['PosY']):.4f}mm",
+            # plain numbers in mm, Y as KiCad writes it (Y up): JLCPCB's KiCad article only
+            # renames the .pos headers (review I-1)
+            w.writerow([r["Ref"], f"{float(r['PosX']):.4f}", f"{float(r['PosY']):.4f}",
                         "Top" if r["Side"] == "top" else "Bottom", f"{float(r['Rot']):g}"])
     return {r["Ref"]: r for r in pos}
 
@@ -203,7 +205,12 @@ def placement_check(pos):
         px, py = pcbnew.ToMM(p.x) - ox, pcbnew.ToMM(p.y) - oy
         back = fp.GetLayer() == pcbnew.B_Cu
         pin = names.get((ref, pad.GetNumber()), "")
-        label = f"{pad.GetNumber()} ({pin}, net {pad.GetNetname() or '–'})" if pin else pad.GetNumber()
+        net = netlist.normalise(pad.GetNetname()) or "–"
+        label = f"{pad.GetNumber()} ({pin}, net {net})" if pin else f"{pad.GetNumber()} (net {net})"
+        numbered = sorted({q.GetNumber(): q for q in fp.Pads() if q.GetNumber() not in ("", "MP")}.items())
+        if len(numbered) <= 3:      # small polarised parts: name every pin's net (review M-4)
+            others = [f"{n} {netlist.normalise(q.GetNetname()) or '–'}" for n, q in numbered if n != pad.GetNumber()]
+            label += "; other pins: " + ", ".join(others)
         front_words = where(px - cx, py - cy)
         back_words = where(px - cx, py - cy, mirror=True) if back else "–"
         lines.append(f"| {ref} | {fp.GetFPID().GetLibItemName()} | {'back' if back else 'front'} | "
@@ -214,9 +221,13 @@ def placement_check(pos):
         "Notes for the parts above:",
         "",
         "- D1 (LED) and D2 (Schottky): the pin named K is the cathode; the row says where it is.",
-        "- D4 (BAS40-04T, two diodes in series): pin 3 is the common node (PIEZO_DRV).",
-        "- J1 (FH34SRJ): pad 1 must be at the left in the front view (README, \"Before ordering\").",
-        "- J2 (JST SH): pad 1 is VBAT (+); \"+\" and \"-\" are on the back silkscreen next to the pads.",
+        "- D4 (BAS40-04T, two diodes in series): pin 1 GND, pin 2 V3V0, pin 3 the common node",
+        "  (PIEZO_DRV); a wrong turn swaps GND and V3V0 across the clamp.",
+        "- J1 (FH34SRJ): pad 1 must be at the left in the front view (README, \"Known open risks",
+        "  before ordering\", item 1).",
+        "- J2 (JST SH): pad 1 is VBAT (+), the contact nearer the display edge (y 26.2; pad 2 at",
+        "  y 27.2). The \"+\" and \"-\" marks on the back silkscreen lie inside the connector body",
+        "  outline and end up hidden under it; only the \"VBAT\" label beside it stays visible.",
         "- SW1–SW3: pads 1 and 2 (button net, bottom row) and pads 3 and 4 (GND, top row) are",
         "  joined pairwise inside the switch, which is why the footprint gives each pair one net.",
         "  A 90° turn in the preview would join the button net to GND (button always pressed);",
@@ -250,52 +261,67 @@ def dim(svg, x0, y0, x1, y1, label, off, size=16):
 
 
 def panel_drawing():
-    """Outline (front view) with the two tab windows and the no-tab stretches."""
+    """Outline (front view = Gerber top view) with the two tab windows and the no-tab edges.
+
+    The requirement: each board is joined to the panel frame ONLY by the two tabs at
+    geometry.TAB_WINDOWS, with a routed gap everywhere else; frame and rails may surround
+    the board on all sides (review I-4)."""
     w, h, r = G.BOARD_W, G.BOARD_H, G.CORNER_R
-    svg = DV.Svg(w + 72, h + 42, 26, 17)
-    gap, rail = 2.0, 5.0                        # board-to-rail gap and rail width (schematic only)
-    grey = dict(stroke="#888", fill="#eee", dash="5,3")
-    svg.rect(-gap - rail, -gap - rail, w + gap, -gap, **grey)
-    svg.rect(-gap - rail, -gap, -gap, h + gap, **grey)
-    svg.text(w / 2 + 4, -gap - rail / 2 + 0.4, "rail / frame on the TOP (fiducials, tooling holes)", 17, "middle", "#555")
-    svg.text(-gap - rail / 2, h + gap + 1.6, "rail on the LEFT", 17, "middle", "#555")
+    gap, rail = 2.0, 5.0                        # routed gap and frame width (schematic only)
+    svg = DV.Svg(w + 2 * (gap + rail) + 20, h + 2 * (gap + rail) + 13, 19, 12)
+    a, b = svg.p(-gap - rail, -gap - rail)
+    fw, fh = (w + 2 * (gap + rail)) * DV.S, (h + 2 * (gap + rail)) * DV.S
+    svg.items.append(f'<rect x="{a:.1f}" y="{b:.1f}" width="{fw:.1f}" height="{fh:.1f}" fill="#eee" '
+                     f'stroke="#888" stroke-width="1.5" stroke-dasharray="5,3"/>')
+    a, b = svg.p(-gap, -gap)
+    svg.items.append(f'<rect x="{a:.1f}" y="{b:.1f}" width="{(w + 2 * gap) * DV.S:.1f}" '
+                     f'height="{(h + 2 * gap) * DV.S:.1f}" rx="{(r + gap) * DV.S:.1f}" fill="#fff" '
+                     f'stroke="#888" stroke-width="1" stroke-dasharray="3,3"/>')
+    svg.text(w / 2, -gap - rail / 2 + 0.3, "panel frame / rails (may surround the board; layout as the assembler needs)",
+             16, "middle", "#555")
+    svg.text(w / 2, h + gap + rail / 2 + 0.3, "routed gap all round the board except at the two tabs",
+             16, "middle", "#555")
     a, b = svg.p(0, 0)
     svg.items.append(f'<rect x="{a:.1f}" y="{b:.1f}" width="{w * DV.S:.1f}" height="{h * DV.S:.1f}" '
                      f'rx="{r * DV.S:.1f}" fill="#e8f3e4" stroke="#4a7" stroke-width="2.5"/>')
-    svg.text(w / 2, h / 2 - 3.0, "Swim Pacer Rev A, 44 x 30 mm, corner radius 6", 20, "middle")
-    svg.text(w / 2, h / 2 - 1.2, "FRONT view (display side), board-local mm,", 17, "middle")
-    svg.text(w / 2, h / 2 + 0.4, "origin = top-left corner, x right, y down", 17, "middle")
-    svg.text(w / 2, h / 2 + 3.0, "Break-off tabs (5 mm, mouse bites) ONLY in the two green windows.", 17, "middle", "#070")
-    svg.text(w / 2, h / 2 + 4.6, "No tab, mouse bites or V-cut anywhere else (red, and the corners).", 17, "middle", "#c00")
     (t_lo, t_hi), (l_lo, l_hi) = [(lo, hi) for _, lo, hi in G.TAB_WINDOWS]
     svg.rect(t_lo, -gap, t_hi, 0.0, stroke="#070", fill="#8d8")
     svg.rect(-gap, l_lo, 0.0, l_hi, stroke="#070", fill="#8d8")
-    # dimensions: top window from the left edge, left window from the top edge
-    dim(svg, 0, 0, t_lo, 0, f"{t_lo:.1f}", off=-9.0)
-    dim(svg, t_lo, 0, t_hi, 0, f"tab {t_lo:.1f}–{t_hi:.1f}", off=-9.0)
-    dim(svg, 0, 0, 0, l_lo, f"{l_lo:.1f}", off=9.0)
-    dim(svg, 0, l_lo, 0, l_hi, f"tab {l_lo:.1f}–{l_hi:.1f}", off=9.0)
-    dim(svg, w, 0, w, h, "30.0", off=-4.0)
-    dim(svg, 0, h, w, h, "44.0", off=6.0)
     red = dict(stroke="#c00", sw=5)
     svg.line(r, 0, t_lo, 0, **red)
     svg.line(t_hi, 0, w - r, 0, **red)
-    svg.text((t_hi + w - r) / 2, 1.8, "no tab: OLED flex fold x 22.1–37.6, H3", 16, "middle", "#c00")
     svg.line(w, r, w, h - r, **red)
-    svg.text(w + 7.5, h / 2 - 1.0, "no tab, no V-cut:", 16, "start", "#c00")
-    svg.text(w + 7.5, h / 2 + 0.5, "right edge", 16, "start", "#c00")
-    svg.text(w + 7.5, h / 2 + 2.0, "(J5/J6 wire pads, U8)", 16, "start", "#c00")
     svg.line(r, h, w - r, h, **red)
-    svg.text(w / 2, h - 1.2, "no tab, no V-cut: bottom edge (J4/J7 wire pads)", 16, "middle", "#c00")
     svg.line(0, r, 0, l_lo, **red)
     svg.line(0, l_hi, 0, h - r, **red)
-    svg.text(0.8, 9.0, "no tab: left edge above", 16, "start", "#c00")
-    svg.text(0.8, 10.4, "the window (U1 overhangs", 16, "start", "#c00")
-    svg.text(0.8, 11.8, "the edge at y 5–16.5)", 16, "start", "#c00")
-    svg.text(-gap - rail, h + 10.5, "Rails only on the top and the left (5 mm, as JLCPCB's process edges); "
-             "gap and rail drawn schematically.", 16, "start")
-    svg.text(-gap - rail, h + 12.0, "Tab windows: scripts/geometry.py TAB_WINDOWS, also drawn on the board's "
-             "Cmts.User layer. Sand the tab rests flush.", 16, "start")
+    x0, gx, gy = G.ORIGIN[0], G.ORIGIN[0], -G.ORIGIN[1]
+    lines = [
+        (20, "#000", "Swim Pacer Rev A, 44 x 30 mm, corner radius 6"),
+        (16, "#000", "FRONT view = Gerber top view; board-local mm, origin top-left, y down"),
+        (16, "#070", "Each board is joined to the frame ONLY by the two green 5 mm tabs (mouse bites)."),
+        (16, "#c00", "No tab, mouse bite or V-cut anywhere else on the outline (red, and the corners)."),
+        (16, "#000", f"Gerber coordinates: top tab X {x0 + t_lo:.1f} to {x0 + t_hi:.1f} at Y {gy:.1f};"),
+        (16, "#000", f"left tab X {gx:.1f}, Y {gy - l_lo:.1f} to {gy - l_hi:.1f} "
+                     f"({h - l_hi:.1f}–{h - l_lo:.1f} mm above the bottom edge)."),
+    ]
+    for i, (size, col, s) in enumerate(lines):
+        svg.text(w / 2 + 2.0, 11.3 + i * 1.7, s, size, "middle", col)
+    svg.text((t_hi + w - r) / 2, 1.6, "no tab: OLED flex fold x 22.1–37.6", 15, "middle", "#c00")
+    svg.text(t_lo / 2 + r / 2, 1.6, "no tab: H3", 15, "middle", "#c00")
+    svg.text(w - 0.8, h / 2 + 8.0, "no tab, no V-cut: right edge", 15, "end", "#c00")
+    svg.text(w - 0.8, h / 2 + 9.5, "(J5/J6 wire pads, U8)", 15, "end", "#c00")
+    svg.text(w / 2, h - 1.0, "no tab, no V-cut: bottom edge (J4/J7 wire pads)", 15, "middle", "#c00")
+    svg.text(0.8, 1.6 + r, "no tab: left edge above the", 15, "start", "#c00")
+    svg.text(0.8, 3.0 + r, "window (U1 overhangs y 5–16.5)", 15, "start", "#c00")
+    # dimensions: top window from the left edge, left window from the top edge
+    dim(svg, 0, 0, t_lo, 0, f"{t_lo:.1f}", off=-(gap + rail + 2.0))
+    dim(svg, t_lo, 0, t_hi, 0, f"tab {t_lo:.1f}–{t_hi:.1f}", off=-(gap + rail + 2.0))
+    dim(svg, 0, 0, 0, l_lo, f"{l_lo:.1f}", off=gap + rail + 2.0)
+    dim(svg, 0, l_lo, 0, l_hi, f"tab {l_lo:.1f}–{l_hi:.1f}", off=gap + rail + 2.0)
+    dim(svg, w, 0, w, h, "30.0", off=-(gap + rail + 4.0))
+    dim(svg, 0, h, w, h, "44.0", off=gap + rail + 3.0)
+    svg.text(-gap - rail, h + gap + rail + 5.5, "Tab windows: scripts/geometry.py TAB_WINDOWS, also drawn on the "
+             "board's Cmts.User layer. Gap and frame drawn schematically. Sand the tab rests flush.", 15, "start")
     svg.save(OUT / "panel-tabs.svg")
 
 

@@ -1,55 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2320" height="1440" viewBox="0 0 2320 1440">
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1140" viewBox="0 0 1560 1140">
 <rect width="100%" height="100%" fill="#fff"/>
-<rect x="380.0" y="200.0" width="1060.0" height="100.0" fill="#eee" stroke="#888" stroke-width="1.5" stroke-dasharray="5,3"/>
-<rect x="380.0" y="300.0" width="100.0" height="680.0" fill="#eee" stroke="#888" stroke-width="1.5" stroke-dasharray="5,3"/>
-<text x="1040.0" y="258.0" font-family="sans-serif" font-size="17" text-anchor="middle" fill="#555">rail / frame on the TOP (fiducials, tooling holes)</text>
-<text x="430.0" y="1012.0" font-family="sans-serif" font-size="17" text-anchor="middle" fill="#555">rail on the LEFT</text>
-<rect x="520.0" y="340.0" width="880.0" height="600.0" rx="120.0" fill="#e8f3e4" stroke="#4a7" stroke-width="2.5"/>
-<text x="960.0" y="580.0" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#000">Swim Pacer Rev A, 44 x 30 mm, corner radius 6</text>
-<text x="960.0" y="616.0" font-family="sans-serif" font-size="17" text-anchor="middle" fill="#000">FRONT view (display side), board-local mm,</text>
-<text x="960.0" y="648.0" font-family="sans-serif" font-size="17" text-anchor="middle" fill="#000">origin = top-left corner, x right, y down</text>
-<text x="960.0" y="700.0" font-family="sans-serif" font-size="17" text-anchor="middle" fill="#070">Break-off tabs (5 mm, mouse bites) ONLY in the two green windows.</text>
-<text x="960.0" y="732.0" font-family="sans-serif" font-size="17" text-anchor="middle" fill="#c00">No tab, mouse bites or V-cut anywhere else (red, and the corners).</text>
-<rect x="858.0" y="300.0" width="100.0" height="40.0" fill="#8d8" stroke="#070" stroke-width="1.5"/>
-<rect x="480.0" y="700.0" width="40.0" height="100.0" fill="#8d8" stroke="#070" stroke-width="1.5"/>
-<line x1="520.0" y1="340.0" x2="520.0" y2="160.0" stroke="#888" stroke-width="0.7"/>
-<line x1="858.0" y1="340.0" x2="858.0" y2="160.0" stroke="#888" stroke-width="0.7"/>
-<line x1="520.0" y1="160.0" x2="858.0" y2="160.0" stroke="#c00" stroke-width="1.2"/>
-<text x="689.0" y="150.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">16.9</text>
-<line x1="858.0" y1="340.0" x2="858.0" y2="160.0" stroke="#888" stroke-width="0.7"/>
-<line x1="958.0" y1="340.0" x2="958.0" y2="160.0" stroke="#888" stroke-width="0.7"/>
-<line x1="858.0" y1="160.0" x2="958.0" y2="160.0" stroke="#c00" stroke-width="1.2"/>
-<text x="908.0" y="150.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">tab 16.9–21.9</text>
-<line x1="520.0" y1="340.0" x2="340.0" y2="340.0" stroke="#888" stroke-width="0.7"/>
-<line x1="520.0" y1="700.0" x2="340.0" y2="700.0" stroke="#888" stroke-width="0.7"/>
-<line x1="340.0" y1="340.0" x2="340.0" y2="700.0" stroke="#c00" stroke-width="1.2"/>
-<text x="328.0" y="526.0" font-family="sans-serif" font-size="16" text-anchor="end" fill="#c00">18.0</text>
-<line x1="520.0" y1="700.0" x2="340.0" y2="700.0" stroke="#888" stroke-width="0.7"/>
-<line x1="520.0" y1="800.0" x2="340.0" y2="800.0" stroke="#888" stroke-width="0.7"/>
-<line x1="340.0" y1="700.0" x2="340.0" y2="800.0" stroke="#c00" stroke-width="1.2"/>
-<text x="328.0" y="756.0" font-family="sans-serif" font-size="16" text-anchor="end" fill="#c00">tab 18.0–23.0</text>
-<line x1="1400.0" y1="340.0" x2="1480.0" y2="340.0" stroke="#888" stroke-width="0.7"/>
-<line x1="1400.0" y1="940.0" x2="1480.0" y2="940.0" stroke="#888" stroke-width="0.7"/>
-<line x1="1480.0" y1="340.0" x2="1480.0" y2="940.0" stroke="#c00" stroke-width="1.2"/>
-<text x="1468.0" y="646.0" font-family="sans-serif" font-size="16" text-anchor="end" fill="#c00">30.0</text>
-<line x1="520.0" y1="940.0" x2="520.0" y2="1060.0" stroke="#888" stroke-width="0.7"/>
-<line x1="1400.0" y1="940.0" x2="1400.0" y2="1060.0" stroke="#888" stroke-width="0.7"/>
-<line x1="520.0" y1="1060.0" x2="1400.0" y2="1060.0" stroke="#c00" stroke-width="1.2"/>
-<text x="960.0" y="1050.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">44.0</text>
-<line x1="640.0" y1="340.0" x2="858.0" y2="340.0" stroke="#c00" stroke-width="5"/>
-<line x1="958.0" y1="340.0" x2="1280.0" y2="340.0" stroke="#c00" stroke-width="5"/>
-<text x="1119.0" y="376.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">no tab: OLED flex fold x 22.1–37.6, H3</text>
-<line x1="1400.0" y1="460.0" x2="1400.0" y2="820.0" stroke="#c00" stroke-width="5"/>
-<text x="1550.0" y="620.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#c00">no tab, no V-cut:</text>
-<text x="1550.0" y="650.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#c00">right edge</text>
-<text x="1550.0" y="680.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#c00">(J5/J6 wire pads, U8)</text>
-<line x1="640.0" y1="940.0" x2="1280.0" y2="940.0" stroke="#c00" stroke-width="5"/>
-<text x="960.0" y="916.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">no tab, no V-cut: bottom edge (J4/J7 wire pads)</text>
-<line x1="520.0" y1="460.0" x2="520.0" y2="700.0" stroke="#c00" stroke-width="5"/>
-<line x1="520.0" y1="800.0" x2="520.0" y2="820.0" stroke="#c00" stroke-width="5"/>
-<text x="536.0" y="520.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#c00">no tab: left edge above</text>
-<text x="536.0" y="548.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#c00">the window (U1 overhangs</text>
-<text x="536.0" y="576.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#c00">the edge at y 5–16.5)</text>
-<text x="380.0" y="1150.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#000">Rails only on the top and the left (5 mm, as JLCPCB&#x27;s process edges); gap and rail drawn schematically.</text>
-<text x="380.0" y="1180.0" font-family="sans-serif" font-size="16" text-anchor="start" fill="#000">Tab windows: scripts/geometry.py TAB_WINDOWS, also drawn on the board&#x27;s Cmts.User layer. Sand the tab rests flush.</text>
+<rect x="240.0" y="100.0" width="1160.0" height="880.0" fill="#eee" stroke="#888" stroke-width="1.5" stroke-dasharray="5,3"/>
+<rect x="340.0" y="200.0" width="960.0" height="680.0" rx="160.0" fill="#fff" stroke="#888" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="820.0" y="156.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#555">panel frame / rails (may surround the board; layout as the assembler needs)</text>
+<text x="820.0" y="936.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#555">routed gap all round the board except at the two tabs</text>
+<rect x="380.0" y="240.0" width="880.0" height="600.0" rx="120.0" fill="#e8f3e4" stroke="#4a7" stroke-width="2.5"/>
+<rect x="718.0" y="200.0" width="100.0" height="40.0" fill="#8d8" stroke="#070" stroke-width="1.5"/>
+<rect x="340.0" y="600.0" width="40.0" height="100.0" fill="#8d8" stroke="#070" stroke-width="1.5"/>
+<line x1="500.0" y1="240.0" x2="718.0" y2="240.0" stroke="#c00" stroke-width="5"/>
+<line x1="818.0" y1="240.0" x2="1140.0" y2="240.0" stroke="#c00" stroke-width="5"/>
+<line x1="1260.0" y1="360.0" x2="1260.0" y2="720.0" stroke="#c00" stroke-width="5"/>
+<line x1="500.0" y1="840.0" x2="1140.0" y2="840.0" stroke="#c00" stroke-width="5"/>
+<line x1="380.0" y1="360.0" x2="380.0" y2="600.0" stroke="#c00" stroke-width="5"/>
+<line x1="380.0" y1="700.0" x2="380.0" y2="720.0" stroke="#c00" stroke-width="5"/>
+<text x="860.0" y="466.0" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#000">Swim Pacer Rev A, 44 x 30 mm, corner radius 6</text>
+<text x="860.0" y="500.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#000">FRONT view = Gerber top view; board-local mm, origin top-left, y down</text>
+<text x="860.0" y="534.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#070">Each board is joined to the frame ONLY by the two green 5 mm tabs (mouse bites).</text>
+<text x="860.0" y="568.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">No tab, mouse bite or V-cut anywhere else on the outline (red, and the corners).</text>
+<text x="860.0" y="602.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#000">Gerber coordinates: top tab X 116.9 to 121.9 at Y -100.0;</text>
+<text x="860.0" y="636.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#000">left tab X 100.0, Y -118.0 to -123.0 (7.0–12.0 mm above the bottom edge).</text>
+<text x="979.0" y="272.0" font-family="sans-serif" font-size="15" text-anchor="middle" fill="#c00">no tab: OLED flex fold x 22.1–37.6</text>
+<text x="609.0" y="272.0" font-family="sans-serif" font-size="15" text-anchor="middle" fill="#c00">no tab: H3</text>
+<text x="1244.0" y="700.0" font-family="sans-serif" font-size="15" text-anchor="end" fill="#c00">no tab, no V-cut: right edge</text>
+<text x="1244.0" y="730.0" font-family="sans-serif" font-size="15" text-anchor="end" fill="#c00">(J5/J6 wire pads, U8)</text>
+<text x="820.0" y="820.0" font-family="sans-serif" font-size="15" text-anchor="middle" fill="#c00">no tab, no V-cut: bottom edge (J4/J7 wire pads)</text>
+<text x="396.0" y="392.0" font-family="sans-serif" font-size="15" text-anchor="start" fill="#c00">no tab: left edge above the</text>
+<text x="396.0" y="420.0" font-family="sans-serif" font-size="15" text-anchor="start" fill="#c00">window (U1 overhangs y 5–16.5)</text>
+<line x1="380.0" y1="240.0" x2="380.0" y2="60.0" stroke="#888" stroke-width="0.7"/>
+<line x1="718.0" y1="240.0" x2="718.0" y2="60.0" stroke="#888" stroke-width="0.7"/>
+<line x1="380.0" y1="60.0" x2="718.0" y2="60.0" stroke="#c00" stroke-width="1.2"/>
+<text x="549.0" y="50.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">16.9</text>
+<line x1="718.0" y1="240.0" x2="718.0" y2="60.0" stroke="#888" stroke-width="0.7"/>
+<line x1="818.0" y1="240.0" x2="818.0" y2="60.0" stroke="#888" stroke-width="0.7"/>
+<line x1="718.0" y1="60.0" x2="818.0" y2="60.0" stroke="#c00" stroke-width="1.2"/>
+<text x="768.0" y="50.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">tab 16.9–21.9</text>
+<line x1="380.0" y1="240.0" x2="200.0" y2="240.0" stroke="#888" stroke-width="0.7"/>
+<line x1="380.0" y1="600.0" x2="200.0" y2="600.0" stroke="#888" stroke-width="0.7"/>
+<line x1="200.0" y1="240.0" x2="200.0" y2="600.0" stroke="#c00" stroke-width="1.2"/>
+<text x="188.0" y="426.0" font-family="sans-serif" font-size="16" text-anchor="end" fill="#c00">18.0</text>
+<line x1="380.0" y1="600.0" x2="200.0" y2="600.0" stroke="#888" stroke-width="0.7"/>
+<line x1="380.0" y1="700.0" x2="200.0" y2="700.0" stroke="#888" stroke-width="0.7"/>
+<line x1="200.0" y1="600.0" x2="200.0" y2="700.0" stroke="#c00" stroke-width="1.2"/>
+<text x="188.0" y="656.0" font-family="sans-serif" font-size="16" text-anchor="end" fill="#c00">tab 18.0–23.0</text>
+<line x1="1260.0" y1="240.0" x2="1480.0" y2="240.0" stroke="#888" stroke-width="0.7"/>
+<line x1="1260.0" y1="840.0" x2="1480.0" y2="840.0" stroke="#888" stroke-width="0.7"/>
+<line x1="1480.0" y1="240.0" x2="1480.0" y2="840.0" stroke="#c00" stroke-width="1.2"/>
+<text x="1468.0" y="546.0" font-family="sans-serif" font-size="16" text-anchor="end" fill="#c00">30.0</text>
+<line x1="380.0" y1="840.0" x2="380.0" y2="1040.0" stroke="#888" stroke-width="0.7"/>
+<line x1="1260.0" y1="840.0" x2="1260.0" y2="1040.0" stroke="#888" stroke-width="0.7"/>
+<line x1="380.0" y1="1040.0" x2="1260.0" y2="1040.0" stroke="#c00" stroke-width="1.2"/>
+<text x="820.0" y="1030.0" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#c00">44.0</text>
+<text x="240.0" y="1090.0" font-family="sans-serif" font-size="15" text-anchor="start" fill="#000">Tab windows: scripts/geometry.py TAB_WINDOWS, also drawn on the board&#x27;s Cmts.User layer. Gap and frame drawn schematically. Sand the tab rests flush.</text>
 </svg>

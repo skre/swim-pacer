@@ -31,6 +31,8 @@ work through "Known open risks before ordering" first.
 | Fees | https://jlcpcb.com/help/article/pcb-assembly-price (Oct 22, 2026) | 2026-12-31 |
 | Rails, tooling holes, fiducials | https://jlcpcb.com/help/article/specifications-for-adding-process-edges-and-positioning-holes (Sep 09, 2026) | 2026-12-31 |
 | Panel by JLCPCB with edge rails | https://jlcpcb.com/help/article/PCB-Panelization (Nov 10, 2026) | 2026-12-31 |
+| Ordering a panel (rows × columns, quantity) | https://jlcpcb.com/help/article/how-do-i-order-a-panel (Nov 16, 2026) | 2026-12-31 |
+| Panelizing for assembly | https://jlcpcb.com/help/article/Panelizing-your-PCB-for-Assembly (Sep 09, 2026) | 2026-12-31 |
 | Mouse bites, customer panels | https://jlcpcb.com/blog/mouse-bite-panelization-guide (updated Nov 10, 2026) | 2026-12-31 |
 | Multilayer stack-ups | https://jlcpcb.com/help/article/multi-layer-pcb-standard-laminated-structures (Nov 16, 2026) | 2026-12-31 |
 | PCB capabilities (finishes, ENIG for 0.2–0.25 mm BGA pads) | https://jlcpcb.com/capabilities/pcb-capabilities | 2026-12-30 |
@@ -49,13 +51,13 @@ work through "Known open risks before ordering" first.
 | Surface finish | **ENIG** | the 0.23 mm DSBGA lands of U4/U8 need a flat finish; JLCPCB: "0.2–0.25 mm BGA pad diameter requires ENIG" |
 | Mask / silkscreen colour | any | nothing depends on the colour |
 | Via covering | tented | all vias are tented in the design (Task 7); the Gerber mask layers have no via openings |
-| Edge rails / panel | see "Panel and tabs" below: rails only on top and left, tabs only at the two windows | `out/panel-tabs.svg` |
-| PCB quantity | 5 | plan |
+| Panel | **2 × 2 boards per panel** (columns X 2, rows Y 2), edge rails, each board joined to the frame only by its two tabs; details and the questions for support in "Panel and tabs" | the smallest array that reaches the 70 × 70 mm minimum; `out/panel-tabs.svg` |
+| PCB quantity | **2 panels = 8 boards** (if support confirms that the quantity counts panels and allows 2) | JLCPCB's panel page: with "Panel by JLCPCB" the quantity counts panels ("10 big panels" for a quantity of 10). The plan's 5 boards need 2 panels of 4. |
 | Assembly side | **both sides** | front: U1, J1, SW1–SW3, D1, R23, C15, C16; back: all other parts |
-| PCBA quantity | 5, or fewer (minimum 2) | capabilities page: Standard PCBA "Order volume 2 - 80000 pcs" |
+| PCBA quantity | all boards of the 2 panels (8), or as support allows; ask whether the PCBA quantity counts panels or boards and whether single boards of a panel can stay unassembled | capabilities page: Standard PCBA "Order volume 2 - 80000 pcs" (unit not stated) |
 | Tooling holes / fiducials | "added by JLCPCB" on the rails | the board itself carries none (too small) |
 | Files to upload | `out/swim-pacer-rev-a-gerbers.zip` (Gerbers + drill), then `out/bom-jlcpcb.csv` (BOM) and `out/cpl-jlcpcb.csv` (CPL) | settings below |
-| Parts to pre-order or consign | **U1 Raytac MDBT50Q-1MV2, LCSC C5118826**: not in JLCPCB stock on 2026-12-29, not in the 2026-12-30 catalogue snapshot (`out/bom-check.md`). Place a parts pre-order for ≥ 5 (or as many as boards assembled) or consign the modules; it is listed "Extended", "Standard Only". | `parts.md` U1, constraint 9 |
+| Parts to pre-order or consign | **U1 Raytac MDBT50Q-1MV2, LCSC C5118826**: not in JLCPCB stock on 2026-12-29, not in the 2026-12-30 catalogue snapshot (`out/bom-check.md`). Place a parts pre-order for as many as boards are assembled (8 for 2 full panels) or consign the modules; it is listed "Extended", "Standard Only". | `parts.md` U1, constraint 9 |
 | Extended parts | 18 part types (17 in `out/bom-check.md` plus U1) | see fees |
 | Stock | as recorded on 2026-12-30 in `out/bom-check.md`; recheck in the BOM step of the order (the local catalogue snapshot was not updated on 2026-12-31) | |
 
@@ -75,6 +77,7 @@ packed in `out/swim-pacer-rev-a-gerbers.zip` (a test checks the zip against them
 | Item | Setting (JLCPCB KiCad 9 article) |
 |---|---|
 | Gerber layers | F.Cu, In1.Cu, In2.Cu, B.Cu, F/B.Mask, F/B.Silkscreen, F/B.Paste (both sides are assembled, so both stencils), Edge.Cuts |
+| Paste on DNP spares | **B_Paste keeps the paste openings of the unfitted spares C3, C5, R3, R5** (two pads each). KiCad 10's Gerber export has no option to drop them, and the files are not edited by hand. A little reflowed solder on these eight unused pads is harmless and makes fitting a spare later easier. No paste on J3, J4–J7, TP1–TP5 (tested). |
 | Names | Protel extensions (`.gtl .g1 .g2 .gbl .gts .gbs .gto .gbo .gtp .gbp .gm1`) |
 | Format | 4.6, mm, X2 attributes and netlist attributes on, zones checked before plotting |
 | Origin | absolute (KiCad page origin); the article names no other origin, and the CPL uses the same coordinates |
@@ -82,7 +85,7 @@ packed in `out/swim-pacer-rev-a-gerbers.zip` (a test checks the zip against them
 | Drill | Excellon, mm, decimal, alternate oval mode, absolute origin, **PTH and NPTH in separate files** (`-PTH.drl`, `-NPTH.drl`), no map |
 | Gerber job file | **not produced**: KiCad's job file would claim three equal 0.2133 mm dielectrics, 1 oz inner copper and finish "None", because the board file has no physical stack-up section (see "Stack-up"). Stack-up and finish are set on the order form instead. |
 | BOM `out/bom-jlcpcb.csv` | columns `Comment, Designator, Footprint, JLCPCB Part #` (article, method 1), one row per LCSC number, 78 parts |
-| CPL `out/cpl-jlcpcb.csv` | columns `Designator, Mid X, Mid Y, Layer, Rotation`; coordinates in mm with the unit written (`135.0000mm`) so the unit cannot be misread (the pick-place page requires "Metric(mm)"); Layer `Top` / `Bottom`; both sides in one file; KiCad's rotation, no correction table. Mid Y is negative (KiCad's Y-up output, the same frame as the Gerbers); the placement preview shows whether every part lands on its pads |
+| CPL `out/cpl-jlcpcb.csv` | columns `Designator, Mid X, Mid Y, Layer, Rotation`; coordinates as plain numbers in mm (`135.0000`), exactly what KiCad's position file gives once its headers are renamed (the article's method 1; "Coordinates should be in millimetres"); Layer `Top` / `Bottom`; both sides in one file; KiCad's rotation, no correction table. Mid Y is negative (KiCad's Y-up output, the same frame as the Gerbers); the placement preview shows whether every part lands on its pads |
 
 Not in BOM and CPL (no part to place): J3 (Tag-Connect pads), J4–J7 (wire pads),
 TP1–TP5 (test pads) and the DNP spare positions C3, C5, R3, R5. The mounting holes
@@ -97,8 +100,9 @@ H1–H3 are board-only.
    wait until the parts are in your JLCPCB parts stock.
 3. On jlcpcb.com, start a PCB quote and upload `out/swim-pacer-rev-a-gerbers.zip`.
    Check the outline in the preview: 44 × 30 mm, rounded corners, 4 layers detected.
-4. Set the PCB options from the table above (layers 4, 0.8 mm, stack-up, ENIG,
-   quantity 5) and the panel options as support confirmed.
+4. Set the PCB options from the table above (layers 4, 0.8 mm, stack-up, ENIG)
+   and the panel as support confirmed: "Panel by JLCPCB" yes, columns (X) 2, rows
+   (Y) 2, quantity 2 (panels) — or the customer panel file and its quantity.
 5. Switch on "PCB Assembly", choose **Standard**, **both sides**, quantity, tooling
    holes and fiducials added by JLCPCB, and paste the order remark
    ("Panel and tabs"). Attach `out/panel-tabs.svg` (or a PDF/PNG of it) where the
@@ -120,67 +124,95 @@ H1–H3 are board-only.
 
 ### Panel and tabs
 
-Standard PCBA needs edge rails and fiducials and a single board of at least
-70 × 70 mm (capabilities page), so the 44 × 30 mm board must come in a panel.
-The board fixes where it may be held (`geometry.TAB_WINDOWS`, drawn on Cmts.User,
-`out/panel-tabs.svg`, front view = Gerber top view, origin top-left corner):
+**The requirement.** Each board is joined to the panel frame **only by two 5 mm
+break-off tabs (mouse bites)** at the windows recorded in `geometry.TAB_WINDOWS`
+(drawn on the board's Cmts.User layer and in `out/panel-tabs.svg`), with a routed
+gap everywhere else around the board. Frame and rails may surround the board on
+all sides, as the assembler's conveyor needs. No tab, mouse bite or V-cut anywhere
+else on the outline.
 
-- break-off tabs (5 mm, mouse bites) **only** at the top edge x 16.9–21.9 and
-  the left edge y 18.0–23.0;
-- rails or frame on the **top** and the **left** of each board;
-- **no** tab, mouse bite or V-cut on the right edge (J5/J6 wire-pad copper 0.35 mm
-  from it; U8 1.4 mm from it), on the bottom edge (J4/J7 pad copper 0.45 mm from
-  it), on the left edge at y 5–16.5 (U1's courtyard overhangs it) or anywhere
-  else on the top and left edges.
+| Tab | Board-local (front view, origin top-left, y down) | Gerber coordinates (top view, Y up) | In words |
+|---|---|---|---|
+| top edge | x 16.9–21.9, y 0 | X 116.9 to 121.9 at Y −100.0 | on the long edge at the display end, 16.9 mm from the left (antenna) corner, 22.1 mm from the right corner |
+| left edge | x 0, y 18.0–23.0 | X 100.0, Y −118.0 to −123.0 | on the short edge at the antenna end, 7.0–12.0 mm above the bottom edge |
 
-What JLCPCB's documentation says, and does not say:
+Why nowhere else: the right edge carries the J5/J6 wire-pad copper 0.35 mm from it
+and U8 1.4 mm from it; the bottom edge the J4/J7 pad copper 0.45 mm from it; U1's
+courtyard overhangs the left edge at y 5–16.5; the top edge right of the window is
+the OLED flex fold (x 22.1–37.6), left of it H3. Both windows have no part within
+2 mm and no copper within 0.5–1 mm of the edge (Task 7).
 
-- "Panel by JLCPCB" with edge rails puts fiducials and tooling holes on the rails
-  (PCB-Panelization page). Recommended: 5 mm rails, 2 mm tooling holes, 1 mm
-  fiducials 3.85 mm from the panel edge (process-edge page).
-- No page found describes how a customer chooses the tab positions in a
-  "Panel by JLCPCB" order, and the remark field is not documented for this.
-- The mouse-bite guide says: "For panels supplied as gerber files, we follow the
-  file's specifications"; for text descriptions or outline drawings without
-  Gerbers JLCPCB "make[s] our own adjustments for non-compliant positions (such as
-  mouse bites, connection positions, clearances, etc.)". So a remark with a
-  drawing is **not** guaranteed to be followed; **the only documented way to get
-  exactly these tabs is a customer-supplied panel Gerber.**
+**Panel size and quantity** (JLCPCB pages above):
+
+- Standard PCBA needs a single board or panel of at least 70 × 70 mm with edge rails
+  and fiducials (capabilities page; panel 70 × 70 to 250 × 250 mm). Recommended
+  rails 5 mm, tooling holes 2 mm, fiducials 1 mm placed 3.85 mm from the panel edge
+  (process-edge page); typical routed gap 1.6–2 mm, minimum 1.2 mm (mouse-bite
+  guide).
+- One column is 44 + 2 × 2 (gaps) + 2 × 5 (rails) = 58 mm wide: too narrow, so two
+  columns. One row is 30 + 2 × 2 + 2 × 5 = 44 mm high: too low, so two rows. Two rows
+  are 2 × 30 + 3 × 2 + 2 × 5 = 76 mm plus any frame strip between them. **The
+  smallest panel is therefore 2 × 2 = 4 boards**, roughly 100 × 80 mm (each board
+  needs frame at its top and left tab, so frame strips also run between the boards;
+  the exact size is JLCPCB's or the panel file's).
+- "Panel by JLCPCB" is entered as rows (Y) and columns (X), and the order quantity
+  then counts **panels**: "If you set the panel configuration to 2 columns and 3 rows,
+  we will merge 6 small PCBs into 1 large panel", and an order of 10 gives "a total
+  of 10 big panels" (panel ordering page). The plan's 5 boards therefore mean
+  **2 panels = 8 boards**.
+- The same page says "For complex board outlines, you will need to panelize them
+  yourself"; whether a rounded rectangle with two fixed tab positions counts as
+  complex is not stated.
+
+**What the documentation leaves open.** No page describes how a customer chooses the
+tab positions in a "Panel by JLCPCB" order, and the remark field is not documented
+for this. The mouse-bite guide says: "For panels supplied as gerber files, we follow
+the file's specifications"; for text descriptions or outline drawings without
+Gerbers JLCPCB "make[s] our own adjustments for non-compliant positions (such as
+mouse bites, connection positions, clearances, etc.)". So a remark with a drawing is
+**not** guaranteed to be followed; **the only documented way to get exactly these
+tabs is a customer-supplied panel Gerber.**
 
 Before ordering, ask JLCPCB support (attach `out/panel-tabs.svg`):
 
-1. "Can 'Panel by JLCPCB' for a two-sided Standard PCBA order put mouse-bite tabs
-   only at the two places in the drawing, with rails only on the top and left of
-   each board, and will you send the panel drawing for approval before production?"
+1. "Can 'Panel by JLCPCB' (2 columns × 2 rows) for a two-sided Standard PCBA order
+   join each board to the frame only by mouse-bite tabs at the two places in the
+   drawing, with a routed gap everywhere else, and will you send the panel drawing
+   for approval before production?"
 2. "Is a 44 × 30 mm, 0.8 mm board held by only these two 5 mm tabs acceptable for
    two-sided stencil printing and placement? If you need more support, where?"
    (There is no other place for a tab; if they insist on more, stop and ask for a
    board change.)
-3. "If not: do you accept a customer panel Gerber for Standard PCBA, and what panel
-   size and number of boards do you want?"
-4. "Where do I attach the drawing (remark field, file upload, e-mail)?"
+3. "Does the PCB quantity count panels (2 panels = 8 boards), is 2 panels allowed,
+   and does the PCBA quantity count panels or boards? Can single boards of a panel
+   stay unassembled?"
+4. "Is this rounded outline a 'complex board outline' that I must panelize myself?
+   If so, do you accept a customer panel Gerber for Standard PCBA, and in what size?"
+5. "Where do I attach the drawing (remark field, file upload, e-mail)?"
 
-If support confirms question 1, order "Panel by JLCPCB" with this remark:
+If support confirms questions 1 and 4 ("Panel by JLCPCB" is fine), order it with
+this remark:
 
-> Panel by JLCPCB with edge rails. Rails/frame only on the TOP and LEFT side of
-> each board (Gerber top view). Break-off tabs with mouse bites ONLY at two places
-> per board: top edge x 16.9-21.9 mm and left edge y 18.0-23.0 mm, measured from
-> the board's top-left corner in the top view (attached panel-tabs drawing; also
-> drawn on layer Cmts.User). NO tabs, mouse bites or V-cut anywhere else, in
-> particular not on the right edge, not on the bottom edge and not on the left edge
-> above y 18.0 mm: pads are 0.35-0.45 mm from those edges and a module overhangs
-> the left edge. Please send the panel drawing for approval before production.
+> Panel by JLCPCB, 2 x 2 boards per panel, edge rails as you need them. Each board
+> is joined to the frame ONLY by two mouse-bite tabs of 5 mm, with a routed gap
+> everywhere else: tab 1 on the long edge at Gerber Y -100.0 from X 116.9 to
+> 121.9 mm (16.9 mm from the top-left corner); tab 2 on the short edge at Gerber
+> X 100.0 from Y -118.0 to -123.0 mm (7-12 mm above the bottom-left corner). See the
+> attached panel-tabs drawing (also on layer Cmts.User). NO other tabs, mouse bites
+> or V-cut anywhere on the board outline: pads are 0.35-0.45 mm from the other
+> edges and a module overhangs the left edge. Please send the panel drawing for
+> approval before production.
 
 If support does not confirm it, a **customer panel Gerber** is needed. It was not
 made in Task 8 (no panelising tool is installed); it is a follow-up job. It must
 contain, from the JLCPCB pages above: a panel of at least 70 × 70 mm and at most
-250 × 250 mm (Standard PCBA panel size); 5 mm rails with 2 mm tooling holes and
-1 mm fiducials 3.85 mm from the panel edge (or "added by JLCPCB" if support allows);
-each board joined to the frame only by the two 5 mm tabs above; mouse bites of
-0.60 mm holes, 5–8 per set, 0.35–0.4 mm edge to edge (0.3 mm minimum); routed gaps
-of 1.6–2 mm (1.2 mm minimum) everywhere else; the frame on the top and left of each
-board; all board layers repeated per board. The CPL then needs the coordinates of
-every board in the panel (or JLCPCB's confirmation that they step it themselves).
+250 × 250 mm; 5 mm rails with 2 mm tooling holes and 1 mm fiducials 3.85 mm from
+the panel edge (or "added by JLCPCB" if support allows); each board joined to the
+frame only by the two 5 mm tabs above; mouse bites of 0.60 mm holes, 5–8 per set,
+0.35–0.4 mm edge to edge (0.3 mm minimum); routed gaps of 1.6–2 mm (1.2 mm minimum)
+everywhere else; all board layers repeated per board. The CPL then needs the
+coordinates of every board in the panel (or JLCPCB's confirmation that they step
+it themselves).
 
 ## Board setup and design rules (Task 6)
 
@@ -358,9 +390,14 @@ All in one place; each one costs a re-spin if it is wrong.
 5. **X7R instead of C0G on the Qi capacitors.** TI recommends C0G; X7R was accepted because C0G at 47 nF only exists in packages taller than the 1.0 mm back-side limit. X7R loses capacitance with DC bias and temperature (`parts.md`).
 6. **Single OUT via at U3.** VQI_5V leaves U3 through one via to C15/C16 on the front; add a second via in a later revision if VQI_5V rings on the bench (Task 7 review).
 7. **Crystal and antenna untested.** Y1 (32.768 kHz) with its 20 pF load capacitors and the module antenna near the left edge (tab rest at y 18–23) are not verified on hardware; check LFXO start-up and BLE range on the first board.
-8. **Panel tabs** (above): JLCPCB's documentation does not promise tab positions for its own panelisation; get support's answer first.
-9. **U1 availability:** pre-order or consignment (above).
-10. **Independent review.** The schematic and layout were made and reviewed with automated checks and AI-assisted reviews only. Have someone with PCB design experience review the schematic (`out/swim-pacer-rev-a-schematic.pdf`) and the layout (`out/routed-*.svg`, `out/board-*.png`) before money is spent.
+8. **Panel tabs and quantity** ("Panel and tabs"): JLCPCB's documentation does not promise tab positions for its own panelisation, and the panel quantity rules need support's confirmation; get support's answer first.
+9. **U1 availability:** pre-order or consignment ("Order settings").
+10. **Stack-up name** JLC04081H-3313 is not on a JLCPCB text page; confirm it on the order form ("Order settings", "Stack-up").
+11. **Placement preview is mandatory before paying** ("Ordering steps", step 8; `out/placement-check.md`): JLCPCB does not document how it reads KiCad's rotations (bottom side included) or the CPL frame; only the preview shows whether every part sits right.
+12. **Paste on the DNP spares** C3, C5, R3, R5 is in the stencil on purpose ("Files and export settings").
+13. **Enclosure must back the board behind the button row**, or C15/C16 next to SW2/SW3 can crack ("Battery and mechanical requirements").
+14. **Battery insulating sheet and spacer frame are mandatory** ("Battery and mechanical requirements").
+15. **Independent review.** The schematic and layout were made and reviewed with automated checks and AI-assisted reviews only. Have someone with PCB design experience review the schematic (`out/swim-pacer-rev-a-schematic.pdf`) and the layout (`out/routed-*.svg`, `out/board-*.png`) before money is spent.
 
 ## Battery and mechanical requirements
 
@@ -374,7 +411,7 @@ All in one place; each one costs a re-spin if it is wrong.
 | Item | Notes |
 |---|---|
 | OLED panel EastRising ER-OLED0.96-1.3W | plugs into J1; buydisplay.com, not stocked by LCSC (`parts.md`, OLED panel) |
-| 1S LiPo 150–250 mAh with protection PCB and a JST SH 2-pin plug | J2; housing SHR-02V-S(-B), contacts SSH-003T-P0.2 (`parts.md`, battery connector). **Check polarity**: J2 pad 1 = VBAT (+); the "+" / "−" marks on the back silkscreen sit next to the pads and end up under the connector body, so check against `out/placement-check.md` (J2 row) or the continuity of TP1 to J2 pad 1 |
+| 1S LiPo 150–250 mAh with protection PCB and a JST SH 2-pin plug | J2; housing SHR-02V-S(-B), contacts SSH-003T-P0.2 (`parts.md`, battery connector). **Check polarity**: J2 pad 1 = VBAT (+) is the contact nearer the display edge (y 26.2, pad 2 at y 27.2). The "+" / "−" marks on the back silkscreen lie inside the connector body outline and are hidden once J2 is fitted; only "VBAT" beside it stays visible. Confirm with a continuity check from TP1 (VBAT) to the J2 contact before plugging in |
 | 10 kΩ NTC, β 3370 (Semitec 103AT-2 or Mitsubishi TH05-3H103F) | wired to J7 and taped to the cell; without it the charger does not charge (by design) |
 | Qi receiver coil 22–25 mm with ferrite | wired to J4; reference TDK WR222230-26M8-G (LCSC C3606555), candidates in `parts.md` |
 | Ferrite sheet covering the whole cavity floor | between coil and battery (spec, "Nothing conductive between the Qi coil and the charging pad") |
@@ -405,7 +442,9 @@ cell is fitted.
    only the charger's output with 1 µF on it; with no NTC fitted the charger also
    stays off by design (cold pending, `parts.md` U4). The design does not support
    running from the pad alone (plan, Review Focus 4).
-4. **Battery in:** first check the plug's polarity against J2 (pad 1 = +); ideally
+4. **Battery in:** first find J2's + contact (the one nearer the display edge; it
+   beeps to TP1 on the continuity tester) and check the cell lead order in the plug
+   against it; do not rely on the silkscreen "+" (hidden under the connector); ideally
    use a current-limited supply (3.7 V, limit 50 mA) on J2 for the first power-up.
 5. **3.0 V rail** at TP3: about 3.0 V (U5, TPS7A0230; the output tolerance is in its datasheet, SBVS277C).
 6. **SWD flash** through J3 with the TC2030-NL cable. The first flash must also
@@ -493,17 +532,26 @@ this` is suppressed by `checks/kicad_env.py`, which every pcbnew script imports.
 $KIPY scripts/export_fab.py
 ```
 
+The suite exports the schematic netlist to `build/netlist.xml` inside the checkout
+(`build/` is git-ignored) and reads it for the netlist checks.
+
 `checks/test_outputs.py` checks these files: all 11 Gerber layers and both drill
 files present, no job file, the zip equal to the files on disk, no timestamps,
 BOM / CPL / position file against the netlist's fitted set (78 parts) and the board
-(side, position, rotation), every BOM line with an LCSC number, the placement
-check and the panel drawing, and a Gerber sanity pass: outline 44 × 30 mm at the
-absolute origin, drill hits = vias + pad holes on the board (212 vias + 6
-non-plated holes: H1–H3 and J3's three guide holes; no plated pad holes), vias
-tented (no via position in either mask layer), In1/In2 not empty, no In1 copper at x < 4.15
-(antenna band). Running `export_fab.py` twice gives byte-identical files except
-the two PNG renders (KiCad's ray tracer does not give identical bytes; the test
-only checks their size).
+(side, position, rotation from pcbnew; CPL values plain numbers), every BOM line
+with an LCSC number, every placement-check row against pcbnew (pin-1 pad, net,
+position, direction, rotation), the paste layers (fitted parts per side plus the
+DNP spares C3, C5, R3, R5; nothing on J3, J4–J7, TP1–TP5), the panel drawing and
+the README remark (tabs in Gerber coordinates, "only by two" tabs), and a Gerber
+sanity pass: outline 44 × 30 mm at the absolute origin, drill hits = vias + pad
+holes on the board (212 vias + 6 non-plated holes: H1–H3 and J3's three guide
+holes; no plated pad holes), vias tented (no via inside a mask opening), the U4/U8
+DSBGA mask openings 0.27–0.29 mm on 0.23 mm lands, all four copper layers not
+empty and with no coordinate at x < 4.15 (antenna band). Running `export_fab.py`
+twice gives byte-identical files except the two PNG renders (KiCad's ray tracer
+does not give identical bytes; the test only checks their size). The B_Cu Gerber
+comes from KiCad's zone check before plotting and can differ from the stored fill
+by a few polygon vertices (the reviewer saw 3); the stored fill passes DRC.
 
 ### What is in out/
 
@@ -542,6 +590,7 @@ catalogue (2026-12-30).
   - Battery sense: VBAT_SENSE_EN high only while measuring (the divider draws about 63 µA while on).
   - IMU BMI270 suspended in sleep (the sleep budget counts 3.5 µA for it).
 - **4 copper layers instead of 2** (see "Stack-up").
+- **Solder paste on the DNP spares C3, C5, R3, R5.** The back stencil prints paste on their pads (KiCad 10's Gerber export cannot leave it out; the Gerbers are not edited by hand). Harmless, and it eases fitting a spare later ("Files and export settings").
 - **IMU not at the board centre.** The plan asks for U2 "near the board centre"; it sits at (9.8, 10.4) mm under U1, out from under the battery (review 2026-12-30: the cell must not press on the IMU). The requirement is relaxed to "≥ 5 mm from any edge and hole" (checked); firmware remaps the axes anyway.
 
 Details in `parts.md`, section "Constraints for later tasks".

@@ -66,6 +66,33 @@ def gerber(suffix):
     return next(p for p in (OUT / "gerbers").iterdir() if p.name.endswith(suffix))
 
 
+def regions(path):
+    """Bounding boxes (x0, y0, x1, y1) in mm of every G36/G37 region of a Gerber file."""
+    boxes = []
+    for block in re.findall(r"(?s)G36\*(.*?)G37\*", path.read_text()):
+        xs, ys = zip(*[(int(a) / 1e6, int(b) / 1e6) for a, b in re.findall(r"(?m)^X(-?\d+)Y(-?\d+)", block)])
+        boxes.append((min(xs), min(ys), max(xs), max(ys)))
+    return boxes
+
+
+def components(path):
+    """References named by %TO.C,<ref>*% object attributes in a Gerber file."""
+    return set(re.findall(r"%TO\.C,([^*]+)\*%", path.read_text()))
+
+
+def side(ref):
+    return "front" if B.FindFootprintByReference(ref).GetLayer() == pcbnew.F_Cu else "back"
+
+
+def first_pad(fp):
+    pads = {p.GetNumber(): p for p in fp.Pads() if p.GetNumber()}
+    return pads.get("1") or pads["A1"]
+
+
+def norm_angle(a):
+    return round(float(a)) % 360
+
+
 class Outputs(unittest.TestCase):
     def test_gerbers_and_drill(self):
         names = {p.name for p in (OUT / "gerbers").iterdir()}
@@ -137,17 +164,49 @@ class Assembly(unittest.TestCase):
             want = "Top" if fp.GetLayer() == pcbnew.F_Cu else "Bottom"
             self.assertEqual(want, r["Layer"], ref)
             self.assertEqual(want.lower(), pos[ref]["Side"], ref)
-            x, y = float(r["Mid X"].removesuffix("mm")), float(r["Mid Y"].removesuffix("mm"))
-            self.assertTrue(r["Mid X"].endswith("mm") and r["Mid Y"].endswith("mm"), ref)
+            # plain numbers in mm, as KiCad's .pos with renamed headers (JLCPCB KiCad article)
+            self.assertRegex(r["Mid X"], r"^-?\d+\.\d{4}$", ref)
+            self.assertRegex(r["Mid Y"], r"^-?\d+\.\d{4}$", ref)
+            x, y = float(r["Mid X"]), float(r["Mid Y"])
             p = fp.GetPosition()
             self.assertAlmostEqual(mm(p.x), x, delta=0.001, msg=ref)
             self.assertAlmostEqual(-mm(p.y), y, delta=0.001, msg=ref)   # Y up, as the Gerbers
-            self.assertAlmostEqual(float(pos[ref]["Rot"]), float(r["Rotation"]), delta=0.001, msg=ref)
+            self.assertEqual(norm_angle(fp.GetOrientationDegrees()), norm_angle(r["Rotation"]), ref)
 
     def test_placement_check(self):
         text = (OUT / "placement-check.md").read_text()
+        ox, oy = G.ORIGIN
         for ref in ORIENTATION_CRITICAL:
-            self.assertRegex(text, rf"(?m)^\| {ref} \|", ref)
+            m = re.search(rf"(?m)^\| {ref} \|(.*)\|$", text)
+            self.assertTrue(m, ref)
+            cells = [c.strip() for c in m.group(1).split("|")]
+            fp = B.FindFootprintByReference(ref)
+            pad = first_pad(fp)
+            p, c = pad.GetPosition(), fp.GetPosition()
+            px, py = mm(p.x) - ox, mm(p.y) - oy
+            self.assertEqual(side(ref), cells[1], ref)
+            self.assertEqual(norm_angle(fp.GetOrientationDegrees()), norm_angle(cells[2]), ref)
+            self.assertTrue(cells[4].startswith(pad.GetNumber() + " "), (ref, cells[4]))
+            self.assertIn(netlist.normalise(pad.GetNetname()), cells[4], ref)
+            self.assertEqual(f"({px:.2f}, {py:.2f})", cells[5], ref)
+            dx, dy = px - (mm(c.x) - ox), py - (mm(c.y) - oy)
+            if abs(dy) >= 0.05:
+                self.assertIn("top" if dy < 0 else "bottom", cells[6], ref)
+            if abs(dx) >= 0.05:
+                self.assertIn("left" if dx < 0 else "right", cells[6], ref)
+        self.assertNotIn("Before ordering", text)
+        d4 = re.search(r"(?m)^\| D4 \|.*$", text).group(0)
+        for net in ("GND", "V3V0", "PIEZO_DRV"):
+            self.assertIn(net, d4)
+
+    def test_paste(self):
+        # review I-2: paste for every fitted part on its side, plus the DNP spares C3, C5, R3,
+        # R5 on the back (kept on purpose, README); never on wire pads, test points or J3
+        expect = {"front": set(), "back": {"C3", "C5", "R3", "R5"}}
+        for ref in fitted():
+            expect[side(ref)].add(ref)
+        self.assertEqual(expect["front"], components(gerber("F_Paste.gtp")))
+        self.assertEqual(expect["back"], components(gerber("B_Paste.gbp")))
 
 
 class Panel(unittest.TestCase):
@@ -157,6 +216,20 @@ class Panel(unittest.TestCase):
             self.assertIn(f"{lo:.1f}", svg, edge)
             self.assertIn(f"{hi:.1f}", svg, edge)
         self.assertIn("no tab", svg.lower())
+        self.assertIn("ONLY by the two", svg)          # review I-4: joined only at the tabs
+        self.assertNotRegex(svg, r"(?i)rails? only|on the TOP|on the LEFT")
+        (t_lo, t_hi), (l_lo, l_hi) = [(lo, hi) for _, lo, hi in G.TAB_WINDOWS]
+        x0, y0 = G.ORIGIN                              # Gerber coordinates (review M-1)
+        self.assertIn(f"X {x0 + t_lo:.1f} to {x0 + t_hi:.1f} at Y {-y0:.1f}", svg)
+        self.assertIn(f"Y {-y0 - l_lo:.1f} to {-y0 - l_hi:.1f}", svg)
+
+    def test_readme_remark(self):
+        text = (PROJECT / "README.md").read_text()
+        remark = "\n".join(l[2:] for l in text.splitlines() if l.startswith("> "))
+        self.assertIn("ONLY by two", remark)
+        self.assertNotRegex(remark, r"(?i)rails?/frame only|only on the TOP")
+        self.assertIn("116.9", remark)
+        self.assertIn("-118.0", remark)
 
 
 class GerberSanity(unittest.TestCase):
@@ -175,20 +248,36 @@ class GerberSanity(unittest.TestCase):
         self.assertEqual(vias + holes, hits)
 
     def test_vias_tented(self):
-        # Task 7: all vias covered by mask on both sides, so no mask opening at a via
-        mask = gerber("F_Mask.gts").read_text() + gerber("B_Mask.gbs").read_text()
+        # Task 7: all vias covered by mask on both sides. KiCad writes mask openings as
+        # regions; no via centre may lie inside any opening's bounding box.
+        boxes = regions(gerber("F_Mask.gts")) + regions(gerber("B_Mask.gbs"))
+        self.assertGreater(len(boxes), 300)
         for t in B.GetTracks():
             if t.GetClass() == "PCB_VIA":
-                p = t.GetPosition()
-                key = f"X{round(mm(p.x) * 1e6)}Y{-round(mm(p.y) * 1e6)}D"
-                self.assertNotIn(key, mask, key)
+                x, y = mm(t.GetPosition().x), -mm(t.GetPosition().y)
+                inside = [b for b in boxes if b[0] < x < b[2] and b[1] < y < b[3]]
+                self.assertEqual([], inside, (x, y))
 
-    def test_inner_layers(self):
-        for suffix in ("In1_Cu.g1", "In2_Cu.g2"):
-            self.assertGreater(len(coords(gerber(suffix))), 1000, suffix)
+    def test_dsbga_mask_openings(self):
+        # U4/U8: 0.23 mm lands, 0.025 mm mask expansion per side -> about 0.28 mm openings
+        boxes = regions(gerber("B_Mask.gbs"))
+        for ref in ("U4", "U8"):
+            for pad in B.FindFootprintByReference(ref).Pads():
+                if not pad.GetNumber():
+                    continue
+                self.assertAlmostEqual(0.23, mm(pad.GetSize().x), delta=0.001)
+                x, y = mm(pad.GetPosition().x), -mm(pad.GetPosition().y)
+                hit = [b for b in boxes if abs((b[0] + b[2]) / 2 - x) < 0.01 and abs((b[1] + b[3]) / 2 - y) < 0.01]
+                self.assertEqual(1, len(hit), (ref, pad.GetNumber()))
+                w, h = hit[0][2] - hit[0][0], hit[0][3] - hit[0][1]
+                self.assertTrue(0.27 <= w <= 0.29 and 0.27 <= h <= 0.29, (ref, pad.GetNumber(), w, h))
+
+    def test_copper_layers(self):
         band = G.ORIGIN[0] + G.ANT_KEEPOUT[2]
-        xs = [x for x, _ in coords(gerber("In1_Cu.g1"))]
-        self.assertGreaterEqual(min(xs), band - 1e-6, "In1 copper in the antenna band")
+        for suffix in ("F_Cu.gtl", "In1_Cu.g1", "In2_Cu.g2", "B_Cu.gbl"):
+            xs = [x for x, _ in coords(gerber(suffix))]
+            self.assertGreater(len(xs), 1000, suffix)
+            self.assertGreaterEqual(min(xs), band - 1e-6, f"{suffix}: copper in the antenna band")
 
 
 if __name__ == "__main__":

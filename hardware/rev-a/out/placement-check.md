@@ -16,33 +16,37 @@ Coordinates: board-local mm, origin top-left corner in the front view
 
 | Ref | Package | Side | CPL rotation | Centre (x, y) | Pin 1 pad | Pin 1 at (x, y) | Pin 1 in front view | Pin 1 seen from the back |
 |---|---|---|---|---|---|---|---|---|
-| D1 | LED_0603_1608Metric | front | -90 | (15.30, 19.40) | 1 (K, net GND) | (15.30, 18.61) | top | – |
-| D2 | D_SOD-882 | back | -90 | (38.45, 14.40) | 1 (K, net /power/VBAT) | (38.45, 14.05) | top | top |
-| D4 | SOT-523 | back | 180 | (38.10, 20.00) | 1 | (38.75, 19.50) | top-right | top-left |
-| Q1 | SOT-883 | back | 0 | (39.00, 16.50) | 1 (G, net /feedback/MOTOR_EN) | (38.65, 16.72) | bottom-left | bottom-right |
-| Q2 | SOT-883 | back | 180 | (7.20, 10.30) | 1 (G, net /power/Q2_GATE) | (7.55, 10.08) | top-right | top-left |
-| Q3 | SOT-883 | back | 0 | (7.20, 8.70) | 1 (G, net /power/VBAT_SENSE_EN) | (6.85, 8.92) | bottom-left | bottom-right |
+| D1 | LED_0603_1608Metric | front | -90 | (15.30, 19.40) | 1 (K, net GND); other pins: 2 Net-(D1-A) | (15.30, 18.61) | top | – |
+| D2 | D_SOD-882 | back | -90 | (38.45, 14.40) | 1 (K, net VBAT); other pins: 2 MOTOR_N | (38.45, 14.05) | top | top |
+| D4 | SOT-523 | back | 180 | (38.10, 20.00) | 1 (net GND); other pins: 2 V3V0, 3 PIEZO_DRV | (38.75, 19.50) | top-right | top-left |
+| Q1 | SOT-883 | back | 0 | (39.00, 16.50) | 1 (G, net MOTOR_EN); other pins: 2 GND, 3 MOTOR_N | (38.65, 16.72) | bottom-left | bottom-right |
+| Q2 | SOT-883 | back | 180 | (7.20, 10.30) | 1 (G, net Q2_GATE); other pins: 2 VBAT, 3 VBAT_SENSE_TOP | (7.55, 10.08) | top-right | top-left |
+| Q3 | SOT-883 | back | 0 | (7.20, 8.70) | 1 (G, net VBAT_SENSE_EN); other pins: 2 GND, 3 Q2_GATE | (6.85, 8.92) | bottom-left | bottom-right |
 | U1 | Raytac_MDBT50Q | front | 90 | (8.10, 10.75) | 1 (GND, net GND) | (4.35, 15.40) | bottom-left | – |
 | U2 | Bosch_LGA-14_3x2.5mm_P0.5mm | back | 90 | (9.80, 10.40) | 1 (SDO, net GND) | (10.55, 11.66) | bottom-right | bottom-left |
 | U3 | Texas_VQFN-RHL-20 | back | 90 | (27.00, 25.20) | 1 (PGND, net GND) | (29.15, 25.95) | bottom-right | bottom-left |
-| U4 | Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm | back | 180 | (12.30, 26.50) | A1 (OUT, net /power/VBAT) | (12.50, 26.10) | top-right | top-left |
-| U5 | Texas_X2SON-4_1x1mm_P0.65mm | back | 0 | (13.00, 23.95) | 1 (OUT, net /mcu/V3V0) | (12.57, 24.28) | bottom-left | bottom-right |
-| U6 | Texas_USON-6_1x1.45mm_P0.5mm_SMD | back | 180 | (16.40, 18.60) | 1 (~{RST}, net /mcu/NRESET) | (16.67, 18.10) | top-right | top-left |
-| U7 | WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4mm | back | 180 | (15.75, 4.85) | 1 (~{CS}, net /mcu/QSPI_CS) | (18.41, 2.94) | top-right | top-left |
-| U8 | Texas_YFP0004_DSBGA-4_0.78x0.78mm_P0.4mm | back | 180 | (41.80, 8.40) | A1 (VOUT, net /sensors_ui/OLED_VBAT) | (42.00, 8.20) | top-right | top-left |
-| Y1 | Crystal_Epson_FC-12M_2.05x1.2mm | back | 90 | (16.95, 13.60) | 1 (1, net /mcu/XL1) | (16.95, 14.35) | bottom | bottom |
+| U4 | Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm | back | 180 | (12.30, 26.50) | A1 (OUT, net VBAT) | (12.50, 26.10) | top-right | top-left |
+| U5 | Texas_X2SON-4_1x1mm_P0.65mm | back | 0 | (13.00, 23.95) | 1 (OUT, net V3V0) | (12.57, 24.28) | bottom-left | bottom-right |
+| U6 | Texas_USON-6_1x1.45mm_P0.5mm_SMD | back | 180 | (16.40, 18.60) | 1 (~{RST}, net NRESET) | (16.67, 18.10) | top-right | top-left |
+| U7 | WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4mm | back | 180 | (15.75, 4.85) | 1 (~{CS}, net QSPI_CS) | (18.41, 2.94) | top-right | top-left |
+| U8 | Texas_YFP0004_DSBGA-4_0.78x0.78mm_P0.4mm | back | 180 | (41.80, 8.40) | A1 (VOUT, net OLED_VBAT) | (42.00, 8.20) | top-right | top-left |
+| Y1 | Crystal_Epson_FC-12M_2.05x1.2mm | back | 90 | (16.95, 13.60) | 1 (1, net XL1); other pins: 2 XL2 | (16.95, 14.35) | bottom | bottom |
 | J1 | Hirose_FH34SRJ-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal | front | 180 | (29.85, 11.47) | 1 (Pin_1, net GND) | (22.60, 12.72) | bottom-left | – |
-| J2 | JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal | back | -90 | (7.60, 26.70) | 1 (Pin_1, net /power/VBAT) | (5.60, 26.20) | top-left | top-right |
-| SW1 | SW_Push_Alps_SKRA_6.2x6.2mm | front | 180 | (9.80, 26.50) | 1 (1, net /mcu/BTN_LEFT) | (12.67, 28.50) | bottom-right | – |
-| SW2 | SW_Push_Alps_SKRA_6.2x6.2mm | front | 180 | (21.80, 26.50) | 1 (1, net /mcu/BTN_MID) | (24.67, 28.50) | bottom-right | – |
-| SW3 | SW_Push_Alps_SKRA_6.2x6.2mm | front | 180 | (33.80, 26.50) | 1 (1, net /mcu/BTN_RIGHT) | (36.68, 28.50) | bottom-right | – |
+| J2 | JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal | back | -90 | (7.60, 26.70) | 1 (Pin_1, net VBAT); other pins: 2 GND | (5.60, 26.20) | top-left | top-right |
+| SW1 | SW_Push_Alps_SKRA_6.2x6.2mm | front | 180 | (9.80, 26.50) | 1 (1, net BTN_LEFT) | (12.67, 28.50) | bottom-right | – |
+| SW2 | SW_Push_Alps_SKRA_6.2x6.2mm | front | 180 | (21.80, 26.50) | 1 (1, net BTN_MID) | (24.67, 28.50) | bottom-right | – |
+| SW3 | SW_Push_Alps_SKRA_6.2x6.2mm | front | 180 | (33.80, 26.50) | 1 (1, net BTN_RIGHT) | (36.68, 28.50) | bottom-right | – |
 
 Notes for the parts above:
 
 - D1 (LED) and D2 (Schottky): the pin named K is the cathode; the row says where it is.
-- D4 (BAS40-04T, two diodes in series): pin 3 is the common node (PIEZO_DRV).
-- J1 (FH34SRJ): pad 1 must be at the left in the front view (README, "Before ordering").
-- J2 (JST SH): pad 1 is VBAT (+); "+" and "-" are on the back silkscreen next to the pads.
+- D4 (BAS40-04T, two diodes in series): pin 1 GND, pin 2 V3V0, pin 3 the common node
+  (PIEZO_DRV); a wrong turn swaps GND and V3V0 across the clamp.
+- J1 (FH34SRJ): pad 1 must be at the left in the front view (README, "Known open risks
+  before ordering", item 1).
+- J2 (JST SH): pad 1 is VBAT (+), the contact nearer the display edge (y 26.2; pad 2 at
+  y 27.2). The "+" and "-" marks on the back silkscreen lie inside the connector body
+  outline and end up hidden under it; only the "VBAT" label beside it stays visible.
 - SW1–SW3: pads 1 and 2 (button net, bottom row) and pads 3 and 4 (GND, top row) are
   joined pairwise inside the switch, which is why the footprint gives each pair one net.
   A 90° turn in the preview would join the button net to GND (button always pressed);
