@@ -54,6 +54,18 @@ class Shells(unittest.TestCase):
             above = Pos(x, y, S.PILOT_TOP[name] + 0.05) * Cylinder(S.PILOT_D / 2, 0.9, align=B.UP)
             self.assertAlmostEqual(volume(self.front & above), above.volume, 2, name)
 
+    def test_cover_screws_have_room_for_metal_threads(self):
+        sunk, hole, length = S.INSERT_SUNK, S.INSERT_HOLE_D, S.INSERT_L
+        for x, y in P.SCREWS:
+            seat = Pos(x, y, S.SPLIT + sunk)
+            self.assertLess(volume(self.front & (seat * Cylinder(hole / 2 - 0.01, length, align=B.UP))), 1e-3)
+            wall = seat * (Cylinder(hole / 2 + S.INSERT_WALL - 0.02, length, align=B.UP) - Cylinder(hole / 2 + 0.01, length, align=B.UP))
+            self.assertAlmostEqual(volume(self.front & wall), wall.volume, 2, (x, y))
+        # The screw takes at least 1.5 times its diameter of thread and does not reach the bottom
+        tip = S.HEAD_DEPTH + S.COVER_SCREW_L
+        self.assertGreaterEqual(min(tip, S.SPLIT + sunk + length) - (S.SPLIT + sunk), 3.0)
+        self.assertGreater(S.SPLIT + S.SCREW_DEPTH, tip + 0.5)
+
     def test_seal_faces_are_whole(self):
         inner = P.CLEARANCE + P.INNER_LAND
         face = S._around_board(inner + P.GROOVE_W + P.OUTER_LAND, S.SPLIT, S.SPLIT + 0.5) - S._around_board(P.CLEARANCE, 0, 9)

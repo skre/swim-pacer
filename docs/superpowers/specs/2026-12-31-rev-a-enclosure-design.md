@@ -57,7 +57,7 @@ Anti-goals: a housing that seals only once; a boxy look; any step the user canno
 | Inner frame | PA12 or similar | holds the cell clear of the board, supports the board behind the buttons, holds the motor |
 | Back cover | as front shell | flat back, O-ring face, thin area under the coil |
 | O-ring cord or ring | soft elastomer, about 1.5 mm | single face seal |
-| Screws | M2 stainless, into inserts or tapped bosses | outside the seal |
+| Screws | cover: M2 stainless into brass inserts (user decision, for frequent opening); board: self-tapping | cover screws outside the seal |
 
 ## Shape and layout
 

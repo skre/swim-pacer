@@ -32,6 +32,11 @@ REST = (*P.to_device(39.5, 1.6), 2.4)           # corner without a screw: x, y, 
 # Seal and closing
 RING_GROOVE_DEPTH = 1.1                         # for a 1.5 mm ring
 COVER_HOLE_D, HEAD_DEPTH, SCREW_DEPTH = 2.2, 1.4, 6.0
+COVER_SCREW_L = 6.0                             # machine screw M2 x 6
+# Brass insert M2 x 4 as sold by ruthex (RX-M2x4, dealers' table): outside 3.6, hole 3.2, wall at
+# least 1.3. It sits below the seal face, in a recess that takes the plastic it pushes up.
+INSERT_HOLE_D, INSERT_L, INSERT_WALL = 3.2, 4.0, 1.3
+INSERT_SUNK, INSERT_RECESS_D = 0.5, 3.8
 TONGUE_W = 12.0
 
 # Back cover
@@ -85,7 +90,8 @@ def front_shell() -> Part:
         p -= at * Cylinder(PILOT_D / 2, PILOT_TOP[name] - BOARD_TOP, align=UP)
     p += Pos(*REST[:2], BOARD_TOP) * Cylinder(REST[2] / 2, CEILING + 0.2 - BOARD_TOP, align=UP)
     for x, y in P.SCREWS:
-        p -= Pos(x, y, SPLIT) * Cylinder(PILOT_D / 2, SCREW_DEPTH, align=UP)
+        p -= Pos(x, y, SPLIT) * Cylinder(INSERT_HOLE_D / 2, SCREW_DEPTH, align=UP)
+        p -= Pos(x, y, SPLIT) * Cylinder(INSERT_RECESS_D / 2, INSERT_SUNK, align=UP)
     # Slot for the tongue: the cover goes in 0.8 mm to the right, then slides under the edge
     p -= _block(-28.6, -TONGUE_W / 2 - 0.3, -26.35, TONGUE_W / 2 + 0.3, SPLIT - 1, 5.3)
     p -= _block(-29.4, -TONGUE_W / 2 - 0.3, -26.35, TONGUE_W / 2 + 0.3, 3.9, 5.3)

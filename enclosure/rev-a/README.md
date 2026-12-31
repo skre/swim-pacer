@@ -14,6 +14,12 @@ Design: `docs/superpowers/specs/2026-12-31-rev-a-enclosure-design.md`.
 `scripts/shells.py`. `opened.step` shows both insides, `section.step` the closed device cut through
 the middle button with stand-ins for board, display, switches, cell and coil. Still missing: inner
 frame, window, button insert, ribs. Known flaw: the screw heads cut into the rounded back rim.
+
+The cover is held by six machine screws M2 × 6 in brass inserts M2 × 4 (outside 3.6 mm), so it can be
+opened often. Press the inserts in with an ordinary soldering iron, or drill the holes to 3.7 mm and
+glue them in with epoxy (thread kept free of glue). Either way they end 0.5 mm below the face, and
+nothing may stand proud where the seal lies. Try it on a printed test piece first. The three screws
+that hold the board cut their own thread in the plastic and are meant to stay in.
 Sizes change after the wear test.
 
 ![Both insides](draft/opened.png)
