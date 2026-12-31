@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 Stefan Kremer
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { describe, expect, test } from 'vitest';
+import { arrange, overview, titleOf, toEntry, trend, type Entry } from '../src/lib/library';
+import { kpis } from '../src/lib/metrics';
+import { parseLog } from '../src/lib/log';
+import { detect } from '../src/lib/detect';
+import { propose } from '../src/lib/sections';
+
+const now = new Date(2026, 11, 31, 8);
+const none = kpis([], [], 25, null).values;
+/** One length of 25 m in `time` seconds with `strokes` strokes. */
+function entry(name: string, date: Date, time = 20, strokes = 14, duration = time): Entry {
+  const kpi = kpis([{ id: 's1', start: 0, end: time, kind: 'kraul', lengths: 1, note: '', source: 'proposed' }],
+    Array.from({ length: strokes }, (_, i) => ((i + 0.5) * time) / strokes), 25, null).values;
+  return { id: `${name}${+date}`, name, title: titleOf(name), date, dateEstimated: false, transferId: '', duration, tag: '25m', kpis: kpi, lengths: 1 };
+}
+const names = (groups: ReturnType<typeof arrange>) => groups.map((g) => [g.heading, g.entries.map((e) => e.title)]);
+
+test('titles', () => {
+  expect(['swim_003_25m.csv', 'swim_012_ow.csv', 'Training Montag.csv'].map(titleOf)).toEqual(['Aufnahme 3', 'Aufnahme 12', 'Training Montag']);
+});
+
+describe('arrange', () => {
+  test('groups by local day, newest first, higher numbers first', () => {
+    const list = [
+      entry('swim_001_25m.csv', new Date(2026, 11, 30, 23, 59)), entry('swim_002_25m.csv', new Date(2026, 11, 31, 0, 1)),
+      entry('swim_009_25m.csv', new Date(2026, 11, 29, 9)), entry('swim_010_25m.csv', new Date(2026, 11, 29, 9)),
+      entry('swim_001_25m.csv', new Date(2025, 11, 31)),
+    ];
+    expect(names(arrange(list, 'date', now))).toEqual([
+      ['Heute', ['Aufnahme 2']], ['Gestern', ['Aufnahme 1']],
+      ['Dienstag, 29. Dezember', ['Aufnahme 10', 'Aufnahme 9']], ['Mittwoch, 31. Dezember 2025', ['Aufnahme 1']]]);
+  });
+  test('the day the clocks change is one day', () => {
+    const list = [entry('swim_001_25m.csv', new Date(2026, 9, 25, 0, 30)), entry('swim_002_25m.csv', new Date(2026, 9, 25, 23, 30))];
+    expect(arrange(list, 'date', new Date(2026, 9, 26, 0, 10)).map((g) => [g.heading, g.entries.length])).toEqual([['Gestern', 2]]);
+  });
+  test('other orders have one group without a heading, missing values last', () => {
+    const a = entry('swim_001_25m.csv', now, 20, 10, 30);
+    const b = entry('swim_002_25m.csv', now, 20, 15, 20);
+    const c = { ...entry('swim_003_25m.csv', now, 20, 1, 50), kpis: none };
+    expect(names(arrange([a, c, b], 'spm', now))).toEqual([[null, ['Aufnahme 2', 'Aufnahme 1', 'Aufnahme 3']]]);
+    expect(names(arrange([a, c, b], 'duration', now))).toEqual([[null, ['Aufnahme 3', 'Aufnahme 1', 'Aufnahme 2']]]);
+    expect(arrange([], 'date', now)).toEqual([]);
+  });
+});
+
+describe('overview', () => {
+  test('adds up and weights by time instead of averaging averages', () => {
+    const o = overview([entry('a.csv', now, 10, 10), entry('b.csv', now, 30, 10)], 'all', now);
+    expect(o).toMatchObject({ sessions: 1, swimTime: 40, distance: 50, spm: 30, pace100: 80, distancePerStroke: 2.5 });
+  });
+  test('7 days are today and the six before', () => {
+    const list = [0, 6, 7].map((d) => entry('a.csv', new Date(2026, 11, 31 - d, 7)));
+    expect(overview(list, 7, now).sessions).toBe(2);
+    expect(overview(list, 30, now).sessions).toBe(3);
+  });
+  test('nothing recorded', () => {
+    expect(overview([], 7, now)).toMatchObject({ sessions: 0, swimTime: 0, distance: null, spm: null, pace100: null });
+  });
+});
+
+test('trend has one weighted value per day in order, without days that lack it', () => {
+  const list = [
+    entry('a.csv', new Date(2026, 11, 30, 9), 10, 10), entry('b.csv', new Date(2026, 11, 30, 18), 30, 10),
+    entry('c.csv', new Date(2026, 11, 28, 9), 20, 10), { ...entry('d.csv', new Date(2026, 11, 29)), kpis: none },
+  ];
+  expect(trend(list, 'spm', 30, now).map((p) => [p.day.getDate(), p.value])).toEqual([[28, 30], [30, 30]]);
+  expect(trend(list, 'swolf', 30, now).map((p) => p.value)).toEqual([30, 30]);
+});
+
+test('an entry is computed from the stored recording', () => {
+  const raw = '# tag=25m\nt_ms,ax,ay,az,gx,gy,gz,temp_c\n' + Array.from({ length: 1001 }, (_, i) => `${i * 20},0,0,1,${(150 * Math.sin((i / 50) * 4.4)).toFixed(1)},0,0,20`).join('\n');
+  const rec = parseLog(raw);
+  const labels = propose(detect(rec), 0, 20, 25);
+  const e = toEntry({ id: 'x', name: 'swim_004_25m.csv', raw, date: now.toISOString(), dateEstimated: true, transferId: 't', labels }, null);
+  expect(e).toMatchObject({ title: 'Aufnahme 4', duration: 20, tag: '25m', lengths: 1, dateEstimated: true });
+  expect(e.kpis.distance).toBe(25);
+  expect(e.kpis.spm).toBeGreaterThan(38);
+});
