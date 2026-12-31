@@ -16,7 +16,7 @@ Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 |---|---|
 | Field-data logger (`firmware/m5sticks3-log/`) | working, used for pool recordings |
 | Analysis tools (`tools/`) | working; prototype of the on-device stroke and turn detection |
-| Rev A board (`hardware/rev-a/`) | in design: schematic finished, board placed and routed, routing under review; fabrication files not yet generated; nothing ordered or built |
+| Rev A board (`hardware/rev-a/`) | designed: schematic, placement, routing and fabrication files are finished and checked by automated tests and reviews; final review of the whole design in progress; nothing ordered or built |
 | Enclosure (`enclosure/`) | not started; requirements collected |
 | Product firmware (`firmware/nrf52-pacer/`) | not started; notes collected |
 | Web app (`webapp/`) | not started; notes collected |
