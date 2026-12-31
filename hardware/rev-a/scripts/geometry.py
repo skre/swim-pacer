@@ -131,6 +131,33 @@ HOLES = {"H1": (40.6, 26.6), "H2": (10.75, 20.0), "H3": (9.8, 2.5)}
 HOLE_HEAD_KEEPOUT_R = 2.0        # no copper under the screw head (1.75) + 0.25
 BOSS_R = 2.5                     # enclosure boss under the board (back): no parts
 
+# ------------------------------------------------------------------ panel tabs (Task 7 review, I4)
+# Break-off tab windows on the top edge (x ranges, board-local). Controller ruling: two 5 mm
+# windows on the top edge, outside the flex fold (FLEX_X), the 6 mm corner radii and H3. The
+# straight top edge between H3's courtyard (x 11.84) and the fold (x 22.1) is 10.3 mm long,
+# less than two windows with their 1 mm margins (2 x 7 mm), so only ONE window fits there;
+# the second tab needs a controller decision (README, "Before ordering").
+TAB_WINDOWS = [(16.9, 21.9)]
+TAB_W = 5.0
+TAB_MARGIN = 1.0                 # keep-out extends this far either side of a window
+TAB_COURTYARD = 2.0              # no courtyard closer to the edge inside window + margin
+TAB_VIA = 1.0                    # no via copper closer to the edge
+TAB_TRACK = 0.5                  # no track copper closer to the edge (any layer)
+
+# ------------------------------------------------------------------ Qi switching block (Task 7 review, I1)
+# U3's AC / BOOT / COMM / CLAMP copper plus 1 mm (TI SLUSB62D 11.1): on In2 only a GND
+# pour (stitched to In1) and no tracks; on In2 and B no copper of other nets except U3's
+# passives' own pads and escapes. Polygon, board-local.
+QI_BLOCK = [(25.25, 18.22), (34.3, 18.22), (34.3, 20.72), (38.75, 20.72), (38.75, 30.0),
+            (22.84, 30.0), (22.84, 20.72), (25.25, 20.72)]
+# Nets of U3 and its passives (allowed in the block); the switching subset sets its size
+QI_NETS = ("QI_AC1", "QI_AC2", "QI_COIL", "QI_BOOT1", "QI_BOOT2", "QI_CLAMP1", "QI_CLAMP2",
+           "QI_COMM1", "QI_COMM2", "QI_RECT", "VQI_5V", "QI_PG", "QI_TS", "QI_FOD", "QI_ILIM", "GND")
+QI_SWITCHING = ("QI_AC1", "QI_AC2", "QI_COIL", "QI_BOOT1", "QI_BOOT2", "QI_CLAMP1", "QI_CLAMP2",
+                "QI_COMM1", "QI_COMM2")
+# Crystal (review I2): no foreign copper within this distance of the XL copper and pads
+XTAL_CLEAR = 0.5
+
 # ------------------------------------------------------------------ battery
 # 27 x 22 mm, back side, under the display
 BATTERY_AREA = (13.3, 1.0, 40.3, 23.0)
@@ -207,12 +234,16 @@ PLACEMENT = {
     "U3": (27.00, 25.20, 90, "B"),
     "C6": (29.60, 28.40, 180, "B"),
     "C7": (27.10, 28.50, 0, "B"),
-    "C8": (24.60, 28.40, 180, "B"),
-    "C15": (23.40, 25.60, 270, "B"),
-    "C16": (22.00, 25.20, 270, "B"),
-    "R7": (22.90, 28.40, 270, "B"),
+    # COMM1 cap upright: its COMM1 pad >= 2 mm from J7's NTC pad (Task 7 review I1)
+    "C8": (24.60, 28.40, 90, "B"),
+    # U3 OUT bypass (TI SLUSB62D 11.1, review I3): on the FRONT between SW2 and SW3, right
+    # above OUT's via; the back under pin 4 is taken by the BOOT1/CLAMP1 escapes and AC1
+    "C15": (27.13, 26.00, 90, "F"),
+    "C16": (28.47, 26.50, 90, "F"),
+    # QI_PG pull-up outside the Qi block (review I1)
+    "R7": (22.00, 25.20, 270, "B"),
     "C13": (23.40, 22.30, 270, "B"),
-    "C12": (30.40, 21.10, 270, "B"),
+    "C12": (30.40, 20.95, 270, "B"),
     "C14": (29.15, 22.05, 90, "B"),
     "C9": (27.90, 21.40, 270, "B"),
     "C10": (27.60, 19.70, 180, "B"),
@@ -237,7 +268,7 @@ PLACEMENT = {
     "R10": (15.60, 28.30, 270, "B"),
     # ---- back, under U1 (outside the battery): IMU, battery sense
     "U2": (9.80, 10.40, 90, "B"),
-    "C26": (9.80, 13.00, 180, "B"),
+    "C26": (8.65, 13.35, 270, "B"),   # V3V0 pad up toward pad 5, IMU_INT1 escapes beside it
     "C27": (12.13, 8.95, 270, "B"),
     "Q2": (7.20, 10.30, 180, "B"),
     "Q3": (7.20, 8.70, 0, "B"),
@@ -246,14 +277,16 @@ PLACEMENT = {
     "R13": (5.15, 8.20, 180, "B"),
     "R14": (5.15, 11.35, 180, "B"),
     # ---- back, battery area (every part <= 1.0 mm): flash, MCU support
-    "U7": (15.75, 4.30, 180, "B"),
+    "U7": (15.75, 4.85, 180, "B"),
     "C25": (13.60, 0.95, 0, "B"),
-    "R18": (17.60, 0.95, 0, "B"),
+    "R18": (20.30, 2.95, 180, "B"),
     "R19": (7.60, 6.35, 0, "B"),
-    "Y1": (13.70, 13.55, 90, "B"),
-    "C22": (16.15, 13.70, 0, "B"),
-    "C23": (16.15, 12.20, 0, "B"),
-    "C21": (13.60, 8.65, 270, "B"),
+    # crystal right of the module (Task 7 review I2): XL stubs leave pads 17/18 eastwards, so the
+    # I2C pads next to them can escape westwards >= 0.5 mm clear of every XL copper
+    "Y1": (16.95, 13.60, 90, "B"),
+    "C22": (18.50, 14.90, 270, "B"),
+    "C23": (18.50, 12.95, 90, "B"),
+    "C21": (18.40, 9.00, 0, "B"),     # right of the U2 +X label, V3V0 pad toward U1 pads 28/30
     "C24": (15.20, 10.95, 180, "B"),
     "U6": (16.40, 18.60, 180, "B"),
     "R16": (16.40, 20.70, 180, "B"),
@@ -282,7 +315,7 @@ PLACEMENT = {
     "R25": (37.30, 15.60, 270, "B"),
     # ---- back, top edge: test points (reachable with the battery lifted)
     "TP1": (36.50, 2.40, 180, "B"),
-    "TP2": (33.50, 2.40, 180, "B"),
+    "TP2": (19.50, 24.50, 180, "B"),     # next to the VQI_5V route (review M2)
     "TP3": (30.50, 2.40, 180, "B"),
     "TP4": (27.50, 2.40, 180, "B"),
     "TP5": (24.50, 2.40, 180, "B"),

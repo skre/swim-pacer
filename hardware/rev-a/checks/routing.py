@@ -103,7 +103,7 @@ def _seg_dist(p, a, b):
     return math.hypot(ax + t * dx - px, ay + t * dy - py)
 
 
-def net_graph(board, net):
+def net_graph(board, net, widths=None):
     """Undirected graph of a net's copper. Nodes are (point, layer): track ends and via
     centres (a via node exists on every copper layer, joined at zero length). Two items
     are joined where their copper touches (a track end lying on another track, a track
@@ -123,10 +123,12 @@ def net_graph(board, net):
     for p, l, h in nodes:
         half[(p, l)] = max(h, half.get((p, l), 0.0))
 
-    def edge(a, b, d=None):
+    def edge(a, b, d=None, w=None):
         d = math.dist(a[0], b[0]) if d is None else d
         g.setdefault(a, {})[b] = min(d, g.get(a, {}).get(b, 1e9))
         g.setdefault(b, {})[a] = min(d, g.get(b, {}).get(a, 1e9))
+        if widths is not None and w is not None:
+            widths[(a, b)] = widths[(b, a)] = max(w, widths.get((a, b), 0.0))
     for c, r in vias:
         for l1, l2 in zip(cu, cu[1:]):
             edge((c, l1), (c, l2), 0.0)
@@ -143,7 +145,7 @@ def net_graph(board, net):
             return max(0.0, min(L, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L))
         chain = sorted(on, key=along)
         for n1, n2 in zip(chain, chain[1:]):
-            edge(n1, n2, abs(along(n2) - along(n1)))
+            edge(n1, n2, abs(along(n2) - along(n1)), 2 * w2)
     return g, half
 
 
@@ -161,7 +163,16 @@ def terminals(g, half, pad):
 def path_length(board, net, pad_a, pad_b):
     """Shortest copper path (mm) between two pads of a net; None if not connected.
     Copper through any pad of the net counts (e.g. a pull-up pad on the way)."""
-    g, half = net_graph(board, net)
+    r = path_detail(board, net, pad_a, pad_b)
+    return None if r is None else r[0]
+
+
+def path_detail(board, net, pad_a, pad_b):
+    """(length, steps) of the shortest copper path between two pads, or None. steps is a
+    list of (from_node, to_node, length, track_width or None); None marks a step through a
+    pad or a via (no track). Nodes are ((x, y), layer) in page millimetres."""
+    widths = {}
+    g, half = net_graph(board, net, widths)
     for f in board.GetFootprints():
         for p in f.Pads():
             if short(p.GetNetname()) == net:
@@ -173,14 +184,71 @@ def path_length(board, net, pad_a, pad_b):
     if not src or not dst:
         return None
     dist = {s: 0.0 for s in src}
+    prev = {}
     heap = [(0.0, s) for s in src]
     while heap:
         d, u = heapq.heappop(heap)
         if u in dst:
-            return d
+            steps = []
+            while u in prev:
+                p = prev[u]
+                steps.append((p, u, g[p][u], widths.get((p, u))))
+                u = p
+            return d, steps[::-1]
         if d > dist.get(u, 1e9):
             continue
         for v, w in g.get(u, {}).items():
+            if d + w < dist.get(v, 1e9):
+                dist[v] = d + w
+                prev[v] = u
+                heapq.heappush(heap, (d + w, v))
+    return None
+
+
+def stub_length(board, net, pad):
+    """Length (mm) of the dead-end branch that ends on `pad`: copper from the pad to the
+    nearest point where the net branches (three or more ways) or touches another pad of
+    the net. 0 when the pad sits inline (copper enters and leaves it)."""
+    g, half = net_graph(board, net)
+    # merge the zero-length via stacks into one node
+    root = {}
+
+    def find(n):
+        while root.get(n, n) != n:
+            n = root[n]
+        return n
+    for a in g:
+        for b, d in g[a].items():
+            if d == 0.0:
+                ra, rb = find(a), find(b)
+                if ra != rb:
+                    root[ra] = rb
+    nb = {}
+    for a in g:
+        for b, d in g[a].items():
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                nb.setdefault(ra, {})[rb] = min(d, nb.get(ra, {}).get(rb, 1e9))
+    others = set()
+    for f in board.GetFootprints():
+        for p in f.Pads():
+            if short(p.GetNetname()) == net and p.m_Uuid.AsString() != pad.m_Uuid.AsString():
+                others |= {find(n) for n in terminals(g, half, p)}
+    start = {find(n) for n in terminals(g, half, pad)}
+    if not start:
+        return None
+    if len(start) > 1:
+        return 0.0
+    stop = others | {n for n in nb if len(nb[n]) >= 3}
+    dist = {s: 0.0 for s in start}
+    heap = [(0.0, s) for s in start]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if u in stop:
+            return d
+        if d > dist.get(u, 1e9):
+            continue
+        for v, w in nb.get(u, {}).items():
             if d + w < dist.get(v, 1e9):
                 dist[v] = d + w
                 heapq.heappush(heap, (d + w, v))
@@ -211,6 +279,12 @@ def geometry_of(path):
                         mm(t.GetWidth())))
     for z in b.Zones():
         if z.GetIsRuleArea():
+            if z.GetZoneName().startswith("RT_"):     # rule areas owned by route_board.py
+                o = z.Outline()
+                pts = tuple(local(o.CVertex(i)) for i in range(o.TotalVertices()))
+                out.append(("rule_area", z.GetZoneName(), tuple(z.GetLayerSet().CuStack()), pts,
+                            z.GetDoNotAllowTracks(), z.GetDoNotAllowVias(), z.GetDoNotAllowZoneFills(),
+                            z.GetDoNotAllowPads(), z.GetDoNotAllowFootprints()))
             continue
         o = z.Outline()
         pts = tuple(local(o.CVertex(i)) for i in range(o.TotalVertices()))

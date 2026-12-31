@@ -12,7 +12,7 @@ import subprocess
 import sys
 import unittest
 
-from kicad_env import pcbnew  # quiet import: SWIG deprecation warning, wxApp assert
+from kicad_env import pcbnew, load_board  # quiet import: SWIG deprecation warning, wxApp assert
 import netlist
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -20,7 +20,7 @@ PROJECT = HERE.parent
 sys.path.insert(0, str(PROJECT / "scripts"))
 import geometry as G  # noqa: E402
 
-B = pcbnew.LoadBoard(str(PROJECT / "swim-pacer-rev-a.kicad_pcb"))
+B = load_board(PROJECT / "swim-pacer-rev-a.kicad_pcb")
 KCLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 mm = pcbnew.ToMM
 
@@ -297,7 +297,8 @@ class Antenna(unittest.TestCase):
 
 class Back(unittest.TestCase):
     def test_sides(self):
-        front = {"U1", "J1", "SW1", "SW2", "SW3", "D1", "R23"}
+        # C15/C16 (U3 OUT bypass) sit on the front right above OUT's via (Task 7 review I3)
+        front = {"U1", "J1", "SW1", "SW2", "SW3", "D1", "R23", "C15", "C16"}
         self.assertEqual(front, {r for r in PARTS if not fp(r).IsFlipped()})
 
     def test_battery_area(self):

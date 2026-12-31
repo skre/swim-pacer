@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Stefan Kremer
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 import unittest, pathlib
-from kicad_env import pcbnew  # quiet import: SWIG deprecation warning, wxApp assert
-B = pcbnew.LoadBoard(str(pathlib.Path(__file__).parent.parent / "swim-pacer-rev-a.kicad_pcb"))
+from kicad_env import pcbnew, load_board  # quiet import: SWIG deprecation warning, wxApp assert
+B = load_board(pathlib.Path(__file__).parent.parent / "swim-pacer-rev-a.kicad_pcb")
 mm = pcbnew.ToMM
 def fp(ref): return B.FindFootprintByReference(ref)
 def pos(ref): p = fp(ref).GetPosition(); return mm(p.x), mm(p.y)
@@ -11,9 +11,15 @@ def area(name): return next(z for z in B.Zones() if z.GetIsRuleArea() and z.GetZ
 
 class Board(unittest.TestCase):
     def test_outline(self):
-        box = B.GetBoardEdgesBoundingBox()
-        self.assertAlmostEqual(44.0, mm(box.GetWidth()), delta=0.2)
-        self.assertAlmostEqual(30.0, mm(box.GetHeight()), delta=0.2)
+        # bbox of the Edge.Cuts shapes; BOARD.GetBoardEdgesBoundingBox() segfaults now and
+        # then in KiCad 10 when other test modules ran first in the same process
+        xs, ys = [], []
+        for d in B.GetDrawings():
+            if d.GetLayer() == pcbnew.Edge_Cuts:
+                b = d.GetBoundingBox()
+                xs += [b.GetLeft(), b.GetRight()]; ys += [b.GetTop(), b.GetBottom()]
+        self.assertAlmostEqual(44.0, mm(max(xs) - min(xs)), delta=0.2)
+        self.assertAlmostEqual(30.0, mm(max(ys) - min(ys)), delta=0.2)
         self.assertAlmostEqual(0.8, mm(B.GetDesignSettings().GetBoardThickness()), delta=0.01)
         self.assertIn(B.GetCopperLayerCount(), (2, 4))
     def test_sides(self):

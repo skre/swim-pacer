@@ -117,9 +117,9 @@ helper is not needed to rebuild the board.
 
 | Layer | Use |
 |---|---|
-| F.Cu | module and button fan-out, VBAT and VQI_5V trunks over the In1 plane, GND pour |
+| F.Cu | module and button fan-out, VBAT and VQI_5V trunks over the In1 plane, U3's output capacitors C15/C16, GND pour |
 | In1.Cu | solid GND plane, broken only by via antipads; no copper in the antenna band x ≤ 4.15 |
-| In2.Cu | V3V0 pour, V3V0 tracks, the long VBAT branch to the sense divider, overflow signals |
+| In2.Cu | V3V0 pour, V3V0 tracks, the long VBAT branch to the sense divider, overflow signals; GND pour and no tracks under the Qi switching block (`RT_QI_IN2`) and the crystal (`RT_XTAL_IN2`); the reference plane of the B-side signals |
 | B.Cu | parts and short signals, GND pour (none under U2: rule area `RT_U2_NOPOUR`) |
 
 - Vias are through vias only: 0.45/0.30 (signals, fan-out, stitching) and
@@ -128,15 +128,34 @@ helper is not needed to rebuild the board.
   both sides).
 - U3's thermal pad gets its GND via at the left pad edge, outside the pad (no
   via-in-pad, so no plugging is needed).
-- U2 (IMU): under it on B there are only its own tracks and no pour or vias. Pads 5, 8
-  and 12 (V3V0) are joined on B, and its GND pads escape to corner vias.
+- U2 (IMU): no via and no B pour under its courtyard; on B and on In2 only its own
+  tracks run there (F above it is the module). Pads 5, 8 and 12 (V3V0) are joined on
+  B, and its GND pads escape to corner vias.
+- Qi switching block (`geometry.QI_BLOCK`: the AC/BOOT/CLAMP/COMM copper of U3 plus
+  1 mm): on In2 a GND pour stitched to In1 and no tracks; on In2 and B only Qi nets.
+  QI_PG leaves it at U3's pin straight to R7 (≤ 5 mm, no via). NTC and BTN_RIGHT keep
+  ≥ 2 mm from the AC/BOOT/CLAMP/COMM copper on their side of In1.
+- Crystal: Y1 and C22/C23 sit right of the module; XL1/XL2 each run F stub → via →
+  B through Y1's pad to its load capacitor. Nothing but XL1/XL2/GND copper within
+  0.5 mm of that copper on any layer, and GND on In1 and In2 under it.
+- U3 output: C16 and C15 sit on the **front** right over OUT's via (pin → C16 and
+  C15 ≤ 2 mm, 0.4 mm wide after a 0.24 mm neck at the pin). On the back, pins 3/5
+  (BOOT1/CLAMP1) and the AC1 bus to C6–C8 leave no room next to pin 4. Their GND pads
+  return on F to U3's thermal-pad via.
+- In1 holes: the knock-outs of non-GND vias never merge into a hole longer than
+  2.5 mm outside the antenna band (fan-out vias in pairs, staggered).
+- Panel tab: one 5 mm break-off tab window on the top edge, x 16.9–21.9 (drawn on
+  Cmts.User; over x 15.9–22.9 no courtyard within 2 mm, no via within 1 mm, no track
+  within 0.5 mm of the edge). See "Before ordering".
 - The wire pads J4–J7 join the pours through thermal reliefs (custom rule
   "Wire pads thermal relief"; at the board edge one resolved spoke is enough).
 
-Numbers (from the committed board): 230 vias (0.45/0.30: 84 signal, 100 GND,
-25 V3V0, 5 power; 0.60/0.30: 16 power). Track length F 305 mm, In2 402 mm,
-B 470 mm. QSPI per line 6.6–11.4 mm (spread 4.8 mm, ≤ 2 vias), XL1 3.50 mm,
-XL2 3.09 mm.
+Numbers (from the committed board): 212 vias (0.45/0.30: 80 signal, 85 GND,
+30 V3V0, 4 power; 0.60/0.30: 13 power). Track length F 271 mm, In2 387 mm,
+B 481 mm. QSPI per line 7.8–12.7 mm including the pull-up stubs (spread 4.9 mm,
+≤ 2 vias); the B-side QSPI sections reference In2 (V3V0 pour, decoupled to the
+In1 GND plane), the F sections In1. XL1 and XL2 each leave U1 on F and drop
+through one via to Y1 on B; their lengths match within the test limit.
 
 Voltage drop (copper 35 µm outer, 17.5 µm inner, ρ = 1.72e-8 Ωm, vias ignored):
 
@@ -145,10 +164,10 @@ Voltage drop (copper 35 µm outer, 17.5 µm inner, ρ = 1.72e-8 Ωm, vias ignore
 | VBAT J2 → U4 / U5 | 8.8 / 10.4 mm | 0.5 F, 0.4 B | 0.35 A | ≈ 4 mV |
 | VBAT J2 → J5 (motor) | 49 mm | 0.4 F / In2 | 0.21 A | ≤ 15 mV |
 | VBAT J2 → U8 (OLED) | 55 mm | 0.4 F / In2 | ≈ 0.03 A | < 3 mV |
-| VQI_5V U3 → U4 | 35 mm | 0.4 F | 0.37 A | ≈ 16 mV |
+| VQI_5V U3 → U4 | 35 mm | 0.4 F | ≈ 0.1 A (90 mA charge current; 0.37 A is U3's ILIM ceiling) | ≈ 4 mV (16 mV at ILIM) |
 | QI_AC1 / QI_AC2 | 20 / 21 mm | 0.4–0.5 B / F | 0.7 A rms | ≈ 15 mV rms, ≈ 11 mW |
 | MOTOR_N J5 → Q1 | 1.3 mm | 0.4 B | 0.21 A | < 1 mV |
-| V3V0 U5 → U1 | 44 mm | 0.25 In2 / B / F (+ In2 pour) | ≤ 0.02 A | < 4 mV |
+| V3V0 U5 → U1 | 42 mm | 0.25 In2 / B / F (+ In2 pour) | ≤ 0.02 A | < 4 mV |
 
 All widths stay far below the IPC-2221 limits of the netclass table above (10 K rise).
 
@@ -157,13 +176,11 @@ Deviations from the routing rulings:
 - C29 (OLED_VBAT decoupling at U8) shares U8's B1 GND via instead of having
   its own: the 0.4 mm DSBGA leaves no room for a second via; the shared via
   is 1.3 mm from C29's GND pad.
-- SWDIO runs 69 mm (mostly In2) from U1 to J3 because the direct path is
-  taken by the QSPI and module fan-out. SWD runs at ≤ 4 MHz from a programmer
-  on a short cable; the length is harmless at that speed.
+- (Review round: SWDIO is now 21 mm, so the earlier long-SWDIO deviation is gone.)
 
 ## Assembly: both sides, panel with rails
 
-Parts are on both sides (front: U1, J1, SW1–SW3, D1, R23; back: everything else).
+Parts are on both sides (front: U1, J1, SW1–SW3, D1, R23, C15, C16; back: everything else).
 JLCPCB Standard PCBA does "single & double sided placement"
 (https://jlcpcb.com/capabilities/pcb-assembly-capabilities, read 2026-12-30), but
 needs a board of at least 70 × 70 mm with edge rails and fiducials. The 44 × 30 mm
@@ -178,7 +195,7 @@ PCBA setup $25.56 per side, i.e. $51.12 for two sides, stencil $8.21 per side
 
 - Hold a real ER-OLED0.96-1.3W panel against the J1 sketch and confirm pin 1 side and contact face before ordering boards. (J1 sketch and derivation: `parts.md`, section J1, "Orientation"; the schematic maps J1 pad k = flex pin 31 − k for the flex folded under the panel. Frame: front view as the user sees it, display at the top, buttons at the bottom; the panel is mounted rotated by 180°, its flex leaves the panel's TOP edge, flex pin 1 on the right, J1 opening facing up, pad 1 on the left.)
 - The rotated panel shows its image upside down until the firmware flips it: SSD1306 segment remap (command 0xA1 instead of 0xA0) and COM scan direction (0xC8 instead of 0xC0). Firmware duty, see below.
-- Panel breakouts: the board edge next to U1 (left short edge) carries U1's courtyard overhang (0.19 mm past the edge, the module itself is 0.35 mm inside) and the wire pads J5/J6 (right edge) and J4/J7 (bottom edge) sit with their pad copper 0.35 mm (J5/J6) and 0.45 mm (J4/J7) from the edge (JLCPCB copper to routed edge ≥ 0.2 mm; the wires leave over the edge). Order the panel with the rails on the long edges and **no mouse bites or V-cut on the short edges or the bottom edge**; tabs only on the top edge outside the flex-fold area (x 22.1–37.6 mm stays free).
+- Panel breakouts: the board edge next to U1 (left short edge) carries U1's courtyard overhang (0.19 mm past the edge, the module itself is 0.35 mm inside) and the wire pads J5/J6 (right edge) and J4/J7 (bottom edge) sit with their pad copper 0.35 mm (J5/J6) and 0.45 mm (J4/J7) from the edge (JLCPCB copper to routed edge ≥ 0.2 mm; the wires leave over the edge). Order the panel with the rails on the long edges and **no mouse bites or V-cut on the short edges or the bottom edge**. Break-off tab (5 mm, mouse bites) only in the window drawn on Cmts.User: top edge, x 16.9–21.9 (`geometry.TAB_WINDOWS`). Only **one** 5 mm window fits on the top edge: the flex-fold area x 22.1–37.6 stays free, the corners have 6 mm radii, and H3 (x 7.8–11.8 with its keep-out) leaves x 11.8–22.1, i.e. 10.3 mm for a 5 mm window plus 1 mm either side. The second support has to be agreed with JLCPCB before ordering: either a second tab on the right short edge at y 6–11 (needs U8 and C29 moved ≥ 2 mm in from the edge) or a single-tab panel if JLCPCB accepts it for a 44 × 30 mm board.
 - The panel flex is longer than Hirose's recommended FPC (4.5 mm stiffener, about 4 mm exposed fingers, against 2.5 mm / 1.5 mm): try the panel in a sample FH34SRJ connector (`parts.md`, J1).
 
 ## Battery and mechanical requirements
