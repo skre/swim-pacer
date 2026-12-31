@@ -8,6 +8,16 @@ Nothing here is waterproof and nothing contains electronics.
 
 Design: `docs/superpowers/specs/2026-12-31-rev-a-enclosure-design.md`.
 
+## Draft of the real shells (for looking at, not for ordering)
+
+`draft/` holds a first draft of front shell and back cover, made by `scripts/draft.py` from
+`scripts/shells.py`. `opened.step` shows both insides, `section.step` the closed device cut through
+the middle button with stand-ins for board, display, switches, cell and coil. Still missing: inner
+frame, window, button insert, ribs. Known flaw: the screw heads cut into the rounded back rim.
+Sizes change after the wear test.
+
+![Both insides](draft/opened.png)
+
 ## What to print or order
 
 Two ways. The **STEP** files are for a print service (unit **mm**), and Bambu Studio opens them
