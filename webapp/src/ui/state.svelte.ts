@@ -14,7 +14,7 @@ import { History, isSwim, propose, strokesOf, type Kind, type Labels } from '../
 import { readShare, ShareError } from '../lib/shareFile';
 import { splitDump } from '../lib/stickProtocol';
 import { LOG_ERROR } from '../lib/texts';
-import { align, ID_PREFIX, pulseOf, type Watch, type Workout } from '../lib/watch';
+import { align, ID_PREFIX, metresOf, pulseOf, type Watch, type Workout } from '../lib/watch';
 
 export interface Open { rec: StoredRecording; title: string; log: Recording; det: Detection; all: Win }
 export interface Question { title: string; text: string; yes: string; answer: (ok: boolean) => void }
@@ -55,6 +55,8 @@ class AppState {
   cursor = $state<number | null>(null);
   win = $state.raw<Win>({ from: 0, to: 1 });
   strokes = $derived(this.open ? strokesOf(this.labels, this.open.det) : []);
+  /** By GPS, without a pool. */
+  metres = $derived(metresOf(this.open?.rec.watch));
   pulse = $derived(pulseOf(this.open?.rec.watch, this.labels.sections.filter((s) => isSwim(s.kind))));
 
   private history = new History(this.labels);
@@ -261,9 +263,21 @@ class AppState {
   }
 
   async setSwimKind(kind: Kind) {
-    if (!this.swim) return;
-    this.swim = { ...this.swim, kind };
-    await this.addWorkout(this.swim);
+    if (this.swim) await this.changeWorkout(this.swim, { kind });
+  }
+
+  /** Changes a swim in the list and in every recording it is attached to. */
+  async changeWorkout({ id }: Workout, patch: Partial<Pick<Workout, 'kind' | 'route'>>) {
+    const listed = this.workouts.find((w) => w.id === id);
+    if (listed) await store.putWorkout({ ...listed, ...patch });
+    if (this.swim?.id === id) this.swim = { ...this.swim, ...patch };
+    for (const { id: rec, watch } of await store.list()) {
+      if (watch?.workout.id === id) await store.setWatch(rec, { ...watch, workout: { ...watch.workout, ...patch } });
+    }
+    const { open } = this;
+    const watch = open?.rec.watch;
+    if (watch?.workout.id === id) this.open = { ...open!, rec: { ...open!.rec, watch: { ...watch, workout: { ...watch.workout, ...patch } } } };
+    await this.refresh();
   }
 
   async removeSwim() {

@@ -8,7 +8,7 @@ import { parseLog, type Tag } from './log';
 import { kpis, type Kpis, type Target } from './metrics';
 import type { StoredRecording } from './model';
 import { isSwim, strokesOf, type Kind } from './sections';
-import { pulseIn, pulseOf, type PulseStats, type Workout } from './watch';
+import { distanceOf, metresOf, pulseIn, pulseOf, type PulseStats, type Workout } from './watch';
 
 export interface Entry {
   id: string;
@@ -52,7 +52,7 @@ export function toEntry(r: StoredRecording, target: Target | null, { duration, t
   return {
     id: r.id, name: r.name, title: titleOf(r.name), date: new Date(r.date), dateEstimated: r.dateEstimated,
     transferId: r.transferId, duration, tag,
-    kpis: kpis(sections, strokesOf(r.labels, det), poolLength, target).values,
+    kpis: kpis(sections, strokesOf(r.labels, det), poolLength, target, metresOf(r.watch)).values,
     lengths: poolLength ? sections.reduce((n, s) => n + (isSwim(s.kind) ? s.lengths : 0), 0) : 0,
     watch: false, counted: true, pulse: pulseOf(r.watch, sections.filter((s) => isSwim(s.kind))),
   };
@@ -63,10 +63,11 @@ export function workoutEntry(w: Workout, attached: boolean): Entry {
   const date = new Date(w.start);
   const swims: [number, number][] = w.lengths.length ? w.lengths.map((l) => [l.start, l.end]) : [[0, w.duration]];
   const swimTime = swims.reduce((sum, [a, b]) => sum + b - a, 0);
+  const distance = distanceOf(w);
   return {
     id: w.id, name: w.device, date, dateEstimated: false, transferId: '', duration: w.duration, tag: null, lengths: 0,
     title: `${w.place ? PLACE[w.place] : 'Schwimmen'} um ${date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`,
-    kpis: { ...kpis([], [], null, null).values, swimTime },
+    kpis: { ...kpis([], [], null, null).values, swimTime, distance, pace100: distance && (swimTime / distance) * 100 },
     watch: true, style: w.kind, counted: !attached, pulse: pulseIn(w.pulse, swims),
   };
 }
@@ -88,7 +89,7 @@ function within(entries: Entry[], period: Period, now: Date): Entry[] {
 
 /** Totals first, then rates, so that long recordings weigh more than short ones. */
 function combine(entries: Entry[]) {
-  let [swimTime, strokes, strokeTime, beats, beatTime, distance, lengths, wholeTime, wholeStrokes] = Array<number>(9).fill(0);
+  let [swimTime, strokes, strokeTime, beats, beatTime, distance, wholeTime, strokeWay, wayStrokes, lengths, lengthsTime, lengthsStrokes] = Array<number>(12).fill(0);
   for (const { kpis: k, lengths: n, pulse } of entries) {
     swimTime += k.swimTime;
     if (k.spm !== null) {
@@ -101,9 +102,15 @@ function combine(entries: Entry[]) {
     }
     if (k.distance === null || k.pace100 === null) continue;
     distance += k.distance;
-    lengths += n;
+    if (k.distancePerStroke) {
+      strokeWay += k.distance;
+      wayStrokes += k.distance / k.distancePerStroke;
+    }
     wholeTime += (k.pace100 * k.distance) / 100;
-    wholeStrokes += (k.strokesPerLength ?? 0) * n;
+    if (k.strokesPerLength === null) continue;
+    lengths += n;
+    lengthsTime += (k.pace100 * k.distance) / 100;
+    lengthsStrokes += k.strokesPerLength * n;
   }
   return {
     swimTime,
@@ -111,8 +118,8 @@ function combine(entries: Entry[]) {
     spm: strokes ? (strokes / strokeTime) * 60 : null,
     pulse: beatTime ? beats / beatTime : null,
     pace100: distance ? (wholeTime / distance) * 100 : null,
-    distancePerStroke: wholeStrokes ? distance / wholeStrokes : null,
-    swolf: wholeStrokes ? (wholeTime + wholeStrokes) / lengths : null,
+    distancePerStroke: wayStrokes ? strokeWay / wayStrokes : null,
+    swolf: lengths ? (lengthsTime + lengthsStrokes) / lengths : null,
   };
 }
 

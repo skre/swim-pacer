@@ -7,13 +7,15 @@
  */
 import { isSwimPoint, outline, toWorkout, type DataPoint } from '../lib/googleHealth';
 import type { GOOGLE_ERROR } from '../lib/texts';
-import type { Workout } from '../lib/watch';
+import { parseTcx, type Route } from '../lib/route';
+import { ID_PREFIX, type Workout } from '../lib/watch';
 
 export const CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
 const SCRIPT = 'https://accounts.google.com/gsi/client';
 const API = 'https://health.googleapis.com/v4/users/me/dataTypes';
 const SCOPE = 'https://www.googleapis.com/auth/googlehealth.';
 const SCOPES = [`${SCOPE}health_metrics_and_measurements.readonly`, `${SCOPE}activity_and_fitness.readonly`];
+const PLACE_SCOPE = `${SCOPE}location.readonly`;
 const SINCE = '2015-01-01';
 
 export class GoogleError extends Error {
@@ -34,7 +36,7 @@ declare global {
 
 let token = '';
 let until = 0;
-export const connected = () => Date.now() < until;
+let withPlace = false;
 
 function loadScript(): Promise<SignIn> {
   if (window.google) return Promise.resolve(window.google.accounts.oauth2);
@@ -47,17 +49,19 @@ function loadScript(): Promise<SignIn> {
   });
 }
 
-/** Call from a click, or the browser blocks the window. */
-export async function connect(): Promise<void> {
-  if (connected()) return;
+/** Call from a click, or the browser blocks the window. The place is asked for only where it is needed. */
+export async function connect(place = false): Promise<void> {
+  if (Date.now() < until && (withPlace || !place)) return;
+  const scopes = place ? [...SCOPES, PLACE_SCOPE] : SCOPES;
   const signIn = await loadScript();
   await new Promise<void>((resolve, reject) => {
     signIn.initTokenClient({
-      client_id: CLIENT_ID, scope: SCOPES.join(' '),
+      client_id: CLIENT_ID, scope: scopes.join(' '),
       callback: (r) => {
         if (!r.access_token) return reject(new GoogleError('denied'));
-        if (!signIn.hasGrantedAllScopes(r, ...SCOPES)) return reject(new GoogleError('scope'));
+        if (!signIn.hasGrantedAllScopes(r, ...scopes)) return reject(new GoogleError('scope'));
         token = r.access_token;
+        withPlace = place;
         until = Date.now() + (Number(r.expires_in ?? 3600) - 60) * 1000;
         resolve();
       },
@@ -66,19 +70,28 @@ export async function connect(): Promise<void> {
   });
 }
 
+async function ask(path: string): Promise<Response> {
+  let answer: Response;
+  try {
+    answer = await fetch(`${API}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    throw new GoogleError('network');
+  }
+  if (answer.status === 401) {
+    until = 0;
+    throw new GoogleError('expired');
+  }
+  if (answer.status === 403) throw new GoogleError('denied');
+  return answer;
+}
+
 async function points(type: string, filter: string, pageSize: number, progress?: (n: number) => void): Promise<DataPoint[]> {
   const all: DataPoint[] = [];
   let pageToken = '';
   do {
     const query = new URLSearchParams({ filter, pageSize: String(pageSize), ...(pageToken ? { pageToken } : {}) });
-    let answer: Response;
-    try {
-      answer = await fetch(`${API}/${type}/dataPoints?${query}`, { headers: { Authorization: `Bearer ${token}` } });
-    } catch {
-      throw new GoogleError('network');
-    }
-    if (answer.status === 401) until = 0;
-    if (!answer.ok) throw new GoogleError(answer.status === 401 ? 'expired' : answer.status === 403 ? 'denied' : 'api');
+    const answer = await ask(`${type}/dataPoints?${query}`);
+    if (!answer.ok) throw new GoogleError('api');
     const page = (await answer.json()) as { dataPoints?: DataPoint[]; nextPageToken?: string };
     all.push(...(page.dataPoints ?? []));
     progress?.(all.length);
@@ -102,4 +115,13 @@ export async function loadSwim({ point }: Found): Promise<Workout> {
   const beats = await points('heart-rate', during('heart_rate.sample_time.physical_time'), 10000);
   const lengths = await points('swim-lengths-data', during('swim_lengths_data.interval.start_time'), 1000);
   return toWorkout(point, beats, lengths);
+}
+
+/** The way of one swim. Needs connect(true). */
+export async function loadRoute(w: Workout): Promise<Route> {
+  const answer = await ask(`exercise/dataPoints/${encodeURIComponent(w.id.slice(ID_PREFIX.length))}:exportExerciseTcx?alt=media`);
+  if (answer.status >= 500) throw new GoogleError('api');
+  const route = answer.ok ? parseTcx(await answer.text(), w.start) : null;
+  if (!route) throw new GoogleError('route');
+  return route;
 }

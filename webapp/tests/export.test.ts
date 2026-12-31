@@ -48,7 +48,17 @@ test('heart rate is shared only when asked for', () => {
   const watch = { offset: 5, workout: {
     id: 'uhr-1', start: '2026-08-26T16:00:00.000Z', duration: 60, place: null, kind: 'brust' as const, device: 'Uhr', distance: null, pulse: { t: [5], bpm: [177] }, lengths: [] } };
   expect(makeShare({ ...rec, watch })).not.toMatch(/177|watch|uhr-1/);
-  expect(readShare(makeShare({ ...rec, watch }, true)).watch).toEqual(watch);
+  expect(readShare(makeShare({ ...rec, watch }, { pulse: true })).watch).toEqual(watch);
+});
+
+test('the place is shared only when asked for, apart from the heart rate', () => {
+  const route = { t: [0, 1], lat: [10.5, 10.6], lon: [-30.5, -30.6] };
+  const workout = { id: 'uhr-1', start: '2026-08-26T16:00:00.000Z', duration: 60, place: null, kind: 'brust' as const, device: 'Uhr', distance: null, pulse: { t: [5], bpm: [177] }, lengths: [], route };
+  const share = (what: { pulse?: boolean; route?: boolean }) => makeShare({ ...rec, watch: { offset: 5, workout } }, what);
+  expect(share({ pulse: true })).not.toMatch(/route|10\.5/);
+  expect(share({ route: true })).not.toContain('177');
+  expect(readShare(share({ route: true })).watch!.workout.route).toEqual(route);
+  expect(readShare(share({ pulse: true, route: true })).watch!.workout).toEqual(workout);
 });
 
 test('the table has a heart rate column only with a watch', () => {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /** Swims recorded by a watch or band, wherever they come from, and how they lie on a stick recording. */
+import { readRoute, trackOf, type Route, type Track } from './route';
 import { KINDS, type Kind } from './sections';
 
 /** Times are seconds since the start of the workout. */
@@ -20,11 +21,28 @@ export interface Workout {
   distance: number | null;
   pulse: Pulse;
   lengths: WatchLength[];
+  /** only when the user fetched it */
+  route?: Route;
 }
 /** A workout attached to a recording. offset: the workout's second at which the recording's time is 0. */
 export interface Watch { workout: Workout; offset: number }
 
 export const kindOf = (w: Workout, l: WatchLength) => (l.kind === 'schwimmen' ? w.kind : l.kind);
+
+const tracks = new WeakMap<Route, Track>();
+/** The route in metres; computed once per route. */
+export function track(w: Workout | undefined): Track | undefined {
+  if (!w?.route) return undefined;
+  if (!tracks.has(w.route)) tracks.set(w.route, trackOf(w.route));
+  return tracks.get(w.route);
+}
+/** The watch's own figure if it has one, else from the route. */
+export const distanceOf = (w: Workout) => w.distance ?? (track(w)?.length || null);
+/** Metres between two moments of the recording, if there is a route. */
+export function metresOf(watch: Watch | undefined): ((a: number, b: number) => number) | undefined {
+  const way = track(watch?.workout);
+  return way && ((a, b) => way.between(a + watch!.offset, b + watch!.offset));
+}
 
 export const ID_PREFIX = 'uhr-';
 export type Span = [number, number];
@@ -87,10 +105,12 @@ export function readWorkout(x: unknown): Workout | null {
     if (!kind) return null;
     lengths.push({ start: l.start, end: l.end, kind, strokes: l.strokes });
   }
+  const route = readRoute(x.route);
+  if (x.route !== undefined && !route) return null;
   return {
     id: x.id, start: x.start, duration: x.duration, place: x.place === 'pool' || x.place === 'open' ? x.place : null,
     kind: KINDS.find((k) => k === x.kind) ?? 'schwimmen',
-    device: x.device, distance: num(x.distance) ? x.distance : null, pulse: { t, bpm }, lengths,
+    device: x.device, distance: num(x.distance) ? x.distance : null, pulse: { t, bpm }, lengths, ...(route ? { route } : {}),
   };
 }
 

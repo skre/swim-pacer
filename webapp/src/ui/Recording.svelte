@@ -9,6 +9,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import ExportMenu from './ExportMenu.svelte';
   import KpiTiles from './KpiTiles.svelte';
   import Overview from './Overview.svelte';
+  import RouteCard from './RouteCard.svelte';
   import SectionEditor from './SectionEditor.svelte';
   import SectionList from './SectionList.svelte';
   import Tracks from './Tracks.svelte';
@@ -38,6 +39,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <Overview {open} />
     <Tracks {open} />
     <WatchBar {open} />
+    {#if open.rec.watch && !app.labels.poolLength}
+      {const { workout, offset } = $derived(open.rec.watch)}
+      <RouteCard {workout} part={[open.all.from + offset, open.all.to + offset]} />
+    {/if}
   </main>
   <div class="side">
     <SectionList {open} />

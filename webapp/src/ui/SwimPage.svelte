@@ -10,6 +10,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import { STYLES, type Kind } from '../lib/sections';
   import { kindOf, pulseIn, type Workout } from '../lib/watch';
   import Canvas from './Canvas.svelte';
+  import RouteCard from './RouteCard.svelte';
   import { app } from './state.svelte';
 
   let { swim: w }: { swim: Workout } = $props();
@@ -19,7 +20,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const tiles = $derived([
     { label: 'Dauer', value: fmtDuration(w.duration), unit: '' },
     ...(w.lengths.length ? [{ label: 'Schwimmzeit', value: fmtDuration(entry.kpis.swimTime), unit: '' }, { label: 'Bahnen laut Uhr', value: String(w.lengths.length), unit: '' }] : []),
-    ...(w.distance ? [{ label: 'Strecke laut Uhr', value: fmtNumber(w.distance), unit: 'm' }] : []),
+    ...(entry.kpis.distance ? [{ label: w.distance ? 'Strecke laut Uhr' : 'Strecke laut GPS', value: fmtNumber(entry.kpis.distance), unit: 'm' }, { label: 'Tempo', value: fmtDuration(entry.kpis.pace100!), unit: 'pro 100 m' }] : []),
     { label: 'Puls im Schnitt', value: fmtNumber(entry.pulse?.mean ?? null), unit: 'pro min' },
     { label: 'Höchster Puls', value: fmtNumber(entry.pulse?.max ?? null), unit: 'pro min' },
   ]);
@@ -44,6 +45,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     {:else}<p class="mut none">Für dieses Training gibt es keine Pulswerte.</p>{/if}
     <p class="mut">Zugfrequenz und Kopfrollen fehlen, weil der Stick nicht dabei war.</p>
   </div>
+  {#if w.place !== 'pool'}<RouteCard workout={w} />{/if}
   {#if w.lengths.length}
     <div class="card">
       <h3>Bahnen laut Uhr</h3>

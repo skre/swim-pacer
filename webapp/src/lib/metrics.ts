@@ -23,7 +23,9 @@ export interface Kpis {
 }
 
 export type Reason = 'no-lengths' | 'no-pool' | 'no-target' | 'too-few-lengths' | 'no-strokes';
-export interface KpiResult { values: Kpis; reasons: Partial<Record<keyof Kpis, Reason>> }
+export interface KpiResult { values: Kpis; reasons: Partial<Record<keyof Kpis, Reason>>;
+  /** the distance comes from a GPS route */
+  gps: boolean }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const inside = (s: Section, strokes: number[]) => strokes.filter((t) => t >= s.start && t < s.end);
@@ -34,9 +36,11 @@ export function strokeRate(strokes: number[], sections: Section[]): { t: number;
     .map((s) => inside(s, strokes).flatMap((t, i, all) => (i ? [{ t, spm: 60 / (t - all[i - 1]) }] : [])));
 }
 
-export function kpis(sections: Section[], strokes: number[], pool: number | null, target: Target | null): KpiResult {
+/** metres: how far the swimmer got between two moments, by GPS. Used only without a pool. */
+export function kpis(sections: Section[], strokes: number[], pool: number | null, target: Target | null, metres?: (a: number, b: number) => number): KpiResult {
   const swims = sections.filter((s) => isSwim(s.kind))
     .map((s) => ({ time: s.end - s.start, strokes: inside(s, strokes).length, lengths: s.lengths }));
+  const way = !pool && metres ? sum(sections.filter((s) => isSwim(s.kind)).map((s) => metres(s.start, s.end))) : 0;
   const swimTime = sum(swims.map((s) => s.time));
   const count = sum(swims.map((s) => s.strokes));
 
@@ -65,15 +69,15 @@ export function kpis(sections: Section[], strokes: number[], pool: number | null
   };
   const values: Kpis = {
     swimTime,
-    distance: value('distance', noLength, () => lengths * pool!),
+    distance: value('distance', way ? null : noLength, () => way || lengths * pool!),
     spm: value('spm', count && swimTime ? null : 'no-strokes', () => (count / swimTime) * 60),
     strokesPerLength: value('strokesPerLength', noLengthStroke, () => wholeStrokes / lengths),
-    distancePerStroke: value('distancePerStroke', noLengthStroke, () => (lengths * pool!) / wholeStrokes),
-    pace100: value('pace100', noLength, () => (wholeTime / (lengths * pool!)) * 100),
+    distancePerStroke: value('distancePerStroke', way ? (count ? null : 'no-strokes') : noLengthStroke, () => (way ? way / count : (lengths * pool!) / wholeStrokes)),
+    pace100: value('pace100', way ? null : noLength, () => (way ? swimTime / way : wholeTime / (lengths * pool!)) * 100),
     swolf: value('swolf', noLengthStroke, () => (wholeTime + wholeStrokes) / lengths),
     drift: value('drift', noLengthStroke ?? (lengths < 3 ? 'too-few-lengths' : null), () => rate(single.slice(-third)) - rate(single.slice(0, third))),
     inTarget: value('inTarget', noTarget, () => 1 - aboveTime / sum(intervals)),
     aboveTarget: value('aboveTarget', noTarget, () => aboveTime / sum(intervals)),
   };
-  return { values, reasons };
+  return { values, reasons, gps: way > 0 };
 }

@@ -93,13 +93,14 @@ describe('swims of the watch', () => {
   test('are entries with time and heart rate, but without anything the watch does not know', () => {
     const e = workoutEntry(swim, false);
     expect(e).toMatchObject({ id: 'uhr-1', title: 'Freiwasser um 18:05', duration: 600, watch: true, counted: true, pulse: { mean: 130, max: 150 } });
-    expect(e.kpis).toMatchObject({ swimTime: 600, spm: null, distance: null, pace100: null });
+    expect(e.kpis).toMatchObject({ swimTime: 600, spm: null, distance: 900, distancePerStroke: null });
+    expect(e.kpis.pace100).toBeCloseTo(600 / 9);
     const lengths = [{ start: 0, end: 100, kind: 'kraul' as const, strokes: 0 }, { start: 200, end: 350, kind: 'kraul' as const, strokes: 0 }];
     expect(workoutEntry({ ...swim, lengths }, false)).toMatchObject({ kpis: { swimTime: 250 }, pulse: { mean: 120, max: 140 } }); // rests do not count
   });
   test('add swim time without thinning the stroke rate, and count once when attached', () => {
     const stick = entry('a.csv', now, 60, 40);
-    expect(overview([stick, workoutEntry(swim, false)], 'all', now)).toMatchObject({ sessions: 2, swimTime: 660, spm: 40, distance: 25, pulse: 130 });
+    expect(overview([stick, workoutEntry(swim, false)], 'all', now)).toMatchObject({ sessions: 2, swimTime: 660, spm: 40, distance: 925, distancePerStroke: 25 / 40, swolf: 100, pulse: 130 });
     expect(overview([stick, workoutEntry(swim, true)], 'all', now)).toMatchObject({ sessions: 1, swimTime: 60, pulse: null });
     expect(trend([stick, workoutEntry(swim, false)], 'pulse', 'all', now).map((p) => p.value)).toEqual([130]);
   });

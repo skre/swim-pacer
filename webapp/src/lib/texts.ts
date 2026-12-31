@@ -12,7 +12,7 @@ const REASON: Record<Reason, string> = {
 export interface Tile { key: string; label: string; value: string; unit: string; help: string }
 
 /** The ten tiles of a recording. */
-export function tilesOf({ values: v, reasons }: KpiResult, target: Target | null, pulse: PulseStats | null): Tile[] {
+export function tilesOf({ values: v, reasons, gps }: KpiResult, target: Target | null, pulse: PulseStats | null): Tile[] {
   const tile = (key: keyof Kpis, label: string, unit: string, help: string, text: (x: number) => string): Tile => {
     const x = v[key];
     const reason = reasons[key];
@@ -20,13 +20,14 @@ export function tilesOf({ values: v, reasons }: KpiResult, target: Target | null
   };
   const n = (digits: number) => (x: number) => fmtNumber(x, digits);
   const above = v.aboveTarget ? `, ${fmtNumber(v.aboveTarget * 100)} % darüber` : '';
+  const rough = ' Hier aus der GPS-Route geschätzt, also nur ungefähr.';
   return [
     tile('swimTime', 'Schwimmzeit', '', 'Alle Schwimmabschnitte zusammen, ohne Pausen.', fmtDuration),
-    tile('distance', 'Strecke', 'm', 'Anzahl der ganzen Bahnen mal Beckenlänge. Teilstücke zählen nicht mit.', n(0)),
+    tile('distance', 'Strecke', gps ? 'm (GPS)' : 'm', gps ? `Weg in den Schwimmabschnitten.${rough}` : 'Anzahl der ganzen Bahnen mal Beckenlänge. Teilstücke zählen nicht mit.', n(0)),
     tile('spm', 'Zugfrequenz', 'pro min', 'Züge pro Minute Schwimmzeit. Ein Zug ist ein voller Zyklus, also beide Arme.', n(0)),
     tile('strokesPerLength', 'Züge pro Bahn', '', 'Durchschnitt über alle ganzen Bahnen.', n(1)),
-    tile('distancePerStroke', 'Weg pro Zug', 'm', 'Beckenlänge geteilt durch Züge pro Bahn. Abstoß und Gleiten sind enthalten, der echte Weg ist also etwas kürzer.', n(2)),
-    tile('pace100', 'Tempo', 'pro 100 m', 'Zeit für 100 Meter, ohne Pausen.', fmtDuration),
+    tile('distancePerStroke', 'Weg pro Zug', 'm', gps ? `Strecke geteilt durch Züge.${rough}` : 'Beckenlänge geteilt durch Züge pro Bahn. Abstoß und Gleiten sind enthalten, der echte Weg ist also etwas kürzer.', n(2)),
+    tile('pace100', 'Tempo', 'pro 100 m', `Zeit für 100 Meter, ohne Pausen.${gps ? rough : ''}`, fmtDuration),
     tile('swolf', 'SWOLF', '', 'Sekunden plus Züge für eine Bahn. Weniger heißt meist: effizienter. Nur mit derselben Beckenlänge vergleichbar.', n(0)),
     tile('inTarget', 'Im Zielbereich', `%${above}`,
       target ? `Anteil der Zeit mit höchstens ${target.spm + target.tolerance} Zügen pro Minute (Ziel ${target.spm}, Toleranz ${target.tolerance}).`
@@ -41,7 +42,8 @@ export const GOOGLE_ERROR = {
   script: 'Die Anmeldung von Google ließ sich nicht laden. Bist du online? Ein Werbeblocker kann sie auch aufhalten.',
   popup: 'Das Anmeldefenster wurde geschlossen oder vom Browser blockiert. Versuche es noch einmal.',
   denied: 'Google hat den Zugriff nicht erlaubt. Ist dein Konto im Google-Projekt als Testnutzer eingetragen?',
-  scope: 'Es fehlt eine Erlaubnis. Setze im Fenster von Google beide Häkchen.',
+  scope: 'Es fehlt eine Erlaubnis. Setze im Fenster von Google alle Häkchen.',
+  route: 'Google hat zu diesem Training keine Route geliefert. Wahrscheinlich wurde kein GPS aufgezeichnet.',
   expired: 'Die Anmeldung ist abgelaufen. Verbinde dich noch einmal.',
   network: 'Google ist gerade nicht erreichbar. Bist du online?',
   api: 'Google hat die Anfrage nicht beantwortet. Versuche es später noch einmal.',

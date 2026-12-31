@@ -11,7 +11,7 @@ export function reportData(open: Open): ReportData {
   return {
     title: open.title,
     subtitle: `${day}${open.rec.dateEstimated ? ' (geschätzt)' : ''}${labels.poolLength ? `, ${labels.poolLength}-m-Becken` : ''}`,
-    tiles: tilesOf(kpis(labels.sections, strokes, labels.poolLength, settings.target), settings.target, app.pulse).filter((t) => t.key !== 'pulse' || app.pulse),
+    tiles: tilesOf(kpis(labels.sections, strokes, labels.poolLength, settings.target, app.metres), settings.target, app.pulse).filter((t) => t.key !== 'pulse' || app.pulse),
     log: open.log, det: open.det, sections: labels.sections, strokes,
   };
 }

@@ -20,10 +20,10 @@ function text(s: string): string {
 
 /** Semicolons, decimal commas and a byte order mark: opens directly in a German Excel. */
 /** With pulse, the table gets a column for the mean heart rate. */
-export function sectionsCsv(sections: Section[], strokes: number[], pool: number | null, pulse?: (s: Section) => PulseStats | null): string {
+export function sectionsCsv(sections: Section[], strokes: number[], pool: number | null, pulse?: (s: Section) => PulseStats | null, metres?: (a: number, b: number) => number): string {
   const rows = sections.map((s, i) => {
     const swim = isSwim(s.kind);
-    const v = kpis([s], strokes, pool, null).values;
+    const v = kpis([s], strokes, pool, null, metres).values;
     const count = strokes.filter((t) => t >= s.start && t < s.end).length;
     return [
       String(i + 1), num(s.start, 1), num(s.end, 1), num(s.end - s.start, 1), KIND_NAME[s.kind],

@@ -23,6 +23,10 @@ stehen danach als eigene Einträge in der Liste. Bei einer Aufnahme vom Stick ho
 passende Training dazu; der Regler darunter schiebt beides übereinander. Die Anmeldung gilt etwa eine
 Stunde. Beim Teilen bleibt der Puls weg, solange du ihn nicht ankreuzt.
 
+**Route im Freiwasser:** „Route von Google holen“ lädt den Weg eines einzelnen Trainings, wenn GPS
+aufgezeichnet wurde. Daraus schätzt die App Strecke, Tempo und Weg pro Zug. Erst dabei fragt Google nach
+dem Ort. Auch die Route wird nur geteilt, wenn du sie ankreuzt; in „Alles sichern“ ist sie enthalten.
+
 **Einmalig einrichten** (Google Cloud Console, mit dem Google-Konto der Uhr):
 
 1. Ein Projekt anlegen und darin die „Google Health API“ aktivieren.
@@ -70,4 +74,5 @@ after a change to the detection or the label format.
 
 **Google:** `src/adapters/google.ts` signs in and reads, `src/lib/googleHealth.ts` turns the answers into
 workouts, `src/lib/watch.ts` holds everything that does not depend on Google, including the proposal
-for where a recording lies in a workout. `npm run e2e` imitates Google; it needs no account.
+for where a recording lies in a workout. `src/lib/route.ts` reads a GPS route and estimates metres from it;
+no map is shown, because loading one would tell its provider the place. `npm run e2e` imitates Google; it needs no account.

@@ -11,10 +11,11 @@ const list = (page: Page) => page.getByRole('navigation', { name: 'Aufnahmen' })
 const tile = (page: Page, name: string) => page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) }).locator('strong');
 
 /** Google's sign-in script and Health API with one swim of 10 minutes and a bike ride. */
-async function google(page: Page, { denied = false, status = 200 } = {}) {
+async function google(page: Page, { denied = false, status = 200, tcx = '' } = {}) {
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: `
     window.google = { accounts: { oauth2: {
       initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => {
+        (window.scopes ??= []).push(o.scope);
         if (o.client_id !== 'test-client') throw new Error('client id');
         o.callback(${denied ? "{ error: 'access_denied' }" : "{ access_token: 'secret-token', expires_in: 3599 }"});
       }) }),
@@ -22,6 +23,7 @@ async function google(page: Page, { denied = false, status = 200 } = {}) {
   const dataSource = { platform: 'FITBIT', device: { displayName: 'Fitbit Air' } };
   await page.route('https://health.googleapis.com/**', (r) => {
     const url = r.request().url();
+    if (url.includes('exportExerciseTcx')) return r.fulfill({ body: tcx, headers: { 'access-control-allow-origin': '*' } });
     if (status !== 200) return r.fulfill({ status, json: {}, headers: { 'access-control-allow-origin': '*' } });
     const exercise = (exerciseType: string, id: string) => ({ name: `users/1/dataTypes/exercise/dataPoints/${id}`, dataSource,
       exercise: { exerciseType, interval: { startTime: at(0), endTime: at(600) }, metricsSummary: {} } });
@@ -42,9 +44,9 @@ async function fetchSwims(page: Page) {
   await dialog.getByRole('button', { name: '1 holen' }).click();
   await expect(dialog).toHaveCount(0);
 }
-async function attach(page: Page) {
-  await page.getByTestId('file-input').setInputFiles(LAPS);
-  await list(page).getByRole('button', { name: /Aufnahme 1/ }).click();
+async function attach(page: Page, csv = LAPS, name = /Aufnahme 1/) {
+  await page.getByTestId('file-input').setInputFiles(csv);
+  await list(page).getByRole('button', { name }).click();
   await page.getByRole('button', { name: 'Puls hinzufügen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /Freiwasser um 18:00/ }).click();
 }
@@ -151,4 +153,43 @@ test('failures are explained and nothing is stored', async ({ page }) => {
   await page.getByRole('button', { name: 'Mit Google verbinden' }).click();
   await expect(page.getByRole('alert')).toContainText('abgelaufen');
   await expect(list(page).getByRole('button')).toHaveCount(0);
+});
+
+/** 1 m per second to the north, at a made-up place in the open sea. */
+const TCX = `<Track>${Array.from({ length: 600 }, (_, s) => `<Trackpoint><Time>${at(s)}</Time><Position><LatitudeDegrees>${10 + s / 111195}</LatitudeDegrees><LongitudeDegrees>-30</LongitudeDegrees></Position></Trackpoint>`).join('')}</Track>`;
+
+test('the route is fetched on request only, gives a distance and stays private', async ({ page }) => {
+  await google(page, { tcx: TCX });
+  await page.goto('/');
+  await fetchSwims(page);
+  expect(await page.evaluate(() => (window as any).scopes.join())).not.toContain('location');
+  await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await expect(tile(page, 'Strecke laut GPS')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Route von Google holen' }).click();
+  await expect(tile(page, 'Strecke laut GPS')).toContainText(/5[89]\d/);
+  expect(await page.evaluate(() => (window as any).scopes.at(-1))).toContain('location');
+
+  await attach(page, join(import.meta.dirname, '../fixtures/swim_003_ow.csv'), /Aufnahme 3/);
+  await expect(tile(page, 'Strecke')).toContainText(/(5[5-9]|6[0-5]) m \(GPS\)/); // about 60 s at 1 m/s
+  await expect(page.getByTestId('route')).toContainText('der Teil mit dem Stick');
+  await page.getByRole('button', { name: 'Teilen', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /wo ich geschwommen bin/ })).not.toBeChecked();
+  await page.getByRole('checkbox', { name: /Auch meinen Puls/ }).check();
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: 'Datei speichern' }).click()]);
+  expect(readFileSync(await d.path(), 'utf8')).not.toMatch(/"lat"|"route"/);
+
+  await page.getByRole('button', { name: 'Route löschen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Route löschen' }).click();
+  await expect(tile(page, 'Strecke')).toContainText('–');
+  await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await expect(page.getByRole('button', { name: 'Route von Google holen' })).toBeVisible(); // gone everywhere
+});
+
+test('a swim without GPS says so', async ({ page }) => {
+  await google(page, { tcx: '<Track></Track>' });
+  await page.goto('/');
+  await fetchSwims(page);
+  await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await page.getByRole('button', { name: 'Route von Google holen' }).click();
+  await expect(page.getByRole('alert')).toContainText('kein GPS aufgezeichnet');
 });
