@@ -66,3 +66,9 @@ test('the table has a heart rate column only with a watch', () => {
   expect(csv.map((r) => r[11])).toEqual(['Puls', '142', '', undefined]);
   expect(csv[0][12]).toBe('Notiz');
 });
+
+test('columns that come from GPS say so', () => {
+  const way = { from: 0, to: 100, between: (a: number, b: number) => b - a };
+  expect(sectionsCsv([sec({})], strokes, null, undefined, way)).toContain('Weg pro Zug (m, GPS);Tempo (s pro 100 m, GPS)');
+  expect(sectionsCsv([sec({})], strokes, 25, undefined, way)).not.toContain('GPS');
+});

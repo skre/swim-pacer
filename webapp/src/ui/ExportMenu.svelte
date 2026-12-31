@@ -32,7 +32,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   }
   function table() {
     menu = false;
-    save(sectionsCsv(app.labels.sections, app.strokes, app.labels.poolLength, open.rec.watch && ((s) => pulseOf(open.rec.watch, [s])), app.metres), `${open.title}.csv`, 'text/csv;charset=utf-8');
+    save(sectionsCsv(app.labels.sections, app.strokes, app.labels.poolLength, open.rec.watch && ((s) => pulseOf(open.rec.watch, [s])), app.way), `${open.title}.csv`, 'text/csv;charset=utf-8');
   }
   const shareFile = () => new File([makeShare(app.snapshot, { pulse: withPulse, route: withRoute })], `${open.title}.swimpacer.json`, { type: 'application/json' });
   async function send() {

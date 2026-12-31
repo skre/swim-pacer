@@ -6,7 +6,7 @@ import { kpis } from '../src/lib/metrics';
 import { parseLog } from '../src/lib/log';
 import { detect } from '../src/lib/detect';
 import { propose } from '../src/lib/sections';
-import type { Workout } from '../src/lib/watch';
+import { coverageOf, type Workout } from '../src/lib/watch';
 
 const now = new Date(2026, 11, 31, 8);
 const none = kpis([], [], 25, null).values;
@@ -14,7 +14,7 @@ const none = kpis([], [], 25, null).values;
 function entry(name: string, date: Date, time = 20, strokes = 14, duration = time): Entry {
   const kpi = kpis([{ id: 's1', start: 0, end: time, kind: 'kraul', lengths: 1, note: '', source: 'proposed' }],
     Array.from({ length: strokes }, (_, i) => ((i + 0.5) * time) / strokes), 25, null).values;
-  return { id: `${name}${+date}`, name, title: titleOf(name), date, dateEstimated: false, transferId: '', duration, tag: '25m', kpis: kpi, lengths: 1, watch: false, counted: true, pulse: null };
+  return { id: `${name}${+date}`, name, title: titleOf(name), date, dateEstimated: false, transferId: '', duration, tag: '25m', kpis: kpi, lengths: 1, watch: false, counted: true, gps: false, pulse: null };
 }
 const names = (groups: ReturnType<typeof arrange>) => groups.map((g) => [g.heading, g.entries.map((e) => e.title)]);
 
@@ -104,4 +104,17 @@ describe('swims of the watch', () => {
     expect(overview([stick, workoutEntry(swim, true)], 'all', now)).toMatchObject({ sessions: 1, swimTime: 60, pulse: null });
     expect(trend([stick, workoutEntry(swim, false)], 'pulse', 'all', now).map((p) => p.value)).toEqual([130]);
   });
+});
+
+test('a swim with a route for its second half has the right pace and is marked as an estimate', () => {
+  const half = Array.from({ length: 1801 }, (_, i) => i + 1800);
+  const w: Workout = { id: 'uhr-1', start: now.toISOString(), duration: 3600, place: 'open', kind: 'brust', device: 'Uhr', distance: null, pulse: { t: [], bpm: [] }, lengths: [],
+    route: { t: half, lat: half.map((t) => 10 + t / 111_195), lon: half.map(() => -30) } };
+  const e = workoutEntry(w, false);
+  expect(e.gps).toBe(true);
+  expect(e.kpis.pace100).toBeGreaterThan(98);
+  expect(e.kpis.pace100).toBeLessThan(103);
+  expect(coverageOf(w)).toBeCloseTo(0.5);
+  expect(overview([e], 'all', now).gps).toBe(true);
+  expect(overview([workoutEntry({ ...w, distance: 900 }, false)], 'all', now).gps).toBe(false);
 });

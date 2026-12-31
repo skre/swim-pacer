@@ -9,7 +9,7 @@ import { averagePulse, isSwimPoint, outline, toWorkout, type DataPoint } from '.
 import type { GOOGLE_ERROR } from '../lib/texts';
 import { startFilter, type Parts, type Pick, type Range } from '../lib/pick';
 import { parseTcx, type Route } from '../lib/route';
-import { ID_PREFIX, type Workout } from '../lib/watch';
+import { ID_PREFIX, readWorkout, type Workout } from '../lib/watch';
 
 export const CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
 const SCRIPT = 'https://accounts.google.com/gsi/client';
@@ -94,7 +94,7 @@ async function points(type: string, filter: string, pageSize: number, progress?:
     const query = new URLSearchParams({ filter, pageSize: String(pageSize), ...(pageToken ? { pageToken } : {}) });
     const answer = await ask(`${type}/dataPoints?${query}`);
     if (!answer.ok) throw new GoogleError('api');
-    const page = (await answer.json()) as { dataPoints?: DataPoint[]; nextPageToken?: string };
+    const page = (await answer.json().catch(() => { throw new GoogleError('api'); })) as { dataPoints?: DataPoint[]; nextPageToken?: string };
     all.push(...(page.dataPoints ?? []));
     progress?.(all.length);
     pageToken = page.nextPageToken ?? '';
@@ -108,6 +108,7 @@ export interface Found extends Pick { point: DataPoint }
 export async function findSwims(range: Range, progress: (checked: number) => void): Promise<Found[]> {
   const all = await points('exercise', startFilter(range), 25, progress);
   return all.filter(isSwimPoint).map((point) => ({ point, outline: outline(point), bpm: averagePulse(point) }))
+    .filter((f) => readWorkout(f.outline)) // for example one that ends when it starts
     .sort((a, b) => Date.parse(b.outline.start) - Date.parse(a.outline.start));
 }
 

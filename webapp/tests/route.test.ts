@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, test } from 'vitest';
 import { kpis } from '../src/lib/metrics';
+import { tilesOf } from '../src/lib/texts';
 import { parseTcx, readRoute, trackOf, type Route } from '../src/lib/route';
 
 const start = '2026-08-26T16:00:00.000Z';
@@ -46,6 +47,14 @@ describe('metres', () => {
     jump[150] = [150, 800, 150];
     expect(trackOf(route(jump)).length).toBeLessThan(301);
   });
+  test('a wrong start does not count', () => {
+    const swim = line(1000, 1);
+    for (const off of [300, 1000, 5e6]) {
+      const length = trackOf(route([[0, off, 0], [1, off, 1], ...swim.slice(2)])).length;
+      expect(length).toBeGreaterThan(980);
+      expect(length).toBeLessThan(1001);
+    }
+  });
   test('one point has no length', () => expect(trackOf(route([[0, 0, 0]])).length).toBe(0));
 });
 
@@ -53,12 +62,12 @@ test('open water gets distance, pace and distance per stroke from the route', ()
   const s = { id: 's1', start: 0, end: 100, kind: 'brust' as const, lengths: 0, note: '', source: 'corrected' as const };
   const strokes = Array.from({ length: 50 }, (_, i) => i * 2 + 1);
   const pause = { ...s, id: 's2', start: 100, end: 150, kind: 'pause' as const };
-  const metres = (a: number, b: number) => b - a;
+  const metres = { from: 0, to: 1000, between: (a: number, b: number) => b - a };
   const { values, reasons, gps } = kpis([s, pause], strokes, null, null, metres);
   expect(gps).toBe(true);
   expect(values).toMatchObject({ distance: 100, pace100: 100, distancePerStroke: 2, swolf: null, strokesPerLength: null });
   expect(reasons).toMatchObject({ swolf: 'no-pool' });
-  expect(kpis([s], strokes, null, null, () => 0).values).toMatchObject({ distance: null, pace100: null, distancePerStroke: null });
+  expect(kpis([s], strokes, null, null, { ...metres, between: () => 0 }).values).toMatchObject({ distance: null, pace100: null, distancePerStroke: null });
   expect(kpis([{ ...s, lengths: 1 }], strokes, 25, null, metres).values.distance).toBe(25); // in a pool the lengths decide
 });
 
@@ -66,4 +75,17 @@ test('a route from a file is checked', () => {
   const good = route(line(3, 1));
   expect(readRoute(good)).toEqual(good);
   for (const bad of [5, {}, { ...good, lat: [1] }, { ...good, lat: [1, 2, 3, 95] }, { ...good, t: [3, 2, 1, 0] }]) expect(readRoute(bad)).toBeNull();
+});
+
+test('a route for a part of the swim gives the right pace, not a slow one', () => {
+  const s = { id: 's1', start: 0, end: 100, kind: 'brust' as const, lengths: 0, note: '', source: 'corrected' as const };
+  const strokes = Array.from({ length: 50 }, (_, i) => i * 2 + 1);
+  const way = { from: 60, to: 500, between: (a: number, b: number) => Math.max(b, 60) - Math.max(a, 60) };
+  const { values, coverage } = kpis([s], strokes, null, null, way);
+  expect(coverage).toBeCloseTo(0.4);
+  expect(values).toMatchObject({ swimTime: 100, distance: 40, pace100: 100, distancePerStroke: 2 });
+  const tiles = tilesOf(kpis([s], strokes, null, null, way), null, null);
+  expect(tiles.find((t) => t.key === 'distance')!.unit).toBe('m (GPS, 40 % der Zeit)');
+  expect(tiles.find((t) => t.key === 'pace100')!.unit).toBe('pro 100 m (GPS)');
+  expect(tiles.find((t) => t.key === 'distancePerStroke')!.unit).toBe('m (GPS)');
 });

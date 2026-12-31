@@ -10,7 +10,7 @@ import { toEntry, trend } from '../src/lib/library';
 test('the demo file loads and gives every view something plausible to show', async () => {
   const store = await openStore('demo');
   const json = readFileSync(join(import.meta.dirname, '../demo/swim-pacer-demo.json'), 'utf8');
-  expect(await store.importAll(json)).toEqual({ added: 7, restored: 0, kept: 0 });
+  expect(await store.importAll(json)).toEqual({ added: 7, restored: 0, filled: 0, kept: 0, skipped: 0 });
   const { target } = await store.settings();
   const entries = (await store.list()).map((r) => toEntry(r, target)).sort((a, b) => a.title.localeCompare(b.title));
 

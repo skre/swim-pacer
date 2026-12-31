@@ -28,22 +28,36 @@ export function parseTcx(xml: string, start: string): Route | null {
   return { t: sorted.map(([t]) => t), lat: sorted.map(([, p]) => p[0]), lon: sorted.map(([, p]) => p[1]) };
 }
 
-export interface Track {
+export interface Track extends Way {
   /** the smoothed way in metres: x to the east, y to the north */
   points: { t: number; x: number; y: number }[];
   length: number;
+}
+/** Metres by GPS. Only between from and to is anything known. */
+export interface Way {
+  from: number;
+  to: number;
   /** metres swum between two moments */
   between(a: number, b: number): number;
 }
 
 export function trackOf({ t, lat, lon }: Route): Track {
-  const shrink = Math.cos((lat[0] * Math.PI) / 180);
-  const real: Track['points'] = [];
+  const shrink = Math.cos((lat[lat.length >> 1] * Math.PI) / 180);
+  const reachable = (a: Track['points'][number] | undefined, b: Track['points'][number]) =>
+    // A few metres are always allowed: two noisy points a second apart are no jump.
+    !a || Math.hypot(b.x - a.x, b.y - a.y) <= MAX_SPEED * (b.t - a.t) + 2 * MIN_MOVE_M;
+  let real: Track['points'] = [];
+  let other: Track['points'] = []; // points that fit each other but not the way so far
   for (let i = 0; i < t.length; i++) {
     const p = { t: t[i], x: (lon[i] - lon[0]) * METRES_PER_DEGREE * shrink, y: (lat[i] - lat[0]) * METRES_PER_DEGREE };
-    const last = real.at(-1);
-    // A few metres are always allowed: two noisy points a second apart are no jump.
-    if (!last || Math.hypot(p.x - last.x, p.y - last.y) <= MAX_SPEED * (p.t - last.t) + 2 * MIN_MOVE_M) real.push(p);
+    if (reachable(real.at(-1), p)) {
+      real.push(p);
+      other = [];
+      continue;
+    }
+    if (reachable(other.at(-1), p)) other.push(p);
+    else other = [p];
+    if (other.length > real.length) [real, other] = [other, []]; // the way so far was the mistake
   }
   let [from, to] = [0, 0];
   const points = real.map(({ t: now }) => {
@@ -65,7 +79,7 @@ export function trackOf({ t, lat, lon }: Route): Track {
     const [a, b] = [marks[i - 1], marks[i]];
     return a.d + ((b.d - a.d) * (time - a.t)) / (b.t - a.t);
   };
-  return { points, length: marks[marks.length - 1].d, between: (a, b) => upTo(b) - upTo(a) };
+  return { points, length: marks[marks.length - 1].d, from: points[0].t, to: points[points.length - 1].t, between: (a, b) => upTo(b) - upTo(a) };
 }
 
 /** Checks a route that comes from a file. */

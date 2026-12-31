@@ -278,3 +278,147 @@ test('a GPX file works without any watch, also for a recording of the stick', as
   await page.getByTestId('file-input').setInputFiles({ ...GPX, name: 'leer.gpx', buffer: Buffer.from('<gpx></gpx>') });
   await expect(page.getByRole('status')).toContainText('leer.gpx enthält keine Route mit Uhrzeiten');
 });
+
+// Found by the review before merging
+
+const gpxFrom = (from: number, name: string, seconds = 600) => ({ ...GPX, name, buffer: Buffer.from(`<gpx>${Array.from({ length: seconds + 1 }, (_, i) => `<trkpt lat="${10 + i / 111195}" lon="-30"><time>${at(from + i)}</time></trkpt>`).join('')}</gpx>`) });
+const DAY = 86_400;
+/** What the database holds. */
+const stored = (page: Page) => page.evaluate(() => new Promise<any>((resolve) => {
+  const open = indexedDB.open('swim-pacer');
+  open.onsuccess = () => {
+    const tx = open.result.transaction(['workouts', 'recordings']);
+    const [w, r] = [tx.objectStore('workouts').getAll(), tx.objectStore('recordings').getAll()];
+    tx.oncomplete = () => {
+      open.result.close();
+      resolve({ swims: Object.fromEntries(w.result.map((x: any) => [x.id, { kind: x.kind, route: x.route?.t.length ?? 0 }])),
+        recordings: r.result.map((x: any) => ({ date: x.date, estimated: x.dateEstimated, pulse: x.watch?.workout.pulse.t.length })) });
+    };
+  };
+}));
+async function searchAgain(page: Page) {
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Schwimmtrainings von Google' });
+  await dialog.getByRole('button', { name: /^(Suchen|Mit Google verbinden)$/ }).click();
+  return dialog;
+}
+
+test('deleting a route after the back button hits the swim that was asked about', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('file-input').setInputFiles([gpxFrom(0, 'a.gpx'), gpxFrom(DAY, 'b.gpx')]);
+  const items = list(page).getByRole('button', { name: /Freiwasser/ });
+  await items.nth(0).click();
+  await expect(page.getByTestId('route')).toBeVisible();
+  const other = page.url().split('#')[1];
+  await items.nth(1).click();
+  await expect.poll(() => page.url()).not.toContain(other);
+  const asked = page.url().split('#')[1];
+  await page.getByRole('button', { name: 'Route löschen' }).click();
+  await page.goBack();
+  await expect.poll(() => page.url()).toContain(other);
+  await page.getByRole('dialog').getByRole('button', { name: 'Route löschen' }).click();
+  await expect.poll(async () => (await stored(page)).swims[asked].route).toBe(0);
+  expect((await stored(page)).swims[other].route).toBe(601);
+});
+
+test('taking a swim off gives the recording its old date back', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await page.getByTestId('file-input').setInputFiles(LAPS);
+  await expect(list(page).getByRole('button', { name: /Aufnahme 1/ })).toBeVisible();
+  const [before] = (await stored(page)).recordings;
+  await attach(page);
+  await expect.poll(async () => (await stored(page)).recordings[0].estimated).toBe(false);
+  await page.getByRole('button', { name: 'Entfernen', exact: true }).click();
+  await expect.poll(async () => (await stored(page)).recordings[0]).toEqual(before);
+});
+
+test('a tab that lost control writes nothing more and is up to date when it gets it back', async ({ page, context }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await list(page).getByRole('button', { name: /Freiwasser/ }).click();
+  let release = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  await page.route('https://health.googleapis.com/**heart-rate**', async (r) => { await gate; await r.fallback(); });
+  const dialog = await searchAgain(page);
+  await dialog.getByRole('checkbox', { name: /schon in der App/ }).check();
+  await dialog.getByRole('button', { name: 'Alle auswählen' }).click();
+  await dialog.getByLabel('Schwimmart').selectOption('Delfin');
+  await dialog.getByRole('button', { name: '1 holen' }).click();
+
+  const two = await context.newPage();
+  await two.goto(page.url());
+  await two.getByRole('button', { name: 'Hier weiterarbeiten' }).click();
+  await two.getByLabel('Schwimmart').selectOption('Kraul');
+  await expect.poll(async () => (await stored(two)).swims['uhr-a1'].kind).toBe('kraul');
+  release();
+  await two.waitForTimeout(800);
+  expect((await stored(two)).swims['uhr-a1'].kind).toBe('kraul');
+  await page.getByRole('button', { name: 'Hier weiterarbeiten' }).click();
+  await expect(page.getByLabel('Schwimmart')).toHaveValue('kraul');
+});
+
+test('an old version in another tab is named as the reason for waiting', async ({ page, context }) => {
+  await context.route('**/old.html', (r) => r.fulfill({ contentType: 'text/html', body: '<p>old</p>' }));
+  await page.goto('/old.html');
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const open = indexedDB.open('swim-pacer', 1);
+    open.onupgradeneeded = () => { open.result.createObjectStore('recordings', { keyPath: 'id' }); open.result.createObjectStore('settings'); };
+    open.onsuccess = () => { (window as any).keep = open.result; resolve(); };
+  }));
+  const two = await context.newPage();
+  await two.goto('/');
+  await expect(two.getByRole('main')).toContainText('Schließe die anderen Tabs');
+  await page.close();
+  await expect(two.getByRole('main')).toContainText('Willkommen');
+});
+
+test('a GPX file loaded first gives the swim its route and is not counted twice', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await page.getByTestId('file-input').setInputFiles(gpxFrom(0, 'a.gpx'));
+  await expect(page.getByRole('status')).toContainText('als neues Training');
+  await fetchSwims(page);
+  expect((await stored(page)).swims['uhr-a1'].route).toBe(601);
+  await page.getByRole('button', { name: 'Alle', exact: true }).click();
+  await expect(tile(page, 'Strecke')).toContainText(/ca\. 5[89]\d/);
+  await expect(page.getByRole('main')).toContainText('aus GPS-Routen geschätzt');
+});
+
+test('heart rate stays with the recording when the swim is fetched again without it', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await attach(page);
+  await list(page).getByRole('button', { name: /Freiwasser/ }).click();
+  await page.getByRole('button', { name: 'Aus der App löschen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Aus der App löschen' }).click();
+  await expect(list(page).getByRole('button', { name: /Freiwasser/ })).toHaveCount(0);
+  for (const again of [false, true]) {
+    const dialog = await searchAgain(page);
+    if (again) {
+      await dialog.getByRole('checkbox', { name: /schon in der App/ }).check();
+      await dialog.getByRole('button', { name: 'Alle auswählen' }).click();
+    }
+    await dialog.getByRole('checkbox', { name: 'Puls' }).uncheck();
+    await dialog.getByRole('button', { name: '1 holen' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect((await stored(page)).recordings[0].pulse).toBe(600);
+  }
+});
+
+test('a broken answer and a full disk are told apart', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await list(page).getByRole('button', { name: /Freiwasser/ }).click();
+  await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await page.getByLabel('Schwimmart').selectOption('Kraul');
+  await expect(page.getByRole('status')).toContainText('Speicher voll');
+  await expect(page.getByLabel('Schwimmart')).toHaveValue('brust');
+  await page.route('https://health.googleapis.com/**', (r) => r.fulfill({ body: '{"dataPoints":[', headers: { 'access-control-allow-origin': '*' } }));
+  await searchAgain(page);
+  await expect(page.getByRole('alert')).toContainText('Google hat die Anfrage nicht beantwortet');
+});

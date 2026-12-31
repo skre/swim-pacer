@@ -40,6 +40,11 @@ export const pick = <T extends Pick>(list: T[], f: Filter, known: ReadonlySet<st
 
 export interface Parts { pulse: boolean; lengths: boolean }
 
+/** A fetched swim without what was not asked for, so that no copy of it loses anything. */
+export function requested({ pulse, lengths, ...rest }: Workout, parts: Parts): Partial<Workout> {
+  return { ...rest, ...(parts.pulse ? { pulse } : {}), ...(parts.lengths ? { lengths } : {}) };
+}
+
 /** Joins a swim fetched again with the one in the app: what was not asked for stays as it is. */
 export function refetched(old: Workout | undefined, fresh: Workout, parts: Parts): Workout {
   if (!old) return fresh;

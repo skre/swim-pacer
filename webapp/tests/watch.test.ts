@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, test } from 'vitest';
-import { align, kindOf, pulseIn, readWatch, readWorkout, type Workout } from '../src/lib/watch';
+import { align, dateWithout, kindOf, pulseIn, readWatch, readWorkout, type Workout } from '../src/lib/watch';
 import { isSwimPoint, toWorkout } from '../src/lib/googleHealth';
 
 const start = '2026-08-26T16:00:00Z';
@@ -83,4 +83,25 @@ test('the stroke type given by the user fills only what the watch does not know'
   const w: Workout = { ...workout([[0, 30], [40, 70]]), kind: 'brust' };
   w.lengths[1].kind = 'kraul';
   expect(w.lengths.map((l) => kindOf(w, l))).toEqual(['brust', 'kraul']);
+});
+
+test('a swim without a sensible duration is not taken', () => {
+  for (const duration of [0, -5, 90_000]) expect(readWorkout({ id: 'uhr-1', start: '2026-08-26T16:00:00Z', duration, place: null, kind: 'brust', device: 'x', distance: null, pulse: { t: [], bpm: [] }, lengths: [] })).toBeNull();
+});
+test('the date before the swim was attached is kept with it', () => {
+  const workout = { id: 'uhr-1', start: '2026-08-26T16:00:00Z', duration: 60, place: null, kind: 'brust', device: 'x', distance: null, pulse: { t: [], bpm: [] }, lengths: [] };
+  const before = { date: '2026-12-31T08:00:00.000Z', dateEstimated: true };
+  expect(readWatch({ workout, offset: 1, before })).toMatchObject({ offset: 1, before });
+  expect(readWatch({ workout, offset: 1, before: { date: 'x' } })).toEqual({ workout: expect.anything(), offset: 1 });
+});
+describe('the date after a swim is taken off again', () => {
+  const workout = { start: '2026-08-26T16:00:00.000Z' } as Workout;
+  const dated = { date: '2026-08-26T16:00:10.000Z', dateEstimated: false };
+  const before = { date: '2026-12-31T08:00:00.000Z', dateEstimated: true };
+  test('is the one from before', () => expect(dateWithout({ ...dated, watch: { workout, offset: 10, before } })).toEqual(before));
+  test('is an estimate if nothing else is known', () => expect(dateWithout({ ...dated, watch: { workout, offset: 10 } })).toEqual({ ...dated, dateEstimated: true }));
+  test('stays if the user set it meanwhile', () => {
+    const own = { date: '2026-08-25T10:00:00.000Z', dateEstimated: false };
+    expect(dateWithout({ ...own, watch: { workout, offset: 10, before } })).toEqual(own);
+  });
 });

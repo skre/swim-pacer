@@ -17,7 +17,7 @@ export class ShareError extends Error {
 export function makeShare({ name, raw, date, dateEstimated, labels, watch }: StoredRecording, include: { pulse?: boolean; route?: boolean } = {}): string {
   const { route, ...rest } = watch?.workout ?? {};
   const workout = { ...rest, ...(include.pulse ? {} : { pulse: { t: [], bpm: [] } }), ...(include.route && route ? { route } : {}) };
-  return JSON.stringify({ format: FORMAT, version: 1, name, date, dateEstimated, raw, labels, ...(watch && (include.pulse || include.route) ? { watch: { ...watch, workout } } : {}) });
+  return JSON.stringify({ format: FORMAT, version: 1, name, date, dateEstimated, raw, labels, ...(watch && (include.pulse || include.route) ? { watch: { offset: watch.offset, workout } } : {}) });
 }
 
 export function readShare(json: string): Shared {

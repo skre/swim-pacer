@@ -43,6 +43,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
     </main>
   {:else if app.failed}
     <main><h2>Der Speicher des Browsers ist nicht verfügbar</h2><p>Öffne die Seite in einem normalen Fenster von Chrome oder Edge, nicht im privaten Modus.</p></main>
+  {:else if app.blocked}
+    <main>
+      <h2>Swim Pacer ist noch in einer älteren Version offen</h2>
+      <p>Schließe die anderen Tabs von Swim Pacer. Dann geht es hier von selbst weiter, deine Aufnahmen bleiben erhalten.</p>
+    </main>
   {:else if app.ready}
     {#if app.open}
       {#key app.open.rec.id}<Recording open={app.open} />{/key}

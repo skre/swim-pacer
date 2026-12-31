@@ -9,10 +9,13 @@ const REASON: Record<Reason, string> = {
   'too-few-lengths': 'ab 3 Bahnen', 'no-strokes': 'keine Züge',
 };
 
+/** From this share of the swim time on, a route counts as complete. */
+export const WHOLE = 0.95;
+
 export interface Tile { key: string; label: string; value: string; unit: string; help: string }
 
 /** The ten tiles of a recording. */
-export function tilesOf({ values: v, reasons, gps }: KpiResult, target: Target | null, pulse: PulseStats | null): Tile[] {
+export function tilesOf({ values: v, reasons, gps, coverage }: KpiResult, target: Target | null, pulse: PulseStats | null): Tile[] {
   const tile = (key: keyof Kpis, label: string, unit: string, help: string, text: (x: number) => string): Tile => {
     const x = v[key];
     const reason = reasons[key];
@@ -21,20 +24,21 @@ export function tilesOf({ values: v, reasons, gps }: KpiResult, target: Target |
   const n = (digits: number) => (x: number) => fmtNumber(x, digits);
   const above = v.aboveTarget ? `, ${fmtNumber(v.aboveTarget * 100)} % darüber` : '';
   const rough = ' Hier aus der GPS-Route geschätzt, also nur ungefähr.';
+  const by = gps ? ' (GPS)' : '';
   return [
     tile('swimTime', 'Schwimmzeit', '', 'Alle Schwimmabschnitte zusammen, ohne Pausen.', fmtDuration),
-    tile('distance', 'Strecke', gps ? 'm (GPS)' : 'm', gps ? `Weg in den Schwimmabschnitten.${rough}` : 'Anzahl der ganzen Bahnen mal Beckenlänge. Teilstücke zählen nicht mit.', n(0)),
+    tile('distance', 'Strecke', !gps ? 'm' : coverage < WHOLE ? `m (GPS, ${fmtNumber(coverage * 100)} % der Zeit)` : 'm (GPS)', gps ? `Weg in den Schwimmabschnitten.${rough}` : 'Anzahl der ganzen Bahnen mal Beckenlänge. Teilstücke zählen nicht mit.', n(0)),
     tile('spm', 'Zugfrequenz', 'pro min', 'Züge pro Minute Schwimmzeit. Ein Zug ist ein voller Zyklus, also beide Arme.', n(0)),
     tile('strokesPerLength', 'Züge pro Bahn', '', 'Durchschnitt über alle ganzen Bahnen.', n(1)),
-    tile('distancePerStroke', 'Weg pro Zug', 'm', gps ? `Strecke geteilt durch Züge.${rough}` : 'Beckenlänge geteilt durch Züge pro Bahn. Abstoß und Gleiten sind enthalten, der echte Weg ist also etwas kürzer.', n(2)),
-    tile('pace100', 'Tempo', 'pro 100 m', `Zeit für 100 Meter, ohne Pausen.${gps ? rough : ''}`, fmtDuration),
+    tile('distancePerStroke', 'Weg pro Zug', `m${by}`, gps ? `Strecke geteilt durch Züge.${rough}` : 'Beckenlänge geteilt durch Züge pro Bahn. Abstoß und Gleiten sind enthalten, der echte Weg ist also etwas kürzer.', n(2)),
+    tile('pace100', 'Tempo', `pro 100 m${by}`, `Zeit für 100 Meter, ohne Pausen.${gps ? rough : ''}`, fmtDuration),
     tile('swolf', 'SWOLF', '', 'Sekunden plus Züge für eine Bahn. Weniger heißt meist: effizienter. Nur mit derselben Beckenlänge vergleichbar.', n(0)),
     tile('inTarget', 'Im Zielbereich', `%${above}`,
       target ? `Anteil der Zeit mit höchstens ${target.spm + target.tolerance} Zügen pro Minute (Ziel ${target.spm}, Toleranz ${target.tolerance}).`
         : 'Anteil der Zeit, in der deine Zugfrequenz höchstens beim Ziel plus Toleranz lag.', (x) => fmtNumber(x * 100)),
     tile('drift', 'Ermüdung', 'pro min', 'Zugfrequenz im letzten Drittel der Bahnen minus erstes Drittel. Plus heißt: am Ende schneller gezogen.', (x) => (x >= 0.5 ? '+' : '') + fmtNumber(x)),
     { key: 'pulse', label: 'Puls', value: fmtNumber(pulse?.mean ?? null), unit: pulse ? `Ø, max. ${fmtNumber(pulse.max)}` : 'ohne Uhr',
-      help: 'Durchschnitt und höchster Wert in den Schwimmabschnitten, gemessen von deiner Uhr oder deinem Band am Handgelenk. „Puls hinzufügen“ holt ihn dazu.' },
+      help: 'Durchschnitt und höchster Wert in den Schwimmabschnitten, gemessen von deiner Uhr oder deinem Band am Handgelenk. „Uhr oder Route hinzufügen“ holt ihn dazu.' },
   ];
 }
 

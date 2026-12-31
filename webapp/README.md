@@ -29,9 +29,11 @@ ist, kannst du noch einmal holen, um etwas zu ergänzen; der Rest bleibt erhalte
 
 **Route im Freiwasser:** Uhren und Bänder zeichnen beim Schwimmen oft keine Route auf. Zuverlässiger ist
 ein Handy in der Schwimmboje: mit einer Sport-App aufzeichnen, als GPX-Datei exportieren und die Datei in
-die App ziehen. Sie kommt zum Training derselben Zeit; gibt es keins, wird sie ein eigenes Training. Hole
-deshalb zuerst das Training von Google. Hat Google selbst eine Route, erscheint „Route von Google holen“.
-Aus der Route schätzt die App Strecke, Tempo und Weg pro Zug. Nach dem Ort fragt Google
+die App ziehen. Sie kommt zum Training derselben Zeit; gibt es keins, wird sie ein eigenes Training. Holst
+du das Training von Google erst danach, bekommt es die Route auch, und die Übersicht zählt beide nur
+einmal. Das eigene Training aus der Datei kannst du dann löschen. Hat Google selbst eine Route, erscheint „Route von Google holen“.
+Aus der Route schätzt die App Strecke, Tempo und Weg pro Zug. Fehlt ein Teil der Route, steht der Anteil
+der Zeit dabei, und das Tempo gilt nur für diesen Teil. Nach dem Ort fragt Google
 erst, wenn du dort eine Route holst. Auch die Route wird nur geteilt, wenn du sie ankreuzt; in „Alles sichern“ ist sie enthalten.
 
 **Einmalig einrichten** (Google Cloud Console, mit dem Google-Konto der Uhr):

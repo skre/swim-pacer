@@ -10,17 +10,18 @@ import { basisOf, titleOf, toEntry, workoutEntry, type Basis, type Entry, type P
 import { LogError, parseLog, type Recording } from '../lib/log';
 import type { Target } from '../lib/metrics';
 import { canonical, DEFAULT_SETTINGS, type Settings, type StoredRecording } from '../lib/model';
-import { GPX_PREFIX, joinGpx, parseGpx } from '../lib/gpx';
+import { countedTwice, GPX_PREFIX, joinGpx, parseGpx, withGpx, type Gpx } from '../lib/gpx';
 import { History, isSwim, propose, strokesOf, type Kind, type Labels } from '../lib/sections';
 import { readShare, ShareError } from '../lib/shareFile';
 import { splitDump } from '../lib/stickProtocol';
 import { LOG_ERROR } from '../lib/texts';
-import { align, ID_PREFIX, metresOf, pulseOf, type Watch, type Workout } from '../lib/watch';
+import { align, dateBy, dateWithout, ID_PREFIX, pulseOf, wayOf, type Watch, type Workout } from '../lib/watch';
 
 export interface Open { rec: StoredRecording; title: string; log: Recording; det: Detection; all: Win }
 export interface Question { title: string; text: string; yes: string; answer: (ok: boolean) => void }
 
 export const NOT_STORED = 'konnte nicht gespeichert werden';
+const FULL = 'Die Änderung konnte nicht gespeichert werden. Ist der Speicher voll?';
 const SAVE_TYPING_AFTER_MS = 300;
 const LOCK_WAIT_MS = 1000;
 let store: Store;
@@ -31,6 +32,8 @@ export interface Loaded { added: number; known: number; empty: string[]; bad: { 
 class AppState {
   ready = $state(false);
   failed = $state(false);
+  /** An older version of the app in another tab keeps the database. */
+  blocked = $state(false);
   /** Another tab is in charge; this one shows nothing it could overwrite. */
   elsewhere = $state(false);
   entries = $state.raw<Entry[]>([]);
@@ -57,7 +60,7 @@ class AppState {
   win = $state.raw<Win>({ from: 0, to: 1 });
   strokes = $derived(this.open ? strokesOf(this.labels, this.open.det) : []);
   /** By GPS, without a pool. */
-  metres = $derived(metresOf(this.open?.rec.watch));
+  way = $derived(wayOf(this.open?.rec.watch));
   pulse = $derived(pulseOf(this.open?.rec.watch, this.labels.sections.filter((s) => isSwim(s.kind))));
 
   private history = new History(this.labels);
@@ -76,8 +79,9 @@ class AppState {
         resolve(true);
         return new Promise<never>(() => {});
       }).catch(() => {
-        if (mine) void this.flush();
         this.elsewhere = true;
+        const old = store; // what still runs here must not overwrite the other tab's changes
+        if (mine) void this.flush().finally(() => old?.close());
         resolve(false);
       });
     });
@@ -86,7 +90,7 @@ class AppState {
   async takeOver() {
     this.elsewhere = false;
     this.ready = false;
-    this.open = null; // the other tab may have changed it
+    this.open = this.swim = null; // the other tab may have changed it
     this.unsaved = false;
     await this.lock(true);
     await this.load();
@@ -108,7 +112,8 @@ class AppState {
 
   private async load() {
     try {
-      store = await openStore();
+      store = await openStore('swim-pacer', () => { this.blocked = true; });
+      this.blocked = false;
       this.settings = await store.settings();
       await this.refresh();
       await this.show(location.hash.slice(1) || null);
@@ -122,8 +127,8 @@ class AppState {
     this.now = new Date();
     const recordings = await store.list();
     this.workouts = await store.workouts();
-    const attached = new Set(recordings.map((r) => r.watch?.workout.id));
-    this.entries = [...recordings.map((r) => this.entry(r)), ...this.workouts.map((w) => workoutEntry(w, attached.has(w.id)))];
+    const attached = recordings.flatMap((r) => r.watch?.workout ?? []);
+    this.entries = [...recordings.map((r) => this.entry(r)), ...this.workouts.map((w) => workoutEntry(w, countedTwice(w, this.workouts, attached)))];
   }
 
   private entry(r: StoredRecording): Entry {
@@ -216,7 +221,7 @@ class AppState {
     try {
       await store.saveLabels(rec.id, rec.labels);
     } catch {
-      this.say('Die Änderung konnte nicht gespeichert werden. Ist der Speicher voll?');
+      this.say(FULL);
       return false;
     }
     if (this.open?.rec.id === rec.id && this.history.current === rec.labels) this.unsaved = false;
@@ -259,12 +264,25 @@ class AppState {
   // The watch
 
   async addWorkout(w: Workout) {
-    await store.putWorkout(w);
+    await store.putWorkout(withGpx(w, this.workouts));
+    void navigator.storage?.persist?.();
     await this.refresh();
   }
 
+  /** Says so if the work fails, as when the disk is full. */
+  async trySaving(work: () => Promise<void>): Promise<boolean> {
+    try {
+      await work();
+      return true;
+    } catch {
+      this.say(FULL);
+      return false;
+    }
+  }
+
   async setSwimKind(kind: Kind) {
-    if (this.swim) await this.changeWorkout(this.swim, { kind });
+    const { swim } = this;
+    if (swim) await this.trySaving(() => this.changeWorkout(swim, { kind }));
   }
 
   /** Changes a swim in the list and in every recording it is attached to. */
@@ -284,7 +302,7 @@ class AppState {
   async removeSwim() {
     const { swim } = this;
     if (!swim || !(await this.ask('Training löschen?', swim.id.startsWith(GPX_PREFIX) ? 'Es wird nur aus dieser App gelöscht. Mit der GPX-Datei kannst du es wieder laden.' : 'Es wird nur aus dieser App gelöscht. In deinem Google-Konto bleibt es, und du kannst es wieder holen.', 'Aus der App löschen'))) return;
-    await store.removeWorkout(swim.id);
+    if (!(await this.trySaving(() => store.removeWorkout(swim.id)))) return;
     if (this.swim?.id === swim.id) this.go(null);
     await this.refresh();
   }
@@ -296,16 +314,12 @@ class AppState {
 
   private async setWatch(watch: Watch | undefined, save = true) {
     const { rec } = this.open!;
-    const date = watch ? new Date(Date.parse(watch.workout.start) + watch.offset * 1000).toISOString() : rec.date;
-    this.open = { ...this.open!, rec: { ...rec, watch, date, dateEstimated: rec.dateEstimated && !watch } };
-    if (!save) return;
-    try {
-      await store.setWatch(rec.id, watch, watch && date);
-    } catch {
-      this.say('Die Änderung konnte nicht gespeichert werden. Ist der Speicher voll?');
-      return;
-    }
-    await this.refresh();
+    const { date, dateEstimated } = rec;
+    const before = rec.watch ? rec.watch.before : { date, dateEstimated };
+    const next = watch && { ...watch, ...(before ? { before } : {}) };
+    const dated = next ? { date: dateBy(next), dateEstimated: false } : dateWithout(rec);
+    this.open = { ...this.open!, rec: { ...rec, watch: next, ...dated } };
+    if (save && (await this.trySaving(() => store.setWatch(rec.id, next, dated)))) await this.refresh();
   }
 
   async attach(workout: Workout) {
@@ -325,8 +339,8 @@ class AppState {
 
   /** Without save it is only shown, for the time of a drag. */
   moveWatch(offset: number, save = true) {
-    const { watch } = this.open!.rec;
-    if (watch) void this.setWatch({ ...watch, offset: Math.min(watch.workout.duration, Math.max(-60, offset)) }, save);
+    const { rec: { watch }, all } = this.open!;
+    if (watch) void this.setWatch({ ...watch, offset: Math.min(watch.workout.duration, Math.max(-Math.ceil(all.to), offset)) }, save);
   }
 
   detach() { return this.setWatch(undefined); }
@@ -391,8 +405,12 @@ class AppState {
   }
 
   private async openGpx(name: string, xml: string): Promise<string> {
-    const gpx = parseGpx(xml);
-    if (!gpx) return `${name} enthält keine Route mit Uhrzeiten.`;
+    const messages: string[] = [];
+    for (const gpx of parseGpx(xml)) messages.push(await this.addGpx(name, gpx));
+    return messages.join(' ') || `${name} enthält keine Route mit Uhrzeiten.`;
+  }
+
+  private async addGpx(name: string, gpx: Gpx): Promise<string> {
     const { workout, isNew } = joinGpx(gpx, this.workouts);
     try {
       await (isNew ? this.addWorkout(workout) : this.changeWorkout(workout, { route: workout.route }));
@@ -415,14 +433,16 @@ class AppState {
     }
     try {
       await this.flush();
-      const { added, restored, kept } = await store.importAll(json);
+      const { added, restored, filled, kept, skipped } = await store.importAll(json);
       this.settings = await store.settings();
       await this.refresh();
       if (this.open) await this.reopen();
       const parts = [
         added && `${added} ${added === 1 ? 'Aufnahme' : 'Aufnahmen'} ergänzt`,
         restored && `bei ${restored} die Beschriftung zurückgeholt`,
+        filled && `bei ${filled} Puls, Bahnen oder Route ergänzt`,
         kept && `bei ${kept} blieb deine jetzige Beschriftung, weil sie anders ist als in der Sicherung`,
+        skipped && `${skipped} ${skipped === 1 ? 'beschädigtes Training' : 'beschädigte Trainings'} ausgelassen`,
       ].filter(Boolean);
       return `Sicherung geladen: ${parts.join(', ') || 'Es war schon alles vorhanden'}.`;
     } catch {
