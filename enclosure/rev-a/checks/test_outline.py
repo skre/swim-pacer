@@ -5,6 +5,7 @@ import math
 import unittest
 
 import paths  # noqa: F401
+import button_sample as B
 import geometry as g
 import outline as O
 import params as P
@@ -21,6 +22,11 @@ class OutlineStudy(unittest.TestCase):
         self.assertAlmostEqual(O.board_gap(0, -20), 5)
         self.assertAlmostEqual(O.board_gap(16 + 3 * 3, 9 + 4 * 3), 15 - 6)   # corner arc
         self.assertLess(O.board_gap(0, 0), 0)
+
+    def test_thickness_covers_the_stack(self):
+        self.assertAlmostEqual(P.STACK["board face to outer surface"], -B.POCKET_FLOOR, places=6)
+        self.assertGreaterEqual(P.THICKNESS, sum(P.STACK.values()))
+        self.assertLess(P.THICKNESS - sum(P.STACK.values()), 0.1)
 
     def test_seal_fits_all_round(self):
         self.assertGreaterEqual(O.min_gap(P.LARGE), 6.8)

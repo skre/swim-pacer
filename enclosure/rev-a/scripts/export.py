@@ -26,17 +26,19 @@ PARTS = {
 }
 
 
-def stl_facts(path: Path) -> tuple[float, int, float]:
-    """(volume, number of open or doubled edges, size in x) of a binary STL."""
+def stl_facts(path: Path) -> tuple[float, int, float, np.ndarray]:
+    """(volume, number of open or doubled edges, size in x, centre of mass) of a binary STL."""
     raw = path.read_bytes()
     n = int(np.frombuffer(raw, "<u4", 1, 80)[0])
     rec = np.frombuffer(raw, np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), n, 84)
     v = rec["v"].astype(float)
-    volume = np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2])).sum() / 6
+    tets = np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2])) / 6
+    volume = tets.sum()
+    centre = (tets[:, None] * v.sum(1) / 4).sum(0) / volume
     keys = [[tuple(np.round(p, 4)) for p in t] for t in v]
     edges = Counter((t[i], t[(i + 1) % 3]) for t in keys for i in range(3) if t[i] != t[(i + 1) % 3])
     open_edges = sum(1 for (a, b), c in edges.items() if c != edges.get((b, a), 0))
-    return volume, open_edges, float(np.ptp(v[:, :, 0]))
+    return volume, open_edges, float(np.ptp(v[:, :, 0])), centre
 
 
 def main() -> None:

@@ -11,8 +11,7 @@ from build123d import (Align, Axis, Box, Cylinder, Part, Plane, Polyline, Pos, R
 import dummies as D
 import params as P
 
-PITCH = round(P.BUTTONS["MID"][0] - P.BUTTONS["LEFT"][0], 6)
-SPOTS = (-PITCH, 0.0, PITCH)
+SPOTS = tuple(round(P.BUTTONS[k][0] - P.BUTTONS["MID"][0], 6) for k in ("LEFT", "MID", "RIGHT"))
 PLATE = (50.0, 22.0, 4.0)                   # length, width, corner radius
 OPENING_D = 6.0
 INSERT_T = 1.2
@@ -126,6 +125,7 @@ def mould() -> tuple[Part, Part]:
     b = b - ins
     for x in SPOTS:                         # discs that form the hollows under the webs
         b += Pos(x, 0, SEAT) * (Cylinder(OPENING_D / 2, INSERT_T - 1.0, align=UP)) - ins
+    b -= Pos(size[0] / 2, 0, SEAT) * Box(4.0, 6.0, 1.5, align=DOWN)     # notch to pry the halves apart
     for s in (1, -1):
         a += Pos(s * 20.5, s * 7.0, SEAT) * Cylinder(1.0, 2.5, align=DOWN)
         b -= Pos(s * 20.5, s * 7.0, SEAT) * Cylinder(1.2, 3.0, align=DOWN)

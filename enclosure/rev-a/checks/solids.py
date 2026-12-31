@@ -22,16 +22,19 @@ def sharp_convex_edges(part, max_deg=30.0):
     for e, fs in seen.items():
         if len(fs) != 2 or e.length < 1e-3:
             continue
-        p = e.position_at(0.5)
-        n1, n2 = (f.normal_at(p) for f in fs)
-        ang = math.degrees(math.acos(max(-1.0, min(1.0, n1.dot(n2)))))
+        def angle(at):
+            n1, n2 = (f.normal_at(e.position_at(at)) for f in fs)
+            return math.degrees(math.acos(max(-1.0, min(1.0, n1.dot(n2)))))
+        at = max((i / 10 for i in range(1, 10)), key=angle)      # its sharpest spot
+        p, ang = e.position_at(at), angle(at)
         if ang <= max_deg:
             continue
+        n1, n2 = (f.normal_at(p) for f in fs)
         # convex: a point just inside along -(n1+n2) is material and the one outside is not,
         # and stepping along one face's normal from the edge leaves the part on both sides
         step = 0.02
         d = (n1 + n2).normalized() if (n1 + n2).length > 1e-6 else Vector(0, 0, 0)
-        t = e.tangent_at(0.5)
+        t = e.tangent_at(at)
         side = t.cross(n1).normalized()
         # inside face 1 the material lies where the face continues; test both directions
         on1 = [q for q in (p + side * step, p - side * step) if fs[0].is_inside(q, 1e-3)]

@@ -69,9 +69,10 @@ which stays the binding source for every board-side number.
   line. The straight sides offer 9 mm beside the board and need about 9.1 mm for seal and
   screw; the corners offer only about 7 mm. So screws sit on the long sides and the right end,
   never in the corners, and the outline may grow by 1–2 mm. It must not become boxy.
-- **Thickness:** about 15.5 mm (estimate): front about 5.5 mm above the board, board 0.8, parts
-  and foam under the cell 1.35, cell 4.5 plus 0.5 for swelling, ferrite and coil about 1.2,
-  free gap to the cover 0.6, cover 1.0.
+- **Thickness:** about 16.2 mm (estimate, `STACK` in `enclosure/rev-a/scripts/params.py`): front
+  6.2 mm above the board (switch, pusher, insert and a 1.2 mm deep groove), board 0.8, parts and
+  foam under the cell 1.35, cell 4.5 plus 0.5 for swelling, ferrite and coil about 1.2, free gap
+  to the cover 0.6, cover 1.0. A shallower groove saves about 0.5 mm.
 - **Window band:** across most of the width, over the display and the status LED. It sits on
   a ledge from outside, flush with the surface, so water pressure seats it. It bends up to
   about 0.25 mm at 1 bar (estimate), so the clearance to the display is at least 0.5 mm. Only
@@ -124,7 +125,7 @@ is uncomfortable, the elastic band gets a soft pocket.
 1. **Outline study in CAD:** seal, screws and board in one section, so that the dummies have a
    size that can be built.
 2. **Wear dummies and button sample,** ordered together. Dummies: the large
-   outline and 56 × 42 mm for comparison, both flat and about 15.5 mm thick; solid PA12, which
+   outline and 56 × 42 mm for comparison, both flat and as thick as the device; solid PA12, which
    gives roughly the real weight, worn while swimming at side and back, once bare and once with
    self-adhesive foam on the back. Button sample: a flat
    piece with the groove and three openings over loose switches, to compare insert materials
@@ -166,6 +167,10 @@ is uncomfortable, the elastic band gets a soft pocket.
 - **Never charge a unit that has leaked.** Lithium cell in a sealed housing: no metal pressing
   on the cell, room for swelling, NTC on the cell.
 - **Size** is dictated by seal and screws; it is what the dummies test.
+
+- **Findings from part 1 for the full model:** the outline is 63 × 49 mm. A screw head ends 1 mm
+  from the outline, where a 3 mm back rim has already dropped 0.8 mm: recess the screws or tighten
+  the rim there. The seal's left end has no screw between the hook and x = −10.
 
 ## Left to the builder
 

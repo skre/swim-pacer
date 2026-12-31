@@ -9,6 +9,7 @@ from build123d import Box, GeomType, Pos
 
 import button_sample as B
 import dummies as D
+import params as P
 
 
 def hole_centres(part, diameter):
@@ -49,6 +50,11 @@ class ButtonSample(unittest.TestCase):
 
     def test_openings(self):
         self.assertEqual(hole_centres(self.top, 6.0), [-12.0, 0.0, 12.0])
+
+    def test_spots_follow_the_board(self):
+        mid = P.BUTTONS["MID"][0]
+        for x, name in zip(B.SPOTS, ("LEFT", "MID", "RIGHT")):
+            self.assertAlmostEqual(x, P.BUTTONS[name][0] - mid, places=6)
 
     def test_pockets_have_clearance(self):
         self.assertGreaterEqual(B.POCKET - 6.2, 0.4)         # body

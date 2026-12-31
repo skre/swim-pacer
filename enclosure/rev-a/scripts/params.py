@@ -27,7 +27,17 @@ def to_device(bx: float, by: float) -> tuple[float, float]:
     return (bx - g.BOARD_W / 2, g.BOARD_H / 2 - by)
 
 
-THICKNESS = 15.5
+# Along z, from the outer back face to the front surface.
+STACK = {
+    "back cover": 1.0,
+    "free gap to the cover": 0.6,
+    "ferrite and coil": 1.2,
+    "cell with swelling": 5.0,
+    "parts and foam under the cell": 1.35,
+    "board": g.THICKNESS,
+    "board face to outer surface": 6.2,     # switch, pusher, insert and groove (button_sample.py)
+}
+THICKNESS = 16.2
 
 # Budgets, outwards from the board edge.
 CLEARANCE = 0.5
