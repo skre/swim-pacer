@@ -1,0 +1,22 @@
+M48
+; FORMAT={-:-/ absolute / metric / decimal}
+; #@! TF.GenerationSoftware,Kicad,Pcbnew,10.0.9
+; #@! TF.FileFunction,NonPlated,1,4,NPTH
+FMAT,2
+METRIC
+; #@! TA.AperFunction,NonPlated,NPTH,ComponentDrill
+T1C0.991
+; #@! TA.AperFunction,NonPlated,NPTH,ComponentDrill
+T2C2.200
+%
+G90
+G05
+T1
+X105.184Y-117.25
+X106.2Y-122.33
+X107.216Y-117.25
+T2
+X109.8Y-102.5
+X110.75Y-120.0
+X140.6Y-126.6
+M30

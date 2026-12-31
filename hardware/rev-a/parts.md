@@ -695,7 +695,7 @@ Decisions recorded from the Task 1 review (controller rulings). Later tasks must
     - **F.Cu under the exposed flex fingers stays masked:** rule area `J1_FLEX` (x 22.1–37.6, from 2.0 mm to 0.05 mm before J1's mouth) forbids vias and pads on F.Cu; tracks under it stay covered by solder mask.
     - **J3:** no track, via or copper within 0.508 mm (0.020 in) of a J3 contact pad (custom rule) and nothing in `J3_KEEPOUT`.
     - **QSPI:** flash U7 sits at (19.5, 4.6) on the back, about 10 mm from U1's QSPI pins (41–47); keep the six QSPI lines short and equal (≤ 15 mm), on B.Cu/In2 with the In1 GND plane under them.
-    - **Edges:** U1's courtyard overhangs the left edge; J5/J6 pad copper is 0.35 mm and J4/J7 0.45 mm from the edge. No routing in the 0.3 mm edge clearance; panel tabs only at the two windows, top edge x 16.9–21.9 and left edge y 18.0–23.0 (README, "Before ordering").
+    - **Edges:** U1's courtyard overhangs the left edge; J5/J6 pad copper is 0.35 mm and J4/J7 0.45 mm from the edge. No routing in the 0.3 mm edge clearance; panel tabs only at the two windows, top edge x 16.9–21.9 and left edge y 18.0–23.0 (README, "Panel and tabs"; drawing `out/panel-tabs.svg`).
 
 ## Off-board parts (bought separately)
 
