@@ -94,3 +94,24 @@ traces as waveforms over time, with marked and named regions.
 - The sensor sits on the head: it sees roll, head position, rhythm and breathing
   well, but neither the arm pull nor the kick directly.
 
+
+## Integration with Garmin and others
+
+Not needed for the app to be useful; it becomes interesting for heart rate (see
+above) and for swimmers who keep their training log elsewhere. Proposed order, by
+effort (not decided):
+
+1. **File import and export, no partner needed.** Import an activity file exported
+   from the watch maker's portal (FIT, TCX) to lay heart rate and lap times over the
+   pacer's data; export the pacer's sessions as CSV or FIT.
+2. **An open platform as a bridge.** A training platform with a public programming
+   interface already collects the activities of most watch brands; one integration
+   there covers many devices. Needs a server for the login flow.
+3. **Direct interfaces of the watch makers.** These usually need an application to a
+   developer programme and are aimed at companies; check the terms before planning
+   on them.
+4. **Phone health stores** (Apple Health, Health Connect) are reachable only from a
+   native app, not from a web page.
+
+Terms, limits and access rules of these services change; verify them when the web
+app is designed.
