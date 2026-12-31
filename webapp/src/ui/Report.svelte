@@ -32,10 +32,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
   <div class="tiles">{#each data.tiles as t (t.label)}<div><span>{t.label}</span><strong>{t.value}</strong> <small>{t.unit}</small></div>{/each}</div>
   <canvas bind:this={canvas}></canvas>
   <table>
-    <thead><tr><th>Nr.</th><th>Art</th><th>Beginn</th><th>Dauer</th><th>Bahnen</th><th>Züge/min</th><th>Tempo/100 m</th>{#if open.rec.watch}<th>Puls</th>{/if}<th>Notiz</th></tr></thead>
+    <thead><tr><th>Nr.</th><th>Art</th><th>Beginn</th><th>Dauer</th><th>Bahnen</th><th>Züge/min</th><th>Tempo/100 m{app.way && !app.labels.poolLength ? ' (GPS)' : ''}</th>{#if open.rec.watch}<th>Puls</th>{/if}<th>Notiz</th></tr></thead>
     <tbody>
       {#each app.labels.sections as s, i (s.id)}
-        {const v = $derived(kpis([s], app.strokes, app.labels.poolLength, null, app.metres).values)}
+        {const v = $derived(kpis([s], app.strokes, app.labels.poolLength, null, app.way).values)}
         <tr>
           <td>{i + 1}</td><td>{KIND_NAME[s.kind]}</td><td>{fmtDuration(s.start)}</td><td>{fmtNumber(s.end - s.start, 1)} s</td>
           <td>{isSwim(s.kind) ? s.lengths || 'Teilstück' : ''}</td><td>{isSwim(s.kind) ? fmtNumber(v.spm) : ''}</td>

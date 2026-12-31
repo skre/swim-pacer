@@ -8,7 +8,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import { fmtDate, fmtDuration, fmtNumber, KIND_NAME } from '../lib/format';
   import { workoutEntry } from '../lib/library';
   import { STYLES, type Kind } from '../lib/sections';
-  import { kindOf, pulseIn, type Workout } from '../lib/watch';
+  import { WHOLE } from '../lib/texts';
+  import { coverageOf, kindOf, pulseIn, type Workout } from '../lib/watch';
   import Canvas from './Canvas.svelte';
   import RouteCard from './RouteCard.svelte';
   import { app } from './state.svelte';
@@ -17,13 +18,20 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const entry = $derived(workoutEntry(w, false));
   const win = $derived({ from: 0, to: w.duration });
   const lengths = $derived(w.lengths.map((l, i) => ({ ...l, kind: kindOf(w, l), id: `s${i + 1}`, lengths: 1, note: '', source: 'watch' as const })));
+  const share = $derived(entry.gps ? coverageOf(w) : 1);
   const tiles = $derived([
     { label: 'Dauer', value: fmtDuration(w.duration), unit: '' },
     ...(w.lengths.length ? [{ label: 'Schwimmzeit', value: fmtDuration(entry.kpis.swimTime), unit: '' }, { label: 'Bahnen laut Uhr', value: String(w.lengths.length), unit: '' }] : []),
-    ...(entry.kpis.distance ? [{ label: w.distance ? 'Strecke laut Uhr' : 'Strecke laut GPS', value: fmtNumber(entry.kpis.distance), unit: 'm' }, { label: 'Tempo', value: fmtDuration(entry.kpis.pace100!), unit: 'pro 100 m' }] : []),
+    ...(entry.kpis.distance ? [{ label: w.distance ? 'Strecke laut Uhr' : 'Strecke laut GPS', value: fmtNumber(entry.kpis.distance), unit: share < WHOLE ? `m, ${fmtNumber(share * 100)} % der Zeit` : 'm' }] : []),
+    ...(entry.kpis.pace100 ? [{ label: 'Tempo', value: fmtDuration(entry.kpis.pace100), unit: entry.gps ? 'pro 100 m (GPS)' : 'pro 100 m' }] : []),
     { label: 'Puls im Schnitt', value: fmtNumber(entry.pulse?.mean ?? null), unit: 'pro min' },
     { label: 'Höchster Puls', value: fmtNumber(entry.pulse?.max ?? null), unit: 'pro min' },
   ]);
+  async function choose(e: Event & { currentTarget: HTMLSelectElement }) {
+    const select = e.currentTarget;
+    await app.setSwimKind(select.value as Kind);
+    select.value = w.kind; // the old one if it could not be saved
+  }
   function draw(c: Ctx, width: number, h: number, p: Palette) {
     shade(c, lengths, win, width, h, p, () => 0.14);
     drawPulse(c, w.pulse, 0, win, width, h, p);
@@ -33,7 +41,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <main>
   <header class="row spread wrap">
     <div><h2>{entry.title}</h2><p class="mut">{fmtDate(entry.date, app.now)}, {w.device}</p>
-      <select class="small" aria-label="Schwimmart" value={w.kind} onchange={(e) => app.setSwimKind(e.currentTarget.value as Kind)}>{#each STYLES as k (k)}<option value={k}>{k === 'schwimmen' ? 'Schwimmart wählen' : KIND_NAME[k]}</option>{/each}</select></div>
+      <select class="small" aria-label="Schwimmart" value={w.kind} onchange={choose}>{#each STYLES as k (k)}<option value={k}>{k === 'schwimmen' ? 'Schwimmart wählen' : KIND_NAME[k]}</option>{/each}</select></div>
     <button class="small danger" onclick={() => app.removeSwim()}>Aus der App löschen</button>
   </header>
   <div class="card tiles">{#each tiles as t (t.label)}<div class="tile"><span class="mut">{t.label}</span><strong>{t.value} <small>{t.unit}</small></strong></div>{/each}</div>

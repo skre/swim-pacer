@@ -47,7 +47,7 @@ export function toWorkout(p: DataPoint, beats: DataPoint[], lengths: DataPoint[]
   const byTime = new Map<number, number>();
   for (const { heartRate: h } of own.length ? own : beats) {
     const [t, bpm] = [since(h!.sampleTime.physicalTime), Number(h!.beatsPerMinute)];
-    if (!byTime.has(t) && bpm > 0 && bpm < 300) byTime.set(t, bpm);
+    if (Number.isFinite(t) && !byTime.has(t) && bpm > 0 && bpm < 300) byTime.set(t, bpm);
   }
   const sorted = [...byTime].sort((a, b) => a[0] - b[0]);
   return {
@@ -55,7 +55,7 @@ export function toWorkout(p: DataPoint, beats: DataPoint[], lengths: DataPoint[]
     pulse: { t: sorted.map(([t]) => t), bpm: sorted.map(([, bpm]) => bpm) },
     lengths: lengths.map(({ swimLengthsData: l }) => ({
       start: since(l!.interval.startTime), end: since(l!.interval.endTime),
-      kind: STYLE[l!.swimStrokeType ?? ''] ?? 'schwimmen', strokes: Number(l!.strokeCount ?? 0),
+      kind: STYLE[l!.swimStrokeType ?? ''] ?? 'schwimmen', strokes: Number(l!.strokeCount) || 0,
     })).filter((l) => l.end > l.start).sort((a, b) => a.start - b.start),
   };
 }

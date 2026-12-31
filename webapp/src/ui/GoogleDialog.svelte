@@ -3,10 +3,11 @@ SPDX-FileCopyrightText: 2026 Stefan Kremer
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { CLIENT_ID, connect, connected, findSwims, GoogleError, loadRoute, loadSwim, type Found } from '../adapters/google';
   import { fmtDate, fmtDuration, fmtNumber, KIND_NAME } from '../lib/format';
   import { workoutEntry } from '../lib/library';
-  import { ALL, pick, rangeOf, refetched, type Filter, type Preset } from '../lib/pick';
+  import { ALL, pick, rangeOf, refetched, requested, type Filter, type Preset } from '../lib/pick';
   import { STYLES, type Kind } from '../lib/sections';
   import { GOOGLE_ERROR } from '../lib/texts';
   import Modal from './Modal.svelte';
@@ -35,6 +36,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const withGps = $derived(marked.filter((f) => f.outline.gps).length);
   const there = $derived(found.filter((f) => known.has(f.outline.id)).length);
 
+  onDestroy(() => { closed = true; }); // also when another tab takes over
   function close() {
     closed = true;
     app.googleOpen = false;
@@ -46,7 +48,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       await work();
     } catch (e) {
       const code = e instanceof GoogleError ? e.code : null;
-      error = code ? GOOGLE_ERROR[code] : 'Das Training konnte nicht gespeichert werden. Ist der Speicher voll?';
+      error = code || back === 'start' ? GOOGLE_ERROR[code ?? 'api'] : 'Das Training konnte nicht gespeichert werden. Ist der Speicher voll?';
       phase = code === 'expired' ? 'start' : back;
     }
   }
@@ -80,7 +82,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         }
       }
       if (closed) return;
-      await (old ? app.changeWorkout(old, swim) : app.addWorkout(swim));
+      await (old ? app.changeWorkout(old, requested(swim, parts)) : app.addWorkout(swim));
       const rest = new Set(chosen);
       rest.delete(swim.id);
       chosen = rest;

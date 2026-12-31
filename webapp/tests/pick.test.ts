@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, test } from 'vitest';
 import { averagePulse } from '../src/lib/googleHealth';
-import { ALL, pick, rangeOf, refetched, startFilter, type Pick } from '../src/lib/pick';
+import { ALL, pick, rangeOf, refetched, requested, startFilter, type Pick } from '../src/lib/pick';
 import type { Workout } from '../src/lib/watch';
 
 const swim = (id: string, patch: Partial<Workout> = {}): Pick => ({
@@ -53,4 +53,12 @@ test('the average heart rate comes from the summary, if there is one', () => {
   expect(averagePulse(p({ averageHeartRateBeatsPerMinute: '132' }))).toBe(132);
   expect(averagePulse(p({}))).toBeNull();
   expect(averagePulse(p())).toBeNull();
+});
+
+test('what was not asked for is not part of the change', () => {
+  const w = swim('a').outline;
+  expect(requested(w, { pulse: true, lengths: true })).toEqual(w);
+  const change = requested(w, { pulse: false, lengths: false });
+  expect('pulse' in change || 'lengths' in change).toBe(false);
+  expect(change.device).toBe('Fitbit Air');
 });

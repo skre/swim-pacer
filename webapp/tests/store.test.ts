@@ -68,14 +68,14 @@ describe('backup', () => {
     const { recording: r } = await store.add(log(30), 'a.csv', opts);
     await store.saveLabels(r.id, update(r.labels, 's1', { note: 'ruhig; "locker"' }));
     const other = await openStore(`copy-${n}`);
-    expect(await other.importAll(await store.exportAll())).toEqual({ added: 1, restored: 0, kept: 0 });
+    expect(await other.importAll(await store.exportAll())).toEqual({ added: 1, restored: 0, filled: 0, kept: 0, skipped: 0 });
     expect(await other.list()).toEqual(await store.list());
   });
   test('never overwrites labels that are already there', async () => {
     const { recording: r } = await store.add(log(30), 'a.csv', opts);
     const backup = await store.exportAll();
     await store.saveLabels(r.id, update(r.labels, 's1', { kind: 'delfin' }));
-    expect(await store.importAll(backup)).toEqual({ added: 0, restored: 0, kept: 1 });
+    expect(await store.importAll(backup)).toEqual({ added: 0, restored: 0, filled: 0, kept: 1, skipped: 0 });
     expect((await store.get(r.id))!.labels.sections[0].kind).toBe('delfin');
   });
   test('a damaged backup is refused as a whole', async () => {
@@ -106,11 +106,11 @@ test('a backup brings labels back when the recordings were loaded again first', 
   const backup = await store.exportAll();
   const fresh = await openStore(`fresh-${n}`);
   await fresh.add(log(30), 'a.csv', opts);
-  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 1, kept: 0 });
+  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 1, filled: 0, kept: 0, skipped: 0 });
   expect((await fresh.get(r.id))!.labels.sections[0].kind).toBe('brust');
   expect((await fresh.get(r.id))!.date).toBe('2026-11-05T09:00:00.000Z');
   expect((await fresh.settings()).target).toEqual({ spm: 38, tolerance: 2 });
-  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 0, kept: 0 });
+  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 0, filled: 0, kept: 0, skipped: 0 });
 });
 
 test('a deleted section counts as an own label', async () => {
@@ -129,16 +129,16 @@ const swim: Workout = {
 test('swims of the watch are kept, saved in a backup and restored', async () => {
   await store.putWorkout(swim);
   const { recording: r } = await store.add(log(30), 'a.csv', opts);
-  await store.setWatch(r.id, { workout: swim, offset: 12 }, '2026-08-26T16:00:12.000Z');
+  await store.setWatch(r.id, { workout: swim, offset: 12 }, { date: '2026-08-26T16:00:12.000Z', dateEstimated: false });
   expect(await store.get(r.id)).toMatchObject({ watch: { offset: 12 }, date: '2026-08-26T16:00:12.000Z', dateEstimated: false });
   const backup = await store.exportAll();
 
   const fresh = await openStore(`fresh-${n}`);
   await fresh.add(log(30), 'a.csv', opts); // loaded again before the backup
-  expect(await fresh.importAll(backup)).toEqual({ added: 1, restored: 1, kept: 0 });
+  expect(await fresh.importAll(backup)).toEqual({ added: 1, restored: 0, filled: 1, kept: 0, skipped: 0 });
   expect(await fresh.workouts()).toEqual([swim]);
   expect((await fresh.get(r.id))!.watch).toEqual({ workout: swim, offset: 12 });
-  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 0, kept: 0 });
+  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 0, filled: 0, kept: 0, skipped: 0 });
 
   await store.setWatch(r.id, undefined);
   expect((await store.get(r.id))!.watch).toBeUndefined();
@@ -155,4 +155,45 @@ test('a database of the first version keeps its recordings', async () => {
   const s = await openStore('old');
   expect((await s.list()).map((r) => r.id)).toEqual(['x']);
   expect(await s.workouts()).toEqual([]);
+});
+
+test('one damaged swim does not keep the recordings from coming back', async () => {
+  const { recording: r } = await store.add(log(30), 'a.csv', opts);
+  await store.setWatch(r.id, { workout: { ...swim, duration: 0 }, offset: 0 });
+  await store.putWorkout({ ...swim, id: 'uhr-2', duration: 0 });
+  await store.putWorkout(swim);
+  const fresh = await openStore(`fresh-${n}`);
+  expect(await fresh.importAll(await store.exportAll())).toEqual({ added: 2, restored: 0, filled: 0, kept: 0, skipped: 2 });
+  expect((await fresh.get(r.id))!.watch).toBeUndefined();
+  expect(await fresh.workouts()).toEqual([swim]);
+});
+
+test('a backup completes swims and tells labels apart from heart rate', async () => {
+  const route = { t: [0, 5], lat: [10, 10.1], lon: [-30, -30] };
+  const { recording: r } = await store.add(log(30), 'a.csv', opts);
+  await store.setWatch(r.id, { workout: { ...swim, route }, offset: 12 });
+  await store.putWorkout({ ...swim, route });
+  const backup = await store.exportAll();
+
+  await store.putWorkout({ ...swim, kind: 'kraul', pulse: { t: [], bpm: [] } });
+  await store.setWatch(r.id, undefined);
+  await store.saveLabels(r.id, update(r.labels, 's1', { kind: 'kraul' }));
+  expect(await store.importAll(backup)).toEqual({ added: 0, restored: 0, filled: 2, kept: 1, skipped: 0 });
+  expect(await store.workouts()).toEqual([{ ...swim, kind: 'kraul', route }]);
+  expect(await store.get(r.id)).toMatchObject({ labels: { sections: [{ kind: 'kraul' }] }, watch: { offset: 12, workout: { route } } });
+  expect(await store.importAll(backup)).toEqual({ added: 0, restored: 0, filled: 0, kept: 1, skipped: 0 });
+});
+
+test('says when an older version in another tab is in the way', async () => {
+  const old = indexedDB.open('blocked', 1);
+  await new Promise((resolve) => { old.onsuccess = resolve; });
+  let told = 0;
+  const opening = openStore('blocked', () => { told++; old.result.close(); });
+  await expect(opening).resolves.toBeDefined();
+  expect(told).toBe(1);
+});
+
+test('a closed store refuses to write', async () => {
+  store.close();
+  await expect(store.putWorkout(swim)).rejects.toBeDefined();
 });

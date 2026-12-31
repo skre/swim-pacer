@@ -8,7 +8,7 @@ import { parseLog, type Tag } from './log';
 import { kpis, type Kpis, type Target } from './metrics';
 import type { StoredRecording } from './model';
 import { isSwim, strokesOf, type Kind } from './sections';
-import { distanceOf, metresOf, pulseIn, pulseOf, type PulseStats, type Workout } from './watch';
+import { distanceOf, pulseIn, pulseOf, track, wayOf, type PulseStats, type Workout } from './watch';
 
 export interface Entry {
   id: string;
@@ -26,6 +26,8 @@ export interface Entry {
   style?: Kind;
   /** false for a swim that is attached to a recording, which already counts */
   counted: boolean;
+  /** distance, pace and distance per stroke are estimates from a GPS route */
+  gps: boolean;
   /** during the swim sections */
   pulse: PulseStats | null;
 }
@@ -49,10 +51,11 @@ export function basisOf(raw: string): Basis {
 
 export function toEntry(r: StoredRecording, target: Target | null, { duration, tag, det }: Basis = basisOf(r.raw)): Entry {
   const { sections, poolLength } = r.labels;
+  const { values, gps } = kpis(sections, strokesOf(r.labels, det), poolLength, target, wayOf(r.watch));
   return {
     id: r.id, name: r.name, title: titleOf(r.name), date: new Date(r.date), dateEstimated: r.dateEstimated,
     transferId: r.transferId, duration, tag,
-    kpis: kpis(sections, strokesOf(r.labels, det), poolLength, target, metresOf(r.watch)).values,
+    kpis: values, gps,
     lengths: poolLength ? sections.reduce((n, s) => n + (isSwim(s.kind) ? s.lengths : 0), 0) : 0,
     watch: false, counted: true, pulse: pulseOf(r.watch, sections.filter((s) => isSwim(s.kind))),
   };
@@ -64,11 +67,19 @@ export function workoutEntry(w: Workout, attached: boolean): Entry {
   const swims: [number, number][] = w.lengths.length ? w.lengths.map((l) => [l.start, l.end]) : [[0, w.duration]];
   const swimTime = swims.reduce((sum, [a, b]) => sum + b - a, 0);
   const distance = distanceOf(w);
+  const way = w.distance === null ? track(w) : undefined;
+  let pace = distance && (swimTime / distance) * 100;
+  if (way) {
+    // Time without a signal must not slow down the pace.
+    const seen = swims.map(([a, b]) => [Math.max(a, way.from), Math.min(b, way.to)]).filter(([a, b]) => b > a);
+    const metres = seen.reduce((sum, [a, b]) => sum + way.between(a, b), 0);
+    pace = metres ? (seen.reduce((sum, [a, b]) => sum + b - a, 0) / metres) * 100 : null;
+  }
   return {
     id: w.id, name: w.device, date, dateEstimated: false, transferId: '', duration: w.duration, tag: null, lengths: 0,
     title: `${w.place ? PLACE[w.place] : 'Schwimmen'} um ${date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`,
-    kpis: { ...kpis([], [], null, null).values, swimTime, distance, pace100: distance && (swimTime / distance) * 100 },
-    watch: true, style: w.kind, counted: !attached, pulse: pulseIn(w.pulse, swims),
+    kpis: { ...kpis([], [], null, null).values, swimTime, distance, pace100: pace },
+    watch: true, style: w.kind, counted: !attached, gps: !!way && !!distance, pulse: pulseIn(w.pulse, swims),
   };
 }
 
@@ -125,7 +136,7 @@ function combine(entries: Entry[]) {
 
 export function overview(entries: Entry[], period: Period, now: Date) {
   const chosen = within(entries, period, now);
-  return { sessions: new Set(chosen.map((e) => e.date.toDateString())).size, ...combine(chosen) };
+  return { sessions: new Set(chosen.map((e) => e.date.toDateString())).size, gps: chosen.some((e) => e.gps), ...combine(chosen) };
 }
 
 export function trend(entries: Entry[], kpi: TrendKpi, period: Period, now: Date): { day: Date; value: number }[] {

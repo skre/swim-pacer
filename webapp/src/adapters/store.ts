@@ -6,12 +6,22 @@ import { detect } from '../lib/detect';
 import { parseLog, poolLength } from '../lib/log';
 import { canonical, DEFAULT_SETTINGS, readRecording, readSettings, type Settings, type StoredRecording } from '../lib/model';
 import { propose, type Labels } from '../lib/sections';
-import { readWorkout, type Watch, type Workout } from '../lib/watch';
+import { readWorkout, type Dated, type Watch, type Workout } from '../lib/watch';
 
 export interface AddOptions { date: string; dateEstimated: boolean; transferId: string; labels?: Labels }
 
-/** added: new recordings and swims of the watch; restored: untouched ones that got their labels or their heart rate back; kept: ones whose own, different labels stay */
-export interface Imported { added: number; restored: number; kept: number }
+export interface Imported {
+  /** new recordings and swims of the watch */
+  added: number;
+  /** untouched recordings that got their labels back */
+  restored: number;
+  /** recordings and swims that got missing heart rate, lengths or route */
+  filled: number;
+  /** recordings whose own, different labels stay */
+  kept: number;
+  /** damaged swims that were left out */
+  skipped: number;
+}
 
 export interface Store {
   add(raw: string, name: string, options: AddOptions): Promise<{ recording: StoredRecording; isNew: boolean }>;
@@ -19,8 +29,8 @@ export interface Store {
   get(id: string): Promise<StoredRecording | undefined>;
   saveLabels(id: string, labels: Labels): Promise<void>;
   setDate(ids: string[], date: string): Promise<void>;
-  /** Attaches a swim of the watch, which also dates the recording, or takes it off. */
-  setWatch(id: string, watch: Watch | undefined, date?: string): Promise<void>;
+  /** Attaches a swim of the watch or takes it off; both can change the recording's date. */
+  setWatch(id: string, watch: Watch | undefined, dated?: Dated): Promise<void>;
   remove(id: string): Promise<void>;
   workouts(): Promise<Workout[]>;
   putWorkout(w: Workout): Promise<void>;
@@ -29,6 +39,8 @@ export interface Store {
   saveSettings(s: Settings): Promise<void>;
   exportAll(): Promise<string>;
   importAll(json: string): Promise<Imported>;
+  /** After this every action fails. */
+  close(): void;
 }
 
 const REC = 'recordings';
@@ -65,8 +77,21 @@ function untouched(r: StoredRecording): boolean {
 const content = (l: Labels) => JSON.stringify([l.poolLength, l.note, l.addedStrokes, l.removedStrokes,
   l.sections.map((s) => [s.start, s.end, s.kind, s.lengths, s.note])]);
 
-export async function openStore(name = 'swim-pacer'): Promise<Store> {
+/** What `own` lacks and `other` has; `own` itself if nothing. */
+function complete(own: Workout, other: Workout | undefined): Workout {
+  if (!other || other.id !== own.id) return own;
+  const missing = {
+    ...(!own.pulse.t.length && other.pulse.t.length ? { pulse: other.pulse } : {}),
+    ...(!own.lengths.length && other.lengths.length ? { lengths: other.lengths } : {}),
+    ...(!own.route && other.route ? { route: other.route } : {}),
+  };
+  return Object.keys(missing).length ? { ...own, ...missing } : own;
+}
+
+/** onblocked: another tab holds an older version of the database open. It goes on once that is closed. */
+export async function openStore(name = 'swim-pacer', onblocked?: () => void): Promise<Store> {
   const opening = indexedDB.open(name, 2);
+  opening.onblocked = () => onblocked?.();
   opening.onupgradeneeded = ({ oldVersion }) => {
     if (oldVersion < 1) {
       opening.result.createObjectStore(REC, { keyPath: 'id' });
@@ -114,7 +139,7 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
     },
     saveLabels: (id, labels) => change([id], { labels }),
     setDate: (ids, date) => change(ids, { date, dateEstimated: false }),
-    setWatch: (id, watch, date) => change([id], { watch, ...(date ? { date, dateEstimated: false } : {}) }),
+    setWatch: (id, watch, dated) => change([id], { watch, ...dated }),
     remove: (id) => write(REC, (s) => void s.delete(id)),
     workouts: () => ask<Workout[]>(table(SWIMS).getAll()),
     putWorkout: (w) => write(SWIMS, (s) => void s.put(w)),
@@ -126,17 +151,22 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
     async importAll(json) {
       const data = JSON.parse(json);
       if (data?.format !== BACKUP || data.version !== 1 || !Array.isArray(data.recordings)) throw new Error('backup');
+      const result: Imported = { added: 0, restored: 0, filled: 0, kept: 0, skipped: 0 };
       const incoming: StoredRecording[] = [];
       for (const item of data.recordings) {
-        const checked = readRecording(item);
+        let checked = readRecording(item);
+        if (!checked && item?.watch) {
+          checked = readRecording({ ...item, watch: undefined }); // the recording is worth more than its swim
+          result.skipped++;
+        }
         if (!checked) throw new Error('backup');
         parseLog(checked.raw);
         incoming.push({ id: await hash(checked.raw), ...checked });
       }
-      const swims = ((data.workouts ?? []) as unknown[]).map(readWorkout);
-      if (swims.includes(null)) throw new Error('backup');
+      const read = ((data.workouts ?? []) as unknown[]).map(readWorkout);
+      const swims = read.filter((w) => w !== null);
+      result.skipped += read.length - swims.length;
       const known = new Map((await list()).map((r) => [r.id, r]));
-      const result: Imported = { added: 0, restored: 0, kept: 0 };
       const changed: StoredRecording[] = [];
       for (const r of incoming) {
         const own = known.get(r.id);
@@ -147,24 +177,34 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
         }
         const other = content(own.labels) !== content(r.labels);
         const labels = other && untouched(own);
-        const watch = !own.watch && !!r.watch;
-        if (labels || watch) {
-          result.restored++;
+        const watch = own.watch ? { ...own.watch, workout: complete(own.watch.workout, r.watch?.workout) } : r.watch;
+        const filled = watch?.workout !== own.watch?.workout;
+        if (labels) result.restored++;
+        else if (other) result.kept++;
+        if (filled) result.filled++;
+        if (labels || filled) {
           changed.push({
-            ...own, ...(labels ? { labels: r.labels } : {}), ...(watch ? { watch: r.watch } : {}),
+            ...own, ...(labels ? { labels: r.labels } : {}), ...(filled ? { watch } : {}),
             ...(own.dateEstimated ? { date: r.date, dateEstimated: r.dateEstimated } : {}),
           });
-        } else if (other) result.kept++;
+        }
       }
       await write(REC, (s) => changed.forEach((r) => s.put(r)));
-      const have = new Set((await store.workouts()).map((w) => w.id));
-      const missing = swims.filter((w): w is Workout => !!w && !have.has(w.id));
-      await write(SWIMS, (s) => missing.forEach((w) => s.put(w)));
+      const have = new Map((await store.workouts()).map((w) => [w.id, w]));
+      const missing = swims.filter((w) => !have.has(w.id));
+      const completed = swims.flatMap((w) => {
+        const mine = have.get(w.id);
+        const all = mine && complete(mine, w);
+        return all && all !== mine ? [all] : [];
+      });
+      await write(SWIMS, (s) => [...missing, ...completed].forEach((w) => s.put(w)));
       result.added += missing.length;
+      result.filled += completed.length;
       const [own, saved] = [await store.settings(), readSettings(data.settings)];
       await store.saveSettings({ ...own, target: own.target ?? saved.target, tracks: own.tracks.length ? own.tracks : saved.tracks });
       return result;
     },
+    close: () => db.close(),
   };
   return store;
 }

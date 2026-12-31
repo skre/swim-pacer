@@ -28,7 +28,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     </div>
     <label>
       <span>Die Aufnahme beginnt {watch.offset < 0 ? `${fmtDuration(-watch.offset)} vor dem Training` : `bei ${fmtDuration(watch.offset)} des Trainings`}</span>
-      <input type="range" min={-60} max={Math.ceil(w.duration)} step="1" value={watch.offset} aria-label="Beginn der Aufnahme im Training"
+      <input type="range" min={-Math.ceil(open.all.to)} max={Math.ceil(w.duration)} step="1" value={watch.offset} aria-label="Beginn der Aufnahme im Training"
         aria-valuetext="{Math.round(watch.offset)} Sekunden" oninput={(e) => app.moveWatch(Number(e.currentTarget.value), false)} onchange={(e) => app.moveWatch(Number(e.currentTarget.value))} />
     </label>
     <p class="mut">Der Stick kennt keine Uhrzeit. Schiebe, bis die Bahnen der Uhr zu den Abschnitten passen und der Puls in den Pausen fällt. Du kannst auch die Spur „Puls“ seitlich ziehen.</p>

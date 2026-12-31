@@ -18,19 +18,23 @@ SPDX-License-Identifier: GPL-3.0-or-later
   let error = $state('');
   const way = $derived(track(w));
 
+  // The user may turn to another swim while a question or Google's window is open.
   async function load() {
+    const swim = w;
     busy = true;
     error = '';
     try {
       await connect(true);
-      await app.changeWorkout(w, { route: await loadRoute(w) });
+      await app.changeWorkout(swim, { route: await loadRoute(swim) });
     } catch (e) {
       error = e instanceof GoogleError ? `${GOOGLE_ERROR[e.code]} ${e.detail}` : 'Die Route konnte nicht gespeichert werden. Ist der Speicher voll?';
     }
     busy = false;
   }
   async function remove() {
-    if (await app.ask('Route löschen?', 'Der Ort wird aus dieser App gelöscht. Du kannst die Route später wieder holen oder die Datei noch einmal öffnen.', 'Route löschen')) await app.changeWorkout(w, { route: undefined });
+    const swim = w;
+    if (!(await app.ask('Route löschen?', 'Der Ort wird aus dieser App gelöscht. Du kannst die Route später wieder holen oder die Datei noch einmal öffnen.', 'Route löschen'))) return;
+    await app.trySaving(() => app.changeWorkout(swim, { route: undefined }));
   }
 </script>
 

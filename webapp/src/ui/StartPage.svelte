@@ -25,13 +25,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const points = $derived(trend(app.entries, kpi, app.period, app.now));
   const latest = $derived(arrange(app.entries, 'date', app.now).flatMap((g) => g.entries).slice(0, 5));
   const day = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+  const rough = (text: string) => (o.gps && text !== '–' ? `ca. ${text}` : text);
   const tiles = $derived([
     { label: 'Trainings', value: String(o.sessions), unit: o.sessions === 1 ? 'Tag' : 'Tage' },
     { label: 'Schwimmzeit', value: fmtDuration(o.swimTime), unit: o.swimTime >= 3600 ? 'Std.' : 'Min.' },
-    { label: 'Strecke', value: o.distance && o.distance >= 1000 ? fmtNumber(o.distance / 1000, 1) : fmtNumber(o.distance), unit: o.distance === null ? '' : o.distance >= 1000 ? 'km' : 'm' },
+    { label: 'Strecke', value: rough(o.distance && o.distance >= 1000 ? fmtNumber(o.distance / 1000, 1) : fmtNumber(o.distance)), unit: o.distance === null ? '' : o.distance >= 1000 ? 'km' : 'm' },
     { label: 'Zugfrequenz', value: fmtNumber(o.spm), unit: 'pro min' },
-    { label: 'Tempo', value: o.pace100 === null ? '–' : fmtDuration(o.pace100), unit: 'pro 100 m' },
-    { label: 'Weg pro Zug', value: fmtNumber(o.distancePerStroke, 2), unit: 'm' },
+    { label: 'Tempo', value: rough(o.pace100 === null ? '–' : fmtDuration(o.pace100)), unit: 'pro 100 m' },
+    { label: 'Weg pro Zug', value: rough(fmtNumber(o.distancePerStroke, 2)), unit: 'm' },
   ]);
 
   function draw(c: Ctx, w: number, h: number, p: Palette) {
@@ -100,6 +101,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <div class="card tiles six">
       {#each tiles as t (t.label)}<div class="tile"><span class="mut">{t.label}</span><strong>{t.value} <small>{t.unit}</small></strong></div>{/each}
     </div>
+    {#if o.gps}<p class="mut note">„ca.“ heißt: ganz oder zum Teil aus GPS-Routen geschätzt, auch im Verlauf.</p>{/if}
     <div class="card">
       <div class="row spread">
         <h3>Verlauf</h3>
@@ -129,6 +131,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   header { margin-bottom: 20px; }
   .six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .six .tile:first-child { border: 0; padding-left: 0; }
+  .note { margin: -8px 4px 16px; font-size: 13px; }
   .none { padding: 40px 0; text-align: center; }
   .empty { max-width: 560px; margin: 12vh auto 0; padding: 40px; display: grid; gap: 16px; }
   .line { display: flex; justify-content: space-between; width: 100%; padding: 12px 0; border-top: 1px solid var(--line); border-radius: 0; }
