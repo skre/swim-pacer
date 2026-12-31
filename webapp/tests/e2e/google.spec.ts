@@ -11,7 +11,7 @@ const list = (page: Page) => page.getByRole('navigation', { name: 'Aufnahmen' })
 const tile = (page: Page, name: string) => page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) }).locator('strong');
 
 /** Google's sign-in script and Health API with one swim of 10 minutes and a bike ride. */
-async function google(page: Page, { denied = false, status = 200, tcx = '', routeError = '' } = {}) {
+async function google(page: Page, { denied = false, status = 200, tcx = '', routeError = '', gps = false } = {}) {
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: `
     window.google = { accounts: { oauth2: {
       initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => {
@@ -30,7 +30,7 @@ async function google(page: Page, { denied = false, status = 200, tcx = '', rout
     }
     if (status !== 200) return r.fulfill({ status, json: {}, headers: { 'access-control-allow-origin': '*' } });
     const exercise = (exerciseType: string, id: string) => ({ name: `users/1/dataTypes/exercise/dataPoints/${id}`, dataSource,
-      exercise: { exerciseType, interval: { startTime: at(0), endTime: at(600) }, metricsSummary: {} } });
+      exercise: { exerciseType, interval: { startTime: at(0), endTime: at(600) }, metricsSummary: {}, ...(gps ? { exerciseMetadata: { hasGps: true } } : {}) } });
     // Resting 100, swimming 150
     const lengths = [[40, 75], [120, 160], [203, 223], [228, 248], [253, 273], [278, 298], [400, 450]];
     const dataPoints = url.includes('/exercise/') ? [exercise('SWIMMING_OPEN_WATER', 'a1'), exercise('BIKING', 'b2')]
@@ -48,11 +48,11 @@ async function fetchSwims(page: Page) {
   await dialog.getByRole('button', { name: '1 holen' }).click();
   await expect(dialog).toHaveCount(0);
 }
-async function attach(page: Page, csv = LAPS, name = /Aufnahme 1/) {
+async function attach(page: Page, csv = LAPS, name = /Aufnahme 1/, swim = /Freiwasser um 18:00/) {
   await page.getByTestId('file-input').setInputFiles(csv);
   await list(page).getByRole('button', { name }).click();
-  await page.getByRole('button', { name: 'Puls hinzufügen' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await page.getByRole('button', { name: 'Uhr oder Route hinzufügen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: swim }).click();
 }
 
 test.beforeEach(({ page }) => {
@@ -164,7 +164,7 @@ test('failures are explained and nothing is stored', async ({ page }) => {
 const TCX = `<Track>${Array.from({ length: 600 }, (_, s) => `<Trackpoint><Time>${at(s)}</Time><Position><LatitudeDegrees>${10 + s / 111195}</LatitudeDegrees><LongitudeDegrees>-30</LongitudeDegrees></Position></Trackpoint>`).join('')}</Track>`;
 
 test('the route is fetched on request only, gives a distance and stays private', async ({ page }) => {
-  await google(page, { tcx: TCX });
+  await google(page, { gps: true, tcx: TCX });
   await page.goto('/');
   await fetchSwims(page);
   expect(await page.evaluate(() => (window as any).scopes.join())).not.toContain('location');
@@ -191,7 +191,7 @@ test('the route is fetched on request only, gives a distance and stays private',
 });
 
 test('a swim without GPS says so', async ({ page }) => {
-  await google(page, { tcx: '<Track></Track>' });
+  await google(page, { gps: true, tcx: '<Track></Track>' });
   await page.goto('/');
   await fetchSwims(page);
   await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
@@ -200,7 +200,7 @@ test('a swim without GPS says so', async ({ page }) => {
 });
 
 test('the user chooses period, swims and what to fetch', async ({ page }) => {
-  await google(page, { tcx: TCX });
+  await google(page, { gps: true, tcx: TCX });
   const asked: string[] = [];
   page.on('request', (r) => { if (r.url().includes('health.googleapis.com')) asked.push(decodeURIComponent(r.url()).replaceAll('+', ' ')); });
   await page.goto('/');
@@ -242,11 +242,39 @@ test('the user chooses period, swims and what to fetch', async ({ page }) => {
 });
 
 test('a refused route is not taken for missing GPS', async ({ page }) => {
-  await google(page, { routeError: 'Made-up reason.' });
+  await google(page, { gps: true, routeError: 'Made-up reason.' });
   await page.goto('/');
   await fetchSwims(page);
   await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
   await page.getByRole('button', { name: 'Route von Google holen' }).click();
   await expect(page.getByRole('alert')).toContainText('abgelehnt');
   await expect(page.getByRole('alert')).toContainText('400: Made-up reason.');
+});
+
+/** The same way as TCX, recorded by a phone from a minute before to a minute after the swim. */
+const GPX = { name: 'boje.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<?xml version="1.0"?><gpx><trk><trkseg>${Array.from({ length: 721 }, (_, i) => `<trkpt lat="${10 + (i - 60) / 111195}" lon="-30"><time>${at(i - 60)}</time></trkpt>`).join('')}</trkseg></trk></gpx>`) };
+
+test('a GPX file joins the swim of the same time', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await expect(page.getByRole('button', { name: 'Route von Google holen' })).toHaveCount(0); // Google knows of no GPS
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'GPX-Datei öffnen' }).click()]);
+  await chooser.setFiles(GPX);
+  await expect(page.getByRole('status')).toContainText('Route zum Training');
+  await expect(tile(page, 'Strecke laut GPS')).toContainText(/5[89]\d/);
+  await expect(list(page).getByRole('button', { name: /Freiwasser/ })).toHaveCount(1);
+});
+
+test('a GPX file works without any watch, also for a recording of the stick', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('file-input').setInputFiles(GPX);
+  await expect(page.getByRole('status')).toContainText('als neues Training geladen');
+  await attach(page, join(import.meta.dirname, '../fixtures/swim_003_ow.csv'), /Aufnahme 3/, /Freiwasser um 17:59/);
+  await expect(tile(page, 'Strecke')).toContainText('m (GPS)');
+  await expect(page.getByTestId('route')).toContainText('der Teil mit dem Stick');
+  await expect(page.getByRole('status')).toContainText('Training hinzugefügt');
+  await page.getByTestId('file-input').setInputFiles({ ...GPX, name: 'leer.gpx', buffer: Buffer.from('<gpx></gpx>') });
+  await expect(page.getByRole('status')).toContainText('leer.gpx enthält keine Route mit Uhrzeiten');
 });

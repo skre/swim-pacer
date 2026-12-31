@@ -10,6 +10,7 @@ import { basisOf, titleOf, toEntry, workoutEntry, type Basis, type Entry, type P
 import { LogError, parseLog, type Recording } from '../lib/log';
 import type { Target } from '../lib/metrics';
 import { canonical, DEFAULT_SETTINGS, type Settings, type StoredRecording } from '../lib/model';
+import { GPX_PREFIX, joinGpx, parseGpx } from '../lib/gpx';
 import { History, isSwim, propose, strokesOf, type Kind, type Labels } from '../lib/sections';
 import { readShare, ShareError } from '../lib/shareFile';
 import { splitDump } from '../lib/stickProtocol';
@@ -282,7 +283,7 @@ class AppState {
 
   async removeSwim() {
     const { swim } = this;
-    if (!swim || !(await this.ask('Training löschen?', 'Es wird nur aus dieser App gelöscht. In deinem Google-Konto bleibt es, und du kannst es wieder holen.', 'Aus der App löschen'))) return;
+    if (!swim || !(await this.ask('Training löschen?', swim.id.startsWith(GPX_PREFIX) ? 'Es wird nur aus dieser App gelöscht. Mit der GPX-Datei kannst du es wieder laden.' : 'Es wird nur aus dieser App gelöscht. In deinem Google-Konto bleibt es, und du kannst es wieder holen.', 'Aus der App löschen'))) return;
     await store.removeWorkout(swim.id);
     if (this.swim?.id === swim.id) this.go(null);
     await this.refresh();
@@ -311,8 +312,8 @@ class AppState {
     const offset = this.proposeOffset(workout);
     await this.setWatch({ workout, offset: offset ?? 0 });
     this.say(offset === null
-      ? 'Puls hinzugefügt. Die passende Stelle ließ sich nicht sicher bestimmen. Schiebe den Regler unter den Spuren zurecht.'
-      : 'Puls hinzugefügt und nach den Pausen ausgerichtet. Prüfe, ob es passt.');
+      ? 'Training hinzugefügt. Die passende Stelle ließ sich nicht sicher bestimmen. Schiebe den Regler unter den Spuren zurecht.'
+      : 'Training hinzugefügt und nach den Pausen ausgerichtet. Prüfe, ob es passt.');
   }
 
   async alignWatch() {
@@ -374,6 +375,7 @@ class AppState {
         continue;
       }
       if (raw.trimStart().startsWith('{')) messages.push(await this.openJson(file.name, raw));
+      else if (raw.trimStart().startsWith('<')) messages.push(await this.openGpx(file.name, raw));
       else {
         const parts = splitDump(raw);
         plain.push(...(parts.length ? parts : [{ name: file.name, raw }]));
@@ -386,6 +388,20 @@ class AppState {
       messages.push(...empty.map((name) => `${name} ${LOG_ERROR.empty}.`), ...bad.map((b) => `${b.name} ${b.why}.`));
     }
     this.say(messages.join(' '));
+  }
+
+  private async openGpx(name: string, xml: string): Promise<string> {
+    const gpx = parseGpx(xml);
+    if (!gpx) return `${name} enthält keine Route mit Uhrzeiten.`;
+    const { workout, isNew } = joinGpx(gpx, this.workouts);
+    try {
+      await (isNew ? this.addWorkout(workout) : this.changeWorkout(workout, { route: workout.route }));
+    } catch {
+      return `${name} konnte nicht gespeichert werden. Ist der Speicher voll?`;
+    }
+    const { title, date } = workoutEntry(workout, false);
+    const which = `${title}, ${date.toLocaleDateString('de-DE')}`;
+    return isNew ? `Route als neues Training geladen: ${which}.` : `Route zum Training hinzugefügt: ${which}.`;
   }
 
   private async openJson(name: string, json: string): Promise<string> {

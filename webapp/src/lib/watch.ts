@@ -21,6 +21,8 @@ export interface Workout {
   distance: number | null;
   pulse: Pulse;
   lengths: WatchLength[];
+  /** Google says that there is a route to fetch */
+  gps?: true;
   /** only when the user fetched it */
   route?: Route;
 }
@@ -110,7 +112,7 @@ export function readWorkout(x: unknown): Workout | null {
   return {
     id: x.id, start: x.start, duration: x.duration, place: x.place === 'pool' || x.place === 'open' ? x.place : null,
     kind: KINDS.find((k) => k === x.kind) ?? 'schwimmen',
-    device: x.device, distance: num(x.distance) ? x.distance : null, pulse: { t, bpm }, lengths, ...(route ? { route } : {}),
+    device: x.device, distance: num(x.distance) ? x.distance : null, pulse: { t, bpm }, lengths, ...(x.gps === true ? { gps: true } : {}), ...(route ? { route } : {}),
   };
 }
 

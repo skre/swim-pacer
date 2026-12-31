@@ -19,7 +19,7 @@ Design: `docs/superpowers/specs/2026-12-31-webapp-design.md`.
 ## Puls und alte Schwimmtrainings von Google
 
 „Von Google holen“ liest die Schwimmtrainings deiner Uhr oder deines Bands mit Puls und Bahnen. Sie
-stehen danach als eigene Einträge in der Liste. Bei einer Aufnahme vom Stick holt „Puls hinzufügen“ das
+stehen danach als eigene Einträge in der Liste. Bei einer Aufnahme vom Stick holt „Uhr oder Route hinzufügen“ das
 passende Training dazu; der Regler darunter schiebt beides übereinander. Die Anmeldung gilt etwa eine
 Stunde. Beim Teilen bleibt der Puls weg, solange du ihn nicht ankreuzt.
 
@@ -27,9 +27,12 @@ Zuerst wählst du den Zeitraum, danach filterst du die gefundenen Trainings nach
 Gerät und Dauer. Puls, Bahnen und Route lassen sich einzeln an- und abwählen. Ein Training, das schon da
 ist, kannst du noch einmal holen, um etwas zu ergänzen; der Rest bleibt erhalten.
 
-**Route im Freiwasser:** „Route von Google holen“ lädt den Weg eines einzelnen Trainings, wenn GPS
-aufgezeichnet wurde. Daraus schätzt die App Strecke, Tempo und Weg pro Zug. Erst dabei fragt Google nach
-dem Ort. Auch die Route wird nur geteilt, wenn du sie ankreuzt; in „Alles sichern“ ist sie enthalten.
+**Route im Freiwasser:** Uhren und Bänder zeichnen beim Schwimmen oft keine Route auf. Zuverlässiger ist
+ein Handy in der Schwimmboje: mit einer Sport-App aufzeichnen, als GPX-Datei exportieren und die Datei in
+die App ziehen. Sie kommt zum Training derselben Zeit; gibt es keins, wird sie ein eigenes Training. Hole
+deshalb zuerst das Training von Google. Hat Google selbst eine Route, erscheint „Route von Google holen“.
+Aus der Route schätzt die App Strecke, Tempo und Weg pro Zug. Nach dem Ort fragt Google
+erst, wenn du dort eine Route holst. Auch die Route wird nur geteilt, wenn du sie ankreuzt; in „Alles sichern“ ist sie enthalten.
 
 **Einmalig einrichten** (Google Cloud Console, mit dem Google-Konto der Uhr):
 
@@ -78,5 +81,5 @@ after a change to the detection or the label format.
 
 **Google:** `src/adapters/google.ts` signs in and reads, `src/lib/googleHealth.ts` turns the answers into
 workouts, `src/lib/watch.ts` holds everything that does not depend on Google, including the proposal
-for where a recording lies in a workout. `src/lib/route.ts` reads a GPS route and estimates metres from it;
+for where a recording lies in a workout. `src/lib/route.ts` reads a GPS route and estimates metres from it, `gpx.ts` does the same for files;
 no map is shown, because loading one would tell its provider the place. `npm run e2e` imitates Google; it needs no account.

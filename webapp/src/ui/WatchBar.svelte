@@ -20,7 +20,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   {#if watch}
     {const w = $derived(watch.workout)}
     <div class="row spread wrap">
-      <div><h3>Puls von {w.device}</h3><span class="mut">{fmtDate(new Date(w.start), app.now)}, {workoutEntry(w, false).title}</span></div>
+      <div><h3>{w.pulse.t.length ? 'Puls' : 'Training'} von {w.device}</h3><span class="mut">{fmtDate(new Date(w.start), app.now)}, {workoutEntry(w, false).title}</span></div>
       <div class="row">
         <button class="small" onclick={() => app.alignWatch()}>Automatisch anpassen</button>
         <button class="small danger" onclick={() => app.detach()}>Entfernen</button>
@@ -34,8 +34,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <p class="mut">Der Stick kennt keine Uhrzeit. Schiebe, bis die Bahnen der Uhr zu den Abschnitten passen und der Puls in den Pausen fällt. Du kannst auch die Spur „Puls“ seitlich ziehen.</p>
   {:else}
     <div class="row spread wrap">
-      <div><h3>Puls</h3><span class="mut">Hattest du beim Schwimmen eine Uhr oder ein Band an?</span></div>
-      <button class="small" onclick={() => (choosing = true)}>Puls hinzufügen</button>
+      <div><h3>Puls und Route</h3><span class="mut">Hattest du beim Schwimmen eine Uhr, ein Band oder ein Handy dabei?</span></div>
+      <button class="small" onclick={() => (choosing = true)}>Uhr oder Route hinzufügen</button>
     </div>
   {/if}
 </div>
@@ -50,7 +50,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
           </button>
         {/each}
       </div>
-    {:else}<p>Hole zuerst deine Schwimmtrainings von Google. Danach wählst du hier das passende aus.</p>{/if}
+    {:else}<p>Hole zuerst deine Schwimmtrainings von Google, oder öffne die GPX-Datei vom Handy. Danach wählst du hier das passende aus.</p>{/if}
     <div class="actions"><button onclick={() => (choosing = false)}>Abbrechen</button><button class={{ primary: !nearest.length }} onclick={() => (app.googleOpen = true)}>Von Google holen</button></div>
   </Modal>
 {/if}

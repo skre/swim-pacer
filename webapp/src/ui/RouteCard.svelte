@@ -10,6 +10,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import { GOOGLE_ERROR } from '../lib/texts';
   import { track, type Workout } from '../lib/watch';
   import Canvas from './Canvas.svelte';
+  import OpenFile from './OpenFile.svelte';
   import { app } from './state.svelte';
 
   let { workout: w, part }: { workout: Workout; part?: [number, number] } = $props();
@@ -29,20 +30,25 @@ SPDX-License-Identifier: GPL-3.0-or-later
     busy = false;
   }
   async function remove() {
-    if (await app.ask('Route löschen?', 'Der Ort wird aus dieser App gelöscht. In deinem Google-Konto bleibt er.', 'Route löschen')) await app.changeWorkout(w, { route: undefined });
+    if (await app.ask('Route löschen?', 'Der Ort wird aus dieser App gelöscht. Du kannst die Route später wieder holen oder die Datei noch einmal öffnen.', 'Route löschen')) await app.changeWorkout(w, { route: undefined });
   }
 </script>
 
 <div class="card" data-testid="route">
   <div class="row spread wrap">
-    <div><h3>Route</h3><span class="mut">{way ? `Etwa ${fmtNumber(way.length)} m laut GPS${part ? '. Kräftig: der Teil mit dem Stick' : ''}` : 'Wo bist du geschwommen? Nur mit GPS, zum Beispiel von der Uhr.'}</span></div>
+    <div><h3>Route</h3><span class="mut">{way ? `Etwa ${fmtNumber(way.length)} m laut GPS${part ? '. Kräftig: der Teil mit dem Stick' : ''}` : w.gps ? 'Google hat zu diesem Training eine Route.' : 'Uhr und Band zeichnen im Wasser meist keine auf. Nimm das Handy in einer Schwimmboje mit und öffne hier die GPX-Datei seiner Sport-App.'}</span></div>
     {#if way}<button class="small danger" onclick={remove}>Route löschen</button>
-    {:else if CLIENT_ID}<button class="small" disabled={busy} onclick={load}>{busy ? 'Hole Route …' : 'Route von Google holen'}</button>{/if}
+    {:else}
+      <div class="row">
+        {#if CLIENT_ID && w.gps}<button class="small" disabled={busy} onclick={load}>{busy ? 'Hole Route …' : 'Route von Google holen'}</button>{/if}
+        <OpenFile small label="GPX-Datei öffnen" />
+      </div>
+    {/if}
   </div>
   {#if error}<p class="bad" role="alert">{error}</p>{/if}
   {#if way}
     <Canvas height={300} label="Route, etwa {fmtNumber(way.length)} Meter" draw={(c, width, h, p) => drawRoute(c, way, width, h, p, part)} />
-    <p class="mut">Unter Wasser hat die Uhr keinen Empfang, die Strecke ist deshalb nur ungefähr. Die App zeigt keine Landkarte, weil sie dafür deinen Ort an einen Kartendienst senden müsste.</p>
+    <p class="mut">Unter Wasser gibt es keinen Empfang, die Strecke ist deshalb nur ungefähr. Die App zeigt keine Landkarte, weil sie dafür deinen Ort an einen Kartendienst senden müsste.</p>
   {/if}
 </div>
 

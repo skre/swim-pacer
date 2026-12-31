@@ -32,6 +32,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const devices = $derived([...new Set(found.map((f) => f.outline.device))]);
   const shown = $derived(pick(found, filter, known));
   const marked = $derived(shown.filter((f) => chosen.has(f.outline.id)));
+  const withGps = $derived(marked.filter((f) => f.outline.gps).length);
   const there = $derived(found.filter((f) => known.has(f.outline.id)).length);
 
   function close() {
@@ -61,7 +62,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const fetchAll = () => attempt(async () => {
     const list = marked;
     let [n, noRoute] = [0, 0];
-    if (withRoute) {
+    if (withRoute && withGps) {
       progress = 'Warte auf die Anmeldung im Fenster von Google …';
       await connect(true);
     }
@@ -70,7 +71,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       progress = `Hole Training ${++n} von ${list.length} …`;
       const old = app.workouts.find((w) => w.id === f.outline.id);
       const swim = refetched(old, { ...(await loadSwim(f, parts)), kind }, parts);
-      if (withRoute && swim.place !== 'pool') {
+      if (withRoute && swim.gps) {
         try {
           swim.route = await loadRoute(swim);
         } catch (e) {
@@ -146,7 +147,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
           <legend>Was holen?</legend>
           <label class="check"><input type="checkbox" bind:checked={parts.pulse} /> Puls</label>
           <label class="check"><input type="checkbox" bind:checked={parts.lengths} /> Bahnen</label>
-          <label class="check"><input type="checkbox" bind:checked={withRoute} /> Route im Freiwasser (dein Ort)</label>
+          {#if withGps}<label class="check"><input type="checkbox" bind:checked={withRoute} /> Route (dein Ort), bei {withGps} vorhanden</label>{/if}
         </fieldset>
         <p class="style"><label for="style">Schwimmart, wenn die Uhr sie nicht kennt</label>
           <select id="style" bind:value={kind}>{#each STYLES as k (k)}<option value={k}>{k === 'schwimmen' ? 'keine Angabe' : KIND_NAME[k]}</option>{/each}</select></p>

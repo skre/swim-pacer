@@ -12,6 +12,7 @@ export interface DataPoint {
   exercise?: {
     exerciseType?: string; interval: Interval;
     metricsSummary?: { distanceMillimeters?: number; averageHeartRateBeatsPerMinute?: string };
+    exerciseMetadata?: { hasGps?: boolean };
   };
   heartRate?: { beatsPerMinute: string; sampleTime: { physicalTime: string } };
   swimLengthsData?: { interval: Interval; strokeCount?: string; swimStrokeType?: string };
@@ -27,7 +28,7 @@ export const averagePulse = (p: DataPoint) => Number(p.exercise?.metricsSummary?
 
 /** The workout without heart rate and lengths, enough for a list to choose from. */
 export function outline(p: DataPoint): Workout {
-  const { exerciseType, interval, metricsSummary: m } = p.exercise!;
+  const { exerciseType, interval, metricsSummary: m, exerciseMetadata } = p.exercise!;
   const start = Date.parse(interval.startTime);
   // The last part of the name is enough; the rest holds the Google user number.
   const id = p.name?.split('/').at(-1)?.replace(/[^\w-]/g, '') || String(start);
@@ -35,6 +36,7 @@ export function outline(p: DataPoint): Workout {
     id: ID_PREFIX + id, start: new Date(start).toISOString(), duration: (Date.parse(interval.endTime) - start) / 1000,
     place: PLACE[exerciseType!], kind: 'schwimmen', device: deviceOf(p) ?? 'Von Hand eingetragen',
     distance: m?.distanceMillimeters ? m.distanceMillimeters / 1000 : null, pulse: { t: [], bpm: [] }, lengths: [],
+    ...(exerciseMetadata?.hasGps ? { gps: true } : {}),
   };
 }
 

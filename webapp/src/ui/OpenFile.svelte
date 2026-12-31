@@ -5,7 +5,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <script lang="ts">
   import { app } from './state.svelte';
 
-  let { main = false }: { main?: boolean } = $props();
+  let { main = false, small = false, label = 'Datei öffnen' }: { main?: boolean; small?: boolean; label?: string } = $props();
   let input: HTMLInputElement;
 
   async function onchange() {
@@ -15,5 +15,5 @@ SPDX-License-Identifier: GPL-3.0-or-later
   }
 </script>
 
-<button onclick={() => input.click()}>Datei öffnen</button>
-<input bind:this={input} type="file" multiple accept=".csv,.txt,.log,.json" hidden data-testid={main ? 'file-input' : undefined} {onchange} />
+<button class={{ small }} onclick={() => input.click()}>{label}</button>
+<input bind:this={input} type="file" multiple accept=".csv,.txt,.log,.json,.gpx" hidden data-testid={main ? 'file-input' : undefined} {onchange} />
