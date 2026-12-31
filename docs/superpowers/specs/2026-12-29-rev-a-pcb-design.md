@@ -103,13 +103,13 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 | Regulator | 3.0 V LDO, quiescent current below 1 µA | Supplies module, IMU and OLED logic. |
 | Battery sense | resistor divider into an ADC pin, switched by a FET | So it draws nothing in sleep. |
 | Raw-data flash | QSPI NOR flash, 8–16 MB | Lets the board record raw 50 Hz IMU data like the M5Stick logger does. May be left unpopulated. |
-| Debug | Tag-Connect `TC2030-NL` footprint (`SWDIO`, `SWDCLK`, `GND`, `nRESET`, `VDD`) and test points on VBAT, 5 V, 3.0 V, I²C | Reachable with the lid off. The pogo-pin cable needs no soldering and no connector on the board. |
+| Debug | Tag-Connect `TC2030-NL` footprint (`SWDIO`, `SWDCLK`, `GND`, `nRESET`, `VDD`) and test points on VBAT, 5 V, 3.0 V, I²C | On the back of the board. Reachable with the back cover off and the battery, ferrite and coil folded aside (the enclosure is opened from the back, user decision 2026-12-30). The pogo-pin cable needs no soldering and no connector on the board. |
 
 ### Board
 
-- Target outline about 30 × 44 mm with rounded corners (radius about 6 mm), 0.8 mm thick, 2 layers as in the architecture doc. If routing the Qi and RF sections cleanly on 2 layers fails, moving to 4 layers is allowed.
+- Target outline about 30 × 44 mm with rounded corners (radius about 6 mm), 0.8 mm thick. Planned as 2 layers with 4 layers allowed if the Qi and RF sections cannot be routed cleanly; **built as 4 layers** (front signals / ground plane / power and signals / back signals), decided at the placement review on 2026-12-30 because the densely populated back left no room for the unbroken ground plane the radio module needs. As built the outline is 44 × 30 mm with 6 mm corner radius.
 - Three or four mounting holes (M1.6 or M2) matched to screw bosses in the housing.
-- Stack inside the housing, bottom to top: housing floor (≤ 1 mm locally under the coil) / coil / full-floor ferrite sheet / battery / PCB / display and buttons / lid. The lid is PA12 with three thin button membranes and a glued-in clear display window (enclosure work, listed here because it fixes where buttons, display and LED sit on the board).
+- Stack inside the housing, back to front: back cover (≤ 1 mm locally under the coil) / coil / full-floor ferrite sheet / battery / PCB / display and buttons / front shell. The front shell is PA12 with three thin button membranes and a glued-in clear display window; it stays fixed and carries the board, and the thin back cover with the O-ring is the part that is unscrewed (user decision 2026-12-30). The text below still calls the front shell "the lid" (enclosure work, listed here because it fixes where buttons, display and LED sit on the board).
 - "Bottom" means the long edge nearest the button row; drawings and the board file show the front as the user sees it, buttons at the bottom. How the unit sits on the head is not fixed yet; the IMU axes are remapped in firmware, and the module antenna sits at one short end so either orientation works.
 - Expected outer size of the finished device: roughly 36 × 50 × 14 mm. Thickness is dominated by the battery; a 4 mm cell (about 150 mAh) saves about 1 mm.
 

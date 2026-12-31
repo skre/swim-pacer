@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). The project is at the field-data stage: the only working code is a 50 Hz IMU logger for the M5Stack StickS3 and the Python tools that analyze its logs. `firmware/nrf52-pacer/`, `hardware/rev-a/`, `enclosure/`, `webapp/` and `LICENSES/` are empty placeholders (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`.
+Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). The only working code is a 50 Hz IMU logger for the M5Stack StickS3 and the Python tools that analyze its logs. `hardware/rev-a/` holds the Rev A board as a KiCad 10 project (designed, not yet built); `firmware/nrf52-pacer/`, `enclosure/` and `webapp/` are empty placeholders (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`. Order of work: board, enclosure, firmware, web app; notes for the later parts are in `docs/enclosure-requirements.md`, `docs/firmware-notes.md`, `docs/webapp-notes.md` and `docs/rev-b-notes.md`.
 
 ## Commands
 
@@ -24,7 +24,19 @@ Analysis tools (need `numpy`, `pandas`, `matplotlib`; a local `.venv/` has them,
 .venv/bin/python tools/plot_swim_log.py notes-private/swim_001_25m.csv --save out.png
 ```
 
-There are no tests, linter, or CI.
+There are no tests, linter, or CI for the firmware and tools.
+
+Rev A board (`hardware/rev-a/`, details and all commands in its `README.md`):
+
+```sh
+cd hardware/rev-a
+KIPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
+KCLI=/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli
+$KIPY -W error -m unittest discover -s checks -p "test_*.py"      # netlist, placement, routing and output checks
+$KCLI pcb drc --schematic-parity --severity-all --exit-code-violations -o build/drc.rpt swim-pacer-rev-a.kicad_pcb
+```
+
+The board is generated: placement by `scripts/build_board.py` from `scripts/geometry.py`, copper by `scripts/route_board.py` from `scripts/route_data.py`. Change those and re-run them rather than editing the `.kicad_pcb` by hand; the scripts refuse to run while the board or a schematic sheet is open in KiCad. Verified part facts, the pin assignment and the mechanical interface for the enclosure are in `hardware/rev-a/parts.md`.
 
 ## Data flow and the contracts between the pieces
 
