@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 Stefan Kremer
+// SPDX-License-Identifier: GPL-3.0-or-later
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, test } from 'vitest';
+import { openStore, type Store } from '../src/adapters/store';
+import { update } from '../src/lib/sections';
+
+const HEAD = 't_ms,ax,ay,az,gx,gy,gz,temp_c';
+const log = (x: number, eol = '\n') => `# tag=25m${eol}${HEAD}${eol}` + Array.from({ length: 600 }, (_, i) => `${i * 20},0,0,1,${x},0,0,20`).join(eol);
+const opts = { date: '2026-12-29T10:00:00.000Z', dateEstimated: true, transferId: 't1' };
+
+let store: Store;
+let n = 0;
+beforeEach(async () => { store = await openStore(`test-${n++}`); });
+
+describe('store', () => {
+  test('keeps the raw text exactly, with Windows line ends and no final newline', async () => {
+    const raw = log(30, '\r\n');
+    const { recording, isNew } = await store.add(raw, 'swim_001_25m.csv', opts);
+    expect(isNew).toBe(true);
+    expect((await store.get(recording.id))!.raw).toBe(raw);
+    expect(recording.labels).toMatchObject({ poolLength: 25, sections: [{ kind: 'schwimmen', lengths: 1 }] });
+  });
+
+  test('recognises the same recording and keeps its labels', async () => {
+    const { recording: r } = await store.add(log(30), 'swim_001_25m.csv', opts);
+    await store.saveLabels(r.id, update(r.labels, 's1', { kind: 'brust' }));
+    const again = await store.add(log(30), 'other.csv', { ...opts, transferId: 't2' });
+    expect(again.isNew).toBe(false);
+    expect(again.recording.labels.sections[0].kind).toBe('brust');
+    expect((await store.list()).length).toBe(1);
+  });
+
+  test('keeps two different recordings of the same name', async () => {
+    await store.add(log(30), 'swim_001_25m.csv', opts);
+    await store.add(log(40), 'swim_001_25m.csv', opts);
+    expect((await store.list()).length).toBe(2);
+  });
+
+  test('refuses text that is not a recording', async () => {
+    await expect(store.add('hello', 'x.csv', opts)).rejects.toMatchObject({ code: 'columns' });
+    expect(await store.list()).toEqual([]);
+  });
+
+  test('sets the date of several recordings', async () => {
+    const a = (await store.add(log(30), 'a.csv', opts)).recording.id;
+    const b = (await store.add(log(40), 'b.csv', opts)).recording.id;
+    await store.setDate([a, b], '2026-12-01T09:00:00.000Z');
+    expect((await store.list()).map((r) => [r.date, r.dateEstimated])).toEqual(Array(2).fill(['2026-12-01T09:00:00.000Z', false]));
+  });
+
+  test('removes a recording', async () => {
+    const { recording } = await store.add(log(30), 'a.csv', opts);
+    await store.remove(recording.id);
+    expect(await store.list()).toEqual([]);
+  });
+
+  test('settings have defaults and are kept', async () => {
+    expect((await store.settings()).target).toBeNull();
+    await store.saveSettings({ ...(await store.settings()), target: { spm: 38, tolerance: 2 } });
+    expect((await store.settings()).target).toEqual({ spm: 38, tolerance: 2 });
+  });
+});
+
+describe('backup', () => {
+  test('restores everything into an empty store', async () => {
+    const { recording: r } = await store.add(log(30), 'a.csv', opts);
+    await store.saveLabels(r.id, update(r.labels, 's1', { note: 'ruhig; "locker"' }));
+    const other = await openStore(`copy-${n}`);
+    expect(await other.importAll(await store.exportAll())).toBe(1);
+    expect(await other.list()).toEqual(await store.list());
+  });
+  test('never overwrites labels that are already there', async () => {
+    const { recording: r } = await store.add(log(30), 'a.csv', opts);
+    const backup = await store.exportAll();
+    await store.saveLabels(r.id, update(r.labels, 's1', { kind: 'delfin' }));
+    expect(await store.importAll(backup)).toBe(0);
+    expect((await store.get(r.id))!.labels.sections[0].kind).toBe('delfin');
+  });
+  test('a damaged backup is refused as a whole', async () => {
+    await store.add(log(30), 'a.csv', opts);
+    const good = JSON.parse(await store.exportAll());
+    const second = structuredClone(good.recordings[0]);
+    second.raw = log(50);
+    second.labels.sections[0].start = 'x';
+    const empty = await openStore(`empty-${n}`);
+    for (const bad of ['{', '{}', JSON.stringify({ ...good, version: 9 }), JSON.stringify({ ...good, recordings: [good.recordings[0], second] })])
+      await expect(empty.importAll(bad)).rejects.toThrow();
+    expect(await empty.list()).toEqual([]);
+  });
+});
