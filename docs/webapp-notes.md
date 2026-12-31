@@ -133,3 +133,19 @@ Laying a watch's heart rate over the pacer's data needs both on one time line.
 - **Unknown time.** After a reset or an empty battery the device does not know the
   time. Sessions recorded then are marked "time unknown" and get their date at the
   next connection (counted back from the running counter) or from the user.
+
+## Data donations for better models (idea, 2026-12-31)
+
+Raised by the user: offer a server where swimmers can donate recordings to improve the models,
+privacy-compliant and anonymous. Proposal, not decided:
+
+- **Useful, but late.** Models need many swimmers, strokes and paces. First collect files from a
+  few people with written consent, without a server, and see how much more data helps.
+- **"Anonymous" is hard to promise.** Movement patterns are individual, and date, place or an
+  account make people identifiable again; training data may count as health data. Plan for
+  pseudonymous data with consent, access and deletion (GDPR), not for "anonymous".
+- **In the app:** opt-in, off by default; show exactly what is sent; remove name, place and
+  calendar date on the user's own device, keep only relative times and coarse details that the
+  model needs (stroke, pool length, roughly the level).
+- **Server only once there are users:** in the EU, minimal data, a deletion code instead of an
+  account, separate consent for publishing a data set. Legal review before launch.
