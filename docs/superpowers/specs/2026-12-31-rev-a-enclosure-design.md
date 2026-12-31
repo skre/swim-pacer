@@ -1,6 +1,7 @@
 # Rev A enclosure: design
 
-Status: draft for user approval, 2026-12-31, after one builder check. Sizes marked "estimate" are hand calculations,
+Status: approved by the user on 2026-12-31. Cell size and button forces corrected from data sheets
+while planning. Sizes marked "estimate" are hand calculations,
 not CAD results.
 
 ## Intent
@@ -68,9 +69,9 @@ which stays the binding source for every board-side number.
   line. The straight sides offer 9 mm beside the board and need about 9.1 mm for seal and
   screw; the corners offer only about 7 mm. So screws sit on the long sides and the right end,
   never in the corners, and the outline may grow by 1–2 mm. It must not become boxy.
-- **Thickness:** about 15 mm (estimate): front about 5.5 mm above the board, board 0.8, parts
-  and foam under the cell 1.35, cell 4 plus 0.5 for swelling, ferrite and coil about 1.2, free
-  gap to the cover 0.6, cover 1.0: together about 15.
+- **Thickness:** about 15.5 mm (estimate): front about 5.5 mm above the board, board 0.8, parts
+  and foam under the cell 1.35, cell 4.5 plus 0.5 for swelling, ferrite and coil about 1.2,
+  free gap to the cover 0.6, cover 1.0.
 - **Window band:** across most of the width, over the display and the status LED. It sits on
   a ledge from outside, flush with the surface, so water pressure seats it. It bends up to
   about 0.25 mm at 1 bar (estimate), so the clearance to the display is at least 0.5 mm. Only
@@ -89,7 +90,8 @@ which stays the binding source for every board-side number.
 - **Support behind the buttons:** the spots straight behind them hold J2 and the wire pads J7
   and J4, so the inner frame supports the board with small pads beside them, on free board
   only, never on a part, a wire pad or a test point.
-- **Cell:** 150 mAh (user decision), at most 4 × 20 × 25 mm **including its protection board**, at y 1–21,
+- **Cell:** 150 mAh (user decision), at most 27 × 20.5 × 4.5 mm **including its protection board**
+  (distributor listings for size 402025 packs; some are 22 mm wide and do not fit), at y 0.5–21,
   with insulating sheet. The frame keeps the plug of J2 off U4. Nothing presses on U2, U4 or U8.
 - **Motor:** coin type, 8 mm (10 mm does not fit), below the cell at about x 23–31,
   y 21.5–29.5, carried by the frame.
@@ -122,12 +124,13 @@ is uncomfortable, the elastic band gets a soft pocket.
 1. **Outline study in CAD:** seal, screws and board in one section, so that the dummies have a
    size that can be built.
 2. **Wear dummies and button sample,** ordered together. Dummies: the large
-   outline and 56 × 42 mm for comparison, both flat and about 15 mm thick; solid PA12, which
+   outline and 56 × 42 mm for comparison, both flat and about 15.5 mm thick; solid PA12, which
    gives roughly the real weight, worn while swimming at side and back, once bare and once with
    self-adhesive foam on the back. Button sample: a flat
    piece with the groove and three openings over loose switches, to compare insert materials
-   and web thickness. In TPU a 1 mm web needs about 50 N, a 0.5 mm web about 6 N plus the
-   switch (estimates), so the web is 0.5 mm at most, folded, or silicone.
+   and web thickness. Estimates for a 6 mm opening, web
+   force plus the switch's 3.92 N: printed TPU 88A (75 MPa), 0.5 mm web, 2 mm pusher about
+   11 N; 1 mm silicone (about 3 MPa), 2 mm pusher about 6 N.
    If the large outline is unacceptable, closing method (2) is reopened with the user.
 3. **Full CAD model,** checked against the board model for collisions.
 4. **Empty test housing:** real parts without electronics. Leak test, repeated opening.
