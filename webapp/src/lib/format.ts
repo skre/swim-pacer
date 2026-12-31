@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import type { Kind } from './sections';
 export function fmtDuration(seconds: number): string {
   const s = Math.round(seconds);
   const two = (n: number) => String(n).padStart(2, '0');
@@ -30,3 +31,8 @@ export function fmtDate(d: Date, now: Date): string {
     ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   });
 }
+
+export const KIND_NAME: Record<Kind, string> = {
+  schwimmen: 'Schwimmen', kraul: 'Kraul', ruecken: 'Rücken', brust: 'Brust', delfin: 'Delfin', lagen: 'Lagen',
+  beine: 'Beine', technik: 'Technik', pause: 'Pause', wende: 'Wende', sonstiges: 'Sonstiges',
+};

@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 Stefan Kremer
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { expect, test } from 'vitest';
+import { sectionsCsv } from '../src/lib/exportCsv';
+import type { StoredRecording } from '../src/lib/model';
+import type { Section } from '../src/lib/sections';
+import { makeShare, readShare } from '../src/lib/shareFile';
+
+const sec = (p: Partial<Section>): Section => ({ id: 's1', start: 0, end: 20, kind: 'kraul', lengths: 1, note: '', source: 'corrected', ...p });
+const strokes = Array.from({ length: 12 }, (_, i) => 1 + i * 1.5);
+const rows = (csv: string) => csv.slice(1).split('\r\n').map((r) => r.split(';'));
+
+test('the table opens in German Excel', () => {
+  const csv = sectionsCsv([sec({}), sec({ id: 's2', start: 20, end: 23.46, kind: 'pause', lengths: 0 })], strokes, 25);
+  expect(csv.startsWith('\uFEFFNr.;Beginn (s);Ende (s);Dauer (s);Art;Bahnen;Züge;Züge pro Minute;')).toBe(true);
+  expect(rows(csv)[1]).toEqual(['1', '0,0', '20,0', '20,0', 'Kraul', '1', '12', '36,0', '12,0', '2,08', '80,0', '']);
+  expect(rows(csv)[2]).toEqual(['2', '20,0', '23,5', '3,5', 'Pause', '', '', '', '', '', '', '']);
+  expect(csv.endsWith('\r\n')).toBe(true);
+});
+
+test('notes are quoted and cannot become formulas', () => {
+  const note = (n: string) => sectionsCsv([sec({ note: n })], strokes, 25).trimEnd().split('80,0;')[1];
+  expect(note('a;b')).toBe('"a;b"');
+  expect(note('sagt "ja"\nund')).toBe('"sagt ""ja""\nund"');
+  expect(['=1+1', '+1', '-1', '@x'].map(note)).toEqual(["'=1+1", "'+1", "'-1", "'@x"]);
+});
+
+const rec: StoredRecording = {
+  id: 'abc', name: 'swim_001_25m.csv', raw: 'x\r\ny', date: '2026-12-29T10:00:00.000Z', dateEstimated: true, transferId: 'secret-transfer',
+  labels: { version: 1, poolLength: 25, sections: [sec({ note: 'locker' })], addedStrokes: [1], removedStrokes: [2], note: 'gut' },
+};
+
+test('a shared file brings back the same recording and nothing else', () => {
+  const json = makeShare(rec);
+  expect(readShare(json)).toEqual({ name: rec.name, raw: rec.raw, date: rec.date, dateEstimated: true, labels: rec.labels });
+  expect(json).not.toContain('secret-transfer');
+});
+
+test('foreign and newer files are refused', () => {
+  const code = (json: string) => { try { readShare(json); } catch (e) { return (e as { code: string }).code; } return 'ok'; };
+  expect(code('nope')).toBe('format');
+  expect(code('{"a":1}')).toBe('format');
+  expect(code(JSON.stringify({ ...JSON.parse(makeShare(rec)), version: 2 }))).toBe('version');
+  expect(code(JSON.stringify({ ...JSON.parse(makeShare(rec)), labels: { version: 1 } }))).toBe('format');
+});
