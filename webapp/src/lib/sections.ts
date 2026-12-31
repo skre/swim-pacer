@@ -158,17 +158,21 @@ export function toggleStroke(l: Labels, det: Detection, t: number): Labels {
 export class History {
   private past: Labels[] = [];
   private future: Labels[] = [];
+  private key: string | null = null;
   constructor(public current: Labels) {}
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
-  push(l: Labels) {
+  /** Pushes in a row with the same key count as one step. */
+  push(l: Labels, key: string | null = null) {
     if (l === this.current) return;
-    this.past.push(this.current);
+    if (key === null || key !== this.key) this.past.push(this.current);
+    this.key = key;
     this.future = [];
     this.current = l;
   }
   undo() {
     const l = this.past.pop();
+    this.key = null;
     if (!l) return;
     this.future.push(this.current);
     this.current = l;

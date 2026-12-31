@@ -118,3 +118,16 @@ test('undo and redo', () => {
   h.undo();
   expect(h.current).toEqual(a);
 });
+
+test('typing counts as one step', () => {
+  const h = new History(base());
+  const note = (n: string) => h.push(update(h.current, 's1', { note: n }), 'note s1');
+  note('a'); note('ab');
+  h.undo();
+  expect(h.current.sections[0].note).toBe('');
+  h.redo();
+  expect(h.current.sections[0].note).toBe('ab');
+  note('abc');
+  h.undo();
+  expect(h.current.sections[0].note).toBe('ab');
+});
