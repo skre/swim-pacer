@@ -137,8 +137,14 @@ traces as waveforms over time, with marked and named regions.
 
 - This is the usual way to label time series. Detected strokes, turns and rests are
   drawn as proposed regions; the person corrects and names them.
-- Cheapest start: an existing tool. The traces can be exported as a multi-channel WAV
-  file and labelled in an audio editor with a label track, or loaded into a
-  time-series labelling tool; the exported labels become the companion file.
-- Later: the same view inside the web app, where it doubles as the session view for
-  the swimmer (zoom into a length, see strokes, breaths and turns).
+- **Decided (2026-12-31):** an own view as a web app from the start, because it is
+  easier to use than a detour through an audio editor. (Considered and not chosen as
+  the start: exporting the traces as a multi-channel WAV file and labelling them in
+  an audio editor with a label track.)
+- First version works on the CSV files of the M5StickS3 logger, locally in the
+  browser, without Bluetooth and without a server: open a file, see the traces, see
+  the detected strokes, turns and rests as proposed regions, correct and name them,
+  save the companion file. The detection must give the same results as
+  `tools/plot_swim_log.py`.
+- The same view later becomes the session view for the swimmer (zoom into a length,
+  see strokes, breaths and turns) and gets the Bluetooth transfer from the device.
