@@ -15,6 +15,9 @@ Design: `docs/superpowers/specs/2026-12-31-webapp-design.md`.
 4. **Weitergeben:** „Exportieren“ für PDF, Bild oder Excel, „Teilen“ für eine Datei, die andere in der App öffnen.
 5. **Sichern:** Die Aufnahmen liegen nur in diesem Chrome auf diesem Computer. „Alles sichern“ speichert sie als Datei.
 
+**Ohne eigene Aufnahmen ausprobieren:** `demo/swim-pacer-demo.json` in das Fenster ziehen. Die Datei enthält
+sieben erfundene Aufnahmen, alle beginnen mit „Demo“ und lassen sich einzeln wieder löschen.
+
 Auf den Stick passen insgesamt etwa 10 Minuten. Wer schnell wendet, sieht mehrere Bahnen als einen
 Abschnitt: mit „Hier trennen“ teilen oder die Zahl der Bahnen anpassen.
 
@@ -40,6 +43,9 @@ development server has its own, separate data.
 the Python, run `.venv/bin/python tools/make_webapp_fixtures.py` from the repository root, then
 change `src/lib/detect.ts` until the tests pass. When real logs exist in `notes-private/`, the
 tests compare those too.
+
+**Demo file:** `demo/swim-pacer-demo.json` is made up by `tools/make_webapp_demo.py`; run that again
+after a change to the detection or the label format.
 
 **Stick:** the commands and markers in `src/lib/stickProtocol.ts` must match `firmware/m5sticks3-log`.
 
