@@ -4,7 +4,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <script lang="ts">
   import { save } from '../adapters/files';
-  import { fmtDuration, fmtNumber } from '../lib/format';
+  import { fmtDate, fmtDuration, fmtNumber } from '../lib/format';
   import { arrange } from '../lib/library';
   import OpenFile from './OpenFile.svelte';
   import { app } from './state.svelte';
@@ -39,6 +39,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
           <b>{e.title}</b>
           <span class="mut">{pool(e.tag)}, {fmtDuration(e.duration)}{e.kpis.spm === null ? '' : `, ${fmtNumber(e.kpis.spm)}/min`}</span>
           {#if e.dateEstimated}<span class="mut">Datum geschätzt</span>{/if}
+          {#if !group.heading}<span class="mut">{fmtDate(e.date, app.now)}</span>{/if}
         </button>
       {/each}
     {/each}

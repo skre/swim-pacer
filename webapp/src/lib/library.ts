@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /** The list of recordings and the numbers of the start page. */
-import { detect } from './detect';
+import { detect, type Detection } from './detect';
 import { daysBetween, fmtDate } from './format';
 import { parseLog, type Tag } from './log';
 import { kpis, type Kpis, type Target } from './metrics';
@@ -32,13 +32,19 @@ export function titleOf(name: string): string {
   return Number.isNaN(n) ? name.replace(/\.[a-z]+$/i, '') : `Aufnahme ${n}`;
 }
 
-export function toEntry(r: StoredRecording, target: Target | null): Entry {
-  const rec = parseLog(r.raw);
+/** What an entry needs from the raw text; slow to compute, never changes. */
+export interface Basis { duration: number; tag: Tag; det: Pick<Detection, 'strokes'> }
+export function basisOf(raw: string): Basis {
+  const rec = parseLog(raw);
+  return { duration: rec.t[rec.t.length - 1] - rec.t[0], tag: rec.tag, det: { strokes: detect(rec).strokes } };
+}
+
+export function toEntry(r: StoredRecording, target: Target | null, { duration, tag, det }: Basis = basisOf(r.raw)): Entry {
   const { sections, poolLength } = r.labels;
   return {
     id: r.id, name: r.name, title: titleOf(r.name), date: new Date(r.date), dateEstimated: r.dateEstimated,
-    transferId: r.transferId, duration: rec.t[rec.t.length - 1] - rec.t[0], tag: rec.tag,
-    kpis: kpis(sections, strokesOf(r.labels, detect(rec)), poolLength, target).values,
+    transferId: r.transferId, duration, tag,
+    kpis: kpis(sections, strokesOf(r.labels, det), poolLength, target).values,
     lengths: poolLength ? sections.reduce((n, s) => n + (isSwim(s.kind) ? s.lengths : 0), 0) : 0,
   };
 }
@@ -50,7 +56,7 @@ export function arrange(entries: Entry[], by: SortBy, now: Date): { heading: str
     return [{ heading: null, entries: entries.toSorted((a, b) => key(b) - key(a)) }];
   }
   const newestFirst = entries.toSorted((a, b) =>
-    daysBetween(a.date, b.date) || (numberOf(b.name) || 0) - (numberOf(a.name) || 0) || +b.date - +a.date);
+    +b.date - +a.date || (numberOf(b.name) || 0) - (numberOf(a.name) || 0));
   return [...Map.groupBy(newestFirst, (e) => fmtDate(e.date, now))].map(([heading, group]) => ({ heading, entries: group }));
 }
 

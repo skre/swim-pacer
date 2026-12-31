@@ -23,7 +23,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <button class="small" role="radio" aria-checked={s.kind === k} style:--c="var(--k-{k})" onclick={() => app.edit(update(app.labels, s.id, { kind: k }))}>{KIND_NAME[k]}</button>
     {/each}
   </div>
-  {#if isSwim(s.kind)}
+  {#if isSwim(s.kind) && app.labels.poolLength}
     <div class="row spread line">
       <span>Ganze Bahnen</span>
       <span class="row">

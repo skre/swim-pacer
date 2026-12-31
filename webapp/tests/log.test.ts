@@ -60,3 +60,10 @@ test('pool length and mode follow the tag', () => {
   expect(['ow', 'openwater', 'open_water', 'OW'].map(resolveMode)).toEqual(Array(4).fill('openwater'));
   expect([resolveMode('25m'), resolveMode(null), resolveMode('x')]).toEqual(['pool', 'pool', 'pool']);
 });
+
+test('a failed temperature reading does not spoil the recording', () => {
+  const r = parseLog(`${HEAD}\n0,0,0,1,2,3,4,nan\n${ROW(20)}`);
+  expect(r.t.length).toBe(2);
+  expect(r.temp[0]).toBeNaN();
+  expect(codeOf(`${HEAD}\n0,0,0,1,nan,3,4,20\n${ROW(20)}`)).toBe('number');
+});

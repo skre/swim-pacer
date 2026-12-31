@@ -5,9 +5,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <script lang="ts">
   import { choosePort, hasSerial, openStick } from '../adapters/serial';
   import { clear, StickError, transfer, type Listed, type StickPort } from '../lib/stickProtocol';
-  import { STICK_ERROR } from '../lib/texts';
+  import { CLEAR_ERROR, STICK_ERROR } from '../lib/texts';
   import Modal from './Modal.svelte';
-  import { app } from './state.svelte';
+  import { save } from '../adapters/files';
+  import { app, NOT_STORED, type Loaded } from './state.svelte';
 
   const CAPACITY = 1_572_864; // LittleFS partition in default_8MB.csv
   const bytesOf = (s: string) => new TextEncoder().encode(s).length;
@@ -15,7 +16,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
   let step = $state<'start' | 'busy' | 'loaded' | 'emptied'>('start');
   let progress = $state(0);
   let error = $state('');
-  let result = $state.raw({ added: 0, known: 0, bad: [] as string[] });
+  let result = $state.raw<Loaded>({ added: 0, known: 0, empty: [], bad: [] });
+  let secured = $state(false);
+  /** Not stored though readable, for example because the disk is full. */
+  const failed = $derived(result.bad.some((b) => b.why === NOT_STORED));
   let saved = $state.raw<Listed[]>([]);
   let device: Awaited<ReturnType<typeof choosePort>> = null;
 
@@ -32,7 +36,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       await work(port);
     } catch (e) {
       step = back;
-      error = e instanceof StickError ? STICK_ERROR[e.code]
+      error = e instanceof StickError ? (back === 'loaded' ? CLEAR_ERROR : STICK_ERROR)[e.code]
         : port ? 'Unerwarteter Fehler. Auf dem Stick ist noch alles da.'
         : 'Der Anschluss lässt sich nicht öffnen. Schließe andere Programme, die den Stick benutzen, zum Beispiel ein Terminal, und stecke ihn neu ein.';
     } finally {
@@ -43,6 +47,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     device = await choosePort();
     if (!device) return;
     progress = 0;
+    secured = false;
     await withStick(async (port) => {
       const files = await transfer(port, (p) => (progress = p));
       result = await app.addRecordings(files);
@@ -51,8 +56,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
       step = 'loaded';
     }, 'start');
   }
+  function secure() {
+    save(result.bad.map((b) => `--- FILE ${b.name} ---\n${b.raw}\n--- END ${b.name} ---\n`).join(''), 'Unlesbare Dateien vom Stick.txt', 'text/plain');
+    secured = true;
+  }
   async function empty() {
-    if (!(await app.ask('Stick leeren?', `Alle ${saved.length} Aufnahmen werden vom Stick gelöscht. In der App bleiben sie erhalten.`, 'Endgültig vom Stick löschen'))) return;
+    const lost = result.bad.length ? ' Von den unlesbaren Dateien bleibt nur die Kopie, die du gerade gesichert hast.' : '';
+    if (!(await app.ask('Stick leeren?', `Alles auf dem Stick wird gelöscht. Die geladenen Aufnahmen bleiben in der App erhalten.${lost}`, 'Endgültig vom Stick löschen'))) return;
     await withStick(async (port) => {
       await clear(port, saved);
       await app.saveSettings({ lastStick: { bytes: 0, at: new Date().toISOString() } });
@@ -77,7 +87,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
   {:else if step === 'loaded'}
     <p><b>{result.added === 1 ? '1 neue Aufnahme' : `${result.added} neue Aufnahmen`}</b> geladen{result.known ? `, ${result.known} ${result.known === 1 ? 'war' : 'waren'} schon vorhanden` : ''}.</p>
     <p>Der Stick ist zu {percent(app.settings.lastStick?.bytes ?? 0)} % voll. Insgesamt passen etwa 10 Minuten darauf.</p>
-    {#if result.bad.length}<p class="bad">Nicht lesbar: {result.bad.join('; ')}. Der Stick kann deshalb hier nicht geleert werden.</p>{/if}
+    {#if result.empty.length}<p class="mut">{result.empty.length === 1 ? '1 Datei ohne Messwerte' : `${result.empty.length} Dateien ohne Messwerte`} übersprungen.</p>{/if}
+    {#if failed}
+      <p class="bad">Nicht alle Aufnahmen ließen sich speichern. Schaffe Platz auf dem Computer und lade noch einmal. Der Stick wird solange nicht geleert.</p>
+    {:else if result.bad.length}
+      <p class="bad">Nicht lesbar: {result.bad.map((b) => b.name).join(', ')}. {secured ? 'Die Rohdaten sind gesichert.' : 'Sichere die Rohdaten, bevor du den Stick leerst.'}</p>
+    {/if}
   {:else}
     <p>Der Stick ist jetzt leer und bereit für neue Aufnahmen.</p>
   {/if}
@@ -87,7 +102,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <button onclick={close}>Schließen</button>
       {#if hasSerial()}<button class="primary" onclick={load}>Stick auswählen</button>{/if}
     {:else if step === 'loaded'}
-      {#if !result.bad.length}<button onclick={empty}>Stick leeren</button>{/if}
+      {#if result.bad.length && !failed && !secured}<button onclick={secure}>Unlesbare Dateien sichern</button>
+      {:else if !failed}<button onclick={empty}>Stick leeren</button>{/if}
       <button class="primary" onclick={close}>Fertig</button>
     {:else if step === 'emptied'}
       <button class="primary" onclick={close}>Fertig</button>

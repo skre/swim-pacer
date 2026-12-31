@@ -39,7 +39,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <button class={['plain', { on: s.id === app.selected }]} aria-pressed={s.id === app.selected} onclick={() => choose(s)}>
           <i style:background="var(--k-{s.kind})"></i>
           <span><b>{i + 1}. {KIND_NAME[s.kind]}</b><span class="mut">{fmtDuration(s.start)} bis {fmtDuration(s.end)}</span></span>
-          <span class="right"><b>{fmtNumber(s.end - s.start, 1)} s</b><span class="mut">{#if isSwim(s.kind)}{count(s)} Züge, {s.lengths === 0 ? 'Teilstück' : s.lengths === 1 ? '1 Bahn' : `${s.lengths} Bahnen`}{/if}</span></span>
+          <span class="right"><b>{fmtNumber(s.end - s.start, 1)} s</b><span class="mut">{#if isSwim(s.kind)}{count(s)} Züge{#if app.labels.poolLength}, {s.lengths === 0 ? 'Teilstück' : s.lengths === 1 ? '1 Bahn' : `${s.lengths} Bahnen`}{/if}{/if}</span></span>
         </button>
       </li>
     {:else}<li class="mut">Noch keine Abschnitte.</li>{/each}

@@ -6,10 +6,10 @@ import { readText } from '../adapters/files';
 import { openStore, type Store } from '../adapters/store';
 import type { Win } from '../draw/scale';
 import { detect, type Detection } from '../lib/detect';
-import { titleOf, toEntry, type Entry, type Period, type SortBy } from '../lib/library';
+import { basisOf, titleOf, toEntry, type Basis, type Entry, type Period, type SortBy } from '../lib/library';
 import { LogError, parseLog, type Recording } from '../lib/log';
 import type { Target } from '../lib/metrics';
-import { DEFAULT_SETTINGS, type Settings, type StoredRecording } from '../lib/model';
+import { canonical, DEFAULT_SETTINGS, type Settings, type StoredRecording } from '../lib/model';
 import { History, propose, strokesOf, type Labels } from '../lib/sections';
 import { readShare, ShareError } from '../lib/shareFile';
 import { splitDump } from '../lib/stickProtocol';
@@ -18,12 +18,19 @@ import { LOG_ERROR } from '../lib/texts';
 export interface Open { rec: StoredRecording; title: string; log: Recording; det: Detection; all: Win }
 export interface Question { title: string; text: string; yes: string; answer: (ok: boolean) => void }
 
-const SAVE_AFTER_MS = 300;
+export const NOT_STORED = 'konnte nicht gespeichert werden';
+const SAVE_TYPING_AFTER_MS = 300;
+const LOCK_WAIT_MS = 1000;
 let store: Store;
+
+/** Files without a single measurement hold nothing to lose. */
+export interface Loaded { added: number; known: number; empty: string[]; bad: { name: string; raw: string; why: string }[] }
 
 class AppState {
   ready = $state(false);
   failed = $state(false);
+  /** Another tab is in charge; this one shows nothing it could overwrite. */
+  elsewhere = $state(false);
   entries = $state.raw<Entry[]>([]);
   settings = $state.raw<Settings>(DEFAULT_SETTINGS);
   sort = $state<SortBy>('date');
@@ -43,10 +50,52 @@ class AppState {
   strokes = $derived(this.open ? strokesOf(this.labels, this.open.det) : []);
 
   private history = new History(this.labels);
+  private unsaved = false;
+  private basis = new Map<string, Basis>();
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Two tabs would overwrite each other's labels, so only the holder of this lock works. */
+  private lock(steal = false): Promise<boolean> {
+    return new Promise((resolve) => {
+      let mine = false;
+      const options = steal ? { steal } : { signal: AbortSignal.timeout(LOCK_WAIT_MS) }; // a reload frees it with a delay
+      navigator.locks.request('swim-pacer', options, () => {
+        mine = true;
+        resolve(true);
+        return new Promise<never>(() => {});
+      }).catch(() => {
+        if (mine) void this.flush();
+        this.elsewhere = true;
+        resolve(false);
+      });
+    });
+  }
+
+  async takeOver() {
+    this.elsewhere = false;
+    this.ready = false;
+    this.open = null; // the other tab may have changed it
+    this.unsaved = false;
+    await this.lock(true);
+    await this.load();
+  }
+
   async start() {
+    addEventListener('hashchange', () => void this.show(location.hash.slice(1) || null));
+    document.addEventListener('visibilitychange', () => {
+      this.now = new Date();
+      void this.flush();
+    });
+    addEventListener('beforeunload', (e) => {
+      if (!this.unsaved) return;
+      void this.flush();
+      e.preventDefault();
+    });
+    if (await this.lock()) await this.load();
+  }
+
+  private async load() {
     try {
       store = await openStore();
       this.settings = await store.settings();
@@ -56,17 +105,16 @@ class AppState {
       this.failed = true;
     }
     this.ready = true;
-    addEventListener('hashchange', () => void this.show(location.hash.slice(1) || null));
-    document.addEventListener('visibilitychange', () => {
-      this.now = new Date();
-      void this.flush();
-    });
-    addEventListener('pagehide', () => void this.flush());
   }
 
   private async refresh() {
     this.now = new Date();
-    this.entries = (await store.list()).map((r) => toEntry(r, this.settings.target));
+    this.entries = (await store.list()).map((r) => this.entry(r));
+  }
+
+  private entry(r: StoredRecording): Entry {
+    if (!this.basis.has(r.id)) this.basis.set(r.id, basisOf(r.raw));
+    return toEntry(r, this.settings.target, this.basis.get(r.id));
   }
 
   say(text: string) {
@@ -86,8 +134,13 @@ class AppState {
   }
 
   private async show(id: string | null) {
-    await this.flush();
-    if (id === (this.open?.rec.id ?? null)) return;
+    const current = this.open?.rec.id ?? null;
+    if (this.elsewhere || id === current) return;
+    if (!(await this.flush()) && !(await this.ask('Trotzdem wechseln?', 'Deine letzten Änderungen konnten nicht gespeichert werden und gehen dabei verloren.', 'Ohne Speichern wechseln'))) {
+      history.replaceState(null, '', `#${current ?? ''}`);
+      return;
+    }
+    this.unsaved = false;
     const rec = id ? await store.get(id) : undefined;
     this.selected = null;
     this.cursor = null;
@@ -104,6 +157,13 @@ class AppState {
     scrollTo(0, 0);
   }
 
+  /** Shows the open recording again after its stored data changed. */
+  private async reopen() {
+    const id = this.open!.rec.id;
+    this.open = null;
+    await this.show(id);
+  }
+
   // Editing
 
   private sync() {
@@ -112,9 +172,12 @@ class AppState {
     this.canRedo = this.history.canRedo;
   }
 
-  private saveSoon() {
+  private changed(typing = false) {
+    this.sync();
+    this.unsaved = true;
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => void this.flush(), SAVE_AFTER_MS);
+    if (typing) this.saveTimer = setTimeout(() => void this.flush(), SAVE_TYPING_AFTER_MS);
+    else void this.flush();
   }
 
   /** Shown but neither saved nor undoable: for the time of a drag. */
@@ -122,32 +185,35 @@ class AppState {
 
   /** Edits in a row with the same key, such as typing, are undone together. */
   edit(l: Labels, key?: string) {
+    if (l === this.history.current) return this.sync();
     this.history.push(l, key);
-    this.sync();
-    this.saveSoon();
+    this.changed(!!key);
   }
 
-  undo() { this.history.undo(); this.sync(); this.saveSoon(); }
-  redo() { this.history.redo(); this.sync(); this.saveSoon(); }
+  undo() { this.history.undo(); this.changed(); }
+  redo() { this.history.redo(); this.changed(); }
 
-  private async flush() {
-    if (this.saveTimer === undefined || !this.open) return;
+  /** Writes what is not saved yet; false if that failed. */
+  private async flush(): Promise<boolean> {
+    if (!this.unsaved || !this.open) return true;
     clearTimeout(this.saveTimer);
-    this.saveTimer = undefined;
     const rec = { ...this.open.rec, labels: this.history.current };
     try {
       await store.saveLabels(rec.id, rec.labels);
     } catch {
       this.say('Die Änderung konnte nicht gespeichert werden. Ist der Speicher voll?');
-      return;
+      return false;
     }
-    const entry = toEntry(rec, this.settings.target);
+    if (this.open?.rec.id === rec.id && this.history.current === rec.labels) this.unsaved = false;
+    const entry = this.entry(rec);
     this.entries = this.entries.map((e) => (e.id === rec.id ? entry : e));
+    return true;
   }
 
   async reset() {
     const { open } = this;
     if (!open || !(await this.ask('Zurück zum Vorschlag?', 'Deine Abschnitte, Namen und korrigierten Züge werden durch die automatische Erkennung ersetzt. Du kannst das rückgängig machen, solange die Aufnahme geöffnet ist.', 'Zurücksetzen'))) return;
+    if (this.open?.rec.id !== open.rec.id) return; // left with the back button meanwhile
     this.edit(propose(open.det, open.all.from, open.all.to, this.labels.poolLength));
     this.selected = null;
   }
@@ -179,23 +245,27 @@ class AppState {
     const { open } = this;
     if (!open || !(await this.ask(`${open.title} löschen?`, 'Die Aufnahme und deine Beschriftung werden aus diesem Browser gelöscht. Das lässt sich nicht rückgängig machen.', 'Endgültig löschen'))) return;
     clearTimeout(this.saveTimer);
-    this.saveTimer = undefined;
+    if (this.open?.rec.id === open.rec.id) {
+      this.unsaved = false;
+      this.go(null);
+    }
     await store.remove(open.rec.id);
-    this.go(null);
     await this.refresh();
   }
 
   /** Stores recordings that belong together. Returns how many were new; checks that all can be read back. */
-  async addRecordings(files: { name: string; raw: string }[]): Promise<{ added: number; known: number; bad: string[] }> {
+  async addRecordings(files: { name: string; raw: string }[]): Promise<Loaded> {
     const options = { date: new Date().toISOString(), dateEstimated: true, transferId: crypto.randomUUID() };
-    const result = { added: 0, known: 0, bad: [] as string[] };
+    const result: Loaded = { added: 0, known: 0, empty: [], bad: [] };
     for (const { name, raw } of files) {
       try {
         const { recording, isNew } = await store.add(raw, name, options);
-        if ((await store.get(recording.id))?.raw !== raw) throw new Error('not stored');
+        const kept = (await store.get(recording.id))?.raw ?? '';
+        if (canonical(kept) !== canonical(raw)) throw new Error('not stored');
         result[isNew ? 'added' : 'known']++;
       } catch (e) {
-        result.bad.push(`${name} ${e instanceof LogError ? LOG_ERROR[e.code] : 'konnte nicht gespeichert werden'}`);
+        if (e instanceof LogError && e.code === 'empty') result.empty.push(name);
+        else result.bad.push({ name, raw, why: e instanceof LogError ? LOG_ERROR[e.code] : NOT_STORED });
       }
     }
     if (result.added) void navigator.storage?.persist?.();
@@ -207,7 +277,13 @@ class AppState {
     const plain: { name: string; raw: string }[] = [];
     const messages: string[] = [];
     for (const file of files) {
-      const raw = await readText(file);
+      let raw: string;
+      try {
+        raw = await readText(file);
+      } catch {
+        messages.push(`${file.name} ließ sich nicht lesen.`); // for example a folder
+        continue;
+      }
       if (raw.trimStart().startsWith('{')) messages.push(await this.openJson(file.name, raw));
       else {
         const parts = splitDump(raw);
@@ -215,10 +291,10 @@ class AppState {
       }
     }
     if (plain.length) {
-      const { added, known, bad } = await this.addRecordings(plain);
+      const { added, known, empty, bad } = await this.addRecordings(plain);
       if (added) messages.push(added === 1 ? '1 Aufnahme geladen.' : `${added} Aufnahmen geladen.`);
       if (known) messages.push(known === 1 ? '1 Aufnahme war schon vorhanden.' : `${known} Aufnahmen waren schon vorhanden.`);
-      messages.push(...bad.map((b) => `${b}.`));
+      messages.push(...empty.map((name) => `${name} ${LOG_ERROR.empty}.`), ...bad.map((b) => `${b.name} ${b.why}.`));
     }
     this.say(messages.join(' '));
   }
@@ -233,9 +309,17 @@ class AppState {
       if (e instanceof ShareError && e.code === 'version') return `${name} stammt aus einer neueren Version der App.`;
     }
     try {
-      const n = await store.importAll(json);
+      await this.flush();
+      const { added, restored, kept } = await store.importAll(json);
+      this.settings = await store.settings();
       await this.refresh();
-      return n ? `Sicherung geladen: ${n} ${n === 1 ? 'Aufnahme' : 'Aufnahmen'} ergänzt.` : 'Sicherung geladen: Es war schon alles vorhanden.';
+      if (this.open) await this.reopen();
+      const parts = [
+        added && `${added} ${added === 1 ? 'Aufnahme' : 'Aufnahmen'} ergänzt`,
+        restored && `bei ${restored} die Beschriftung zurückgeholt`,
+        kept && `bei ${kept} blieb deine jetzige Beschriftung, weil sie anders ist als in der Sicherung`,
+      ].filter(Boolean);
+      return `Sicherung geladen: ${parts.join(', ') || 'Es war schon alles vorhanden'}.`;
     } catch {
       return `${name} ist keine Datei dieser App oder beschädigt.`;
     }

@@ -87,7 +87,7 @@ describe('other edits', () => {
     const l = setPool(update(base(), id(base(), 0), { lengths: 2 }), 50);
     expect(l.poolLength).toBe(50);
     expect(l.sections.map((s) => s.lengths)).toEqual([2, 0, 1]);
-    expect(setPool(base(), null).sections.map((s) => s.lengths)).toEqual([0, 0, 0]);
+    expect(setPool(base(), null).poolLength).toBeNull();
   });
 });
 
@@ -130,4 +130,21 @@ test('typing counts as one step', () => {
   note('abc');
   h.undo();
   expect(h.current.sections[0].note).toBe('ab');
+});
+
+test('a section shorter than the minimum never pushes an edge out of the recording or into its neighbour', () => {
+  const l = propose(det([[0.06, 12], [14.9, 14.9]]), 0, 15, 25);
+  for (const s of l.sections) for (const edge of ['start', 'end'] as const) for (const t of [-5, 0.03, 7, 14.95, 99]) {
+    const moved = moveEdge(l, s.id, edge, t, 0, 15).sections;
+    expect(moved[0].start).toBeGreaterThanOrEqual(0);
+    expect(moved.at(-1)!.end).toBeLessThanOrEqual(15);
+    moved.forEach((m, i) => { expect(m.end).toBeGreaterThan(m.start); if (i) expect(m.start).toBeGreaterThanOrEqual(moved[i - 1].end); });
+  }
+});
+
+test('corrected lengths survive a detour over open water', () => {
+  const l = update(base(), 's1', { lengths: 3 });
+  expect(setPool(setPool(l, null), 25).sections.map((s) => s.lengths)).toEqual([3, 0, 1]);
+  const halves = setPool(split(propose(det([]), 0, 40, null), 's1', 20), 25);
+  expect(halves.sections.map((s) => s.lengths)).toEqual([1, 1]);
 });

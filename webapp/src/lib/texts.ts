@@ -46,3 +46,8 @@ export const STICK_ERROR = {
   mismatch: 'Bei der Übertragung gingen Daten verloren. Es wurde nichts gespeichert, auf dem Stick ist noch alles da. Versuche es noch einmal.',
   changed: 'Auf dem Stick sind andere Aufnahmen als eben. Er wurde nicht geleert. Lade zuerst noch einmal.',
 } as const;
+
+export const CLEAR_ERROR = {
+  ...STICK_ERROR,
+  interrupted: 'Der Stick hat das Leeren nicht bestätigt. Deine Aufnahmen sind in der App gespeichert. Lade noch einmal, um zu sehen, was noch auf dem Stick ist.',
+} as const;

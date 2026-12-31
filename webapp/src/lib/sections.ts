@@ -71,10 +71,12 @@ export function moveEdge(l: Labels, id: string, edge: 'start' | 'end', t: number
   const other: Section | undefined = l.sections[j];
   const far = edge === 'start' ? 'end' : 'start';
   const shared = other && Math.abs(other[far] - self[edge]) < SAME;
-  const at =
+  const [lo, hi] =
     edge === 'end'
-      ? Math.max(self.start + MIN_S, Math.min(t, shared ? other.end - MIN_S : (other?.start ?? to)))
-      : Math.min(self.end - MIN_S, Math.max(t, shared ? other.start + MIN_S : (other?.end ?? from)));
+      ? [self.start + MIN_S, shared ? other.end - MIN_S : (other?.start ?? to)]
+      : [shared ? other.start + MIN_S : (other?.end ?? from), self.end - MIN_S];
+  if (lo > hi) return l; // no room, next to a very short section
+  const at = Math.min(hi, Math.max(lo, t));
   return withSections(l, l.sections.map((s, k) =>
     k === i ? { ...s, [edge]: at, source: 'corrected' }
     : k === j && shared ? { ...s, [far]: at, source: 'corrected' }
@@ -134,16 +136,18 @@ export function update(l: Labels, id: string, patch: Partial<Pick<Section, 'kind
   }));
 }
 
+/** Lengths the user has set stay; sections edited while there was no pool length get a proposal. */
 export function setPool(l: Labels, pool: number | null): Labels {
+  if (!pool) return { ...l, poolLength: null };
   const sections = l.sections.map((s) =>
-    s.source === 'proposed' || !pool ? { ...s, lengths: proposedLengths(s.kind, s.end - s.start, pool) } : s);
+    s.source === 'proposed' || (!l.poolLength && !s.lengths) ? { ...s, lengths: proposedLengths(s.kind, s.end - s.start, pool) } : s);
   return { ...l, poolLength: pool, sections };
 }
 
 const has = (list: number[], t: number) => list.some((x) => Math.abs(x - t) < SAME);
 const without = (list: number[], t: number) => list.filter((x) => Math.abs(x - t) >= SAME);
 
-export function strokesOf(l: Labels, det: Detection): number[] {
+export function strokesOf(l: Labels, det: Pick<Detection, 'strokes'>): number[] {
   return [...det.strokes.filter((t) => !has(l.removedStrokes, t)), ...l.addedStrokes].sort((a, b) => a - b);
 }
 

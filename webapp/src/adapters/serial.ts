@@ -27,7 +27,12 @@ export async function choosePort(): Promise<SerialPortLike | null> {
 
 export async function openStick(port: SerialPortLike): Promise<StickPort> {
   await port.open({ baudRate: 115200, bufferSize: 65536 });
-  await port.setSignals({ dataTerminalReady: true, requestToSend: false });
+  try {
+    await port.setSignals({ dataTerminalReady: true, requestToSend: false });
+  } catch (e) {
+    await port.close().catch(() => {}); // an open port could not be opened again
+    throw e;
+  }
   const reader = port.readable!.getReader();
   const writer = port.writable!.getWriter();
   let pending: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;

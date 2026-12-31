@@ -4,10 +4,13 @@
 /** Recordings, labels and settings in the browser's own database. */
 import { detect } from '../lib/detect';
 import { parseLog, poolLength } from '../lib/log';
-import { DEFAULT_SETTINGS, readRecording, type Settings, type StoredRecording } from '../lib/model';
+import { canonical, DEFAULT_SETTINGS, readRecording, readSettings, type Settings, type StoredRecording } from '../lib/model';
 import { propose, type Labels } from '../lib/sections';
 
 export interface AddOptions { date: string; dateEstimated: boolean; transferId: string; labels?: Labels }
+
+/** added: new recordings; restored: untouched ones that got their labels back; kept: ones whose own, different labels stay */
+export interface Imported { added: number; restored: number; kept: number }
 
 export interface Store {
   add(raw: string, name: string, options: AddOptions): Promise<{ recording: StoredRecording; isNew: boolean }>;
@@ -19,8 +22,7 @@ export interface Store {
   settings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
   exportAll(): Promise<string>;
-  /** Adds what is missing and returns how many recordings that were. */
-  importAll(json: string): Promise<number>;
+  importAll(json: string): Promise<Imported>;
 }
 
 const REC = 'recordings';
@@ -35,7 +37,7 @@ function ask<T>(request: IDBRequest<T>): Promise<T> {
 }
 
 async function hash(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical(text)));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -44,6 +46,17 @@ function proposal(raw: string): Labels {
   const rec = parseLog(raw);
   return propose(detect(rec), rec.t[0], rec.t[rec.t.length - 1], poolLength(rec.tag));
 }
+
+/** Nobody has worked on these labels yet. */
+function untouched(r: StoredRecording): boolean {
+  const p = proposal(r.raw);
+  const l = r.labels;
+  return l.poolLength === p.poolLength && l.sections.length === p.sections.length && !l.note &&
+    !l.addedStrokes.length && !l.removedStrokes.length && l.sections.every((s) => s.source === 'proposed');
+}
+/** The ids of the sections mean nothing. */
+const content = (l: Labels) => JSON.stringify([l.poolLength, l.note, l.addedStrokes, l.removedStrokes,
+  l.sections.map((s) => [s.start, s.end, s.kind, s.lengths, s.note])]);
 
 export async function openStore(name = 'swim-pacer'): Promise<Store> {
   const opening = indexedDB.open(name, 1);
@@ -56,7 +69,7 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
   /** Runs steps in one transaction and waits until it is on disk. */
   function write(table: string, steps: (s: IDBObjectStore) => void | Promise<void>): Promise<void> {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(table, 'readwrite');
+      const tx = db.transaction(table, 'readwrite', { durability: 'strict' });
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
       tx.onerror = () => reject(tx.error);
@@ -105,10 +118,25 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
         parseLog(checked.raw);
         incoming.push({ id: await hash(checked.raw), ...checked });
       }
-      const known = new Set((await list()).map((r) => r.id));
-      const missing = incoming.filter((r) => !known.has(r.id));
-      await write(REC, (s) => missing.forEach((r) => s.put(r)));
-      return missing.length;
+      const known = new Map((await list()).map((r) => [r.id, r]));
+      const result: Imported = { added: 0, restored: 0, kept: 0 };
+      const changed: StoredRecording[] = [];
+      for (const r of incoming) {
+        const own = known.get(r.id);
+        if (!own) {
+          result.added++;
+          changed.push(r);
+        } else if (content(own.labels) !== content(r.labels)) {
+          if (untouched(own)) {
+            result.restored++;
+            changed.push({ ...own, labels: r.labels, ...(own.dateEstimated ? { date: r.date, dateEstimated: r.dateEstimated } : {}) });
+          } else result.kept++;
+        }
+      }
+      await write(REC, (s) => changed.forEach((r) => s.put(r)));
+      const [own, saved] = [await store.settings(), readSettings(data.settings)];
+      await store.saveSettings({ ...own, target: own.target ?? saved.target, tracks: own.tracks.length ? own.tracks : saved.tracks });
+      return result;
     },
   };
   return store;

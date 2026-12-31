@@ -49,7 +49,9 @@ export function parseLog(text: string): Recording {
   for (let i = 1; i < lines.length; i++) {
     const cells = lines[i].split(',');
     const row = index.map((k) => (cells[k]?.trim() ? Number(cells[k]) : NaN));
-    if (row.every(Number.isFinite)) rows.push(row);
+    // The logger writes nan when the temperature sensor did not answer; nothing depends on that value.
+    const noTemp = /^nan$/i.test(cells[index[7]]?.trim() ?? '');
+    if (row.every((x, k) => Number.isFinite(x) || (k === 7 && noTemp))) rows.push(row);
     else if (i < lines.length - 1) throw new LogError('number'); // only the last line may be cut off
   }
   if (!rows.length) throw new LogError('empty');

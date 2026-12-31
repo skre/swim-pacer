@@ -46,6 +46,7 @@ export function drawSeries(c: Ctx, t: Float64Array, y: Float64Array, win: Win, w
     let px = NaN;
     let [min, max] = [0, 0];
     for (let i = first; i <= last; i++) {
+      if (Number.isNaN(y[i])) continue;
       const x = Math.round(toX(t[i], win, w));
       if (x !== px) {
         if (!Number.isNaN(px)) { c.lineTo(px, Y(min)); c.lineTo(px, Y(max)); }
@@ -56,7 +57,7 @@ export function drawSeries(c: Ctx, t: Float64Array, y: Float64Array, win: Win, w
       max = Math.max(max, y[i]);
     }
   } else {
-    for (let i = first; i <= last; i++) c.lineTo(toX(t[i], win, w), Y(y[i]));
+    for (let i = first; i <= last; i++) if (!Number.isNaN(y[i])) c.lineTo(toX(t[i], win, w), Y(y[i]));
   }
   c.stroke();
 }

@@ -107,7 +107,7 @@ test('labels are kept after a reload', async ({ page }) => {
   await page.getByRole('radio', { name: 'Brust' }).click();
   await page.getByLabel('Notiz').fill('locker; "leicht"');
   await expect(sections(page).nth(1)).toContainText('Brust');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // typing is saved after a short rest
   await page.reload();
   await expect(sections(page).nth(1)).toContainText('Brust');
   await sections(page).nth(1).click();
@@ -191,7 +191,8 @@ async function plugStick(page: Page, files: Record<string, string>, cutAt = 1e9)
     Object.defineProperty(navigator, 'serial', { value: { requestPort: async () => port, getPorts: async () => [] } });
   }, { files, cutAt });
 }
-const text = (p: string) => readFileSync(p, 'utf8');
+/** As the firmware writes it: the header ends with CRLF. */
+const text = (p: string) => readFileSync(p, 'utf8').replace('temp_c\n', 'temp_c\r\n');
 
 test('recordings come from the stick, which can then be emptied', async ({ page }) => {
   await plugStick(page, { 'swim_001_25m.csv': text(LAPS), 'swim_002_50m.csv': text(FIFTY) });
@@ -263,4 +264,75 @@ test('the printed report has everything but buttons', async ({ page }) => {
   await expect(report.locator('tbody tr')).toHaveCount(9);
   expect(await page.getByRole('button').count()).toBe(0);
   expect((await page.pdf({ format: 'A4' })).toString('latin1').match(/\/Type \/Page\b/g)!.length).toBe(1);
+});
+
+test('a choice is kept even when the page is reloaded right away', async ({ page }) => {
+  await openLaps(page);
+  await sections(page).nth(1).click();
+  await page.getByRole('radio', { name: 'Brust' }).click();
+  await page.waitForTimeout(50);
+  await page.reload();
+  await expect(sections(page).nth(1)).toContainText('Brust');
+});
+
+test('only one tab works at a time', async ({ page, context }) => {
+  await openLaps(page);
+  const second = await context.newPage();
+  await second.goto('/');
+  await expect(second.getByText('schon in einem anderen Tab')).toBeVisible();
+  await sections(page).nth(1).click();
+  await page.getByRole('radio', { name: 'Brust' }).click();
+  await second.getByRole('button', { name: 'Hier weiterarbeiten' }).click();
+  await list(second).getByRole('button', { name: /Aufnahme 1/ }).click();
+  await expect(sections(second).nth(1)).toContainText('Brust');
+  await expect(page.getByText('schon in einem anderen Tab')).toBeVisible();
+  await sections(second).nth(1).click();
+  await second.getByRole('radio', { name: 'Delfin' }).click();
+  await page.getByRole('button', { name: 'Hier weiterarbeiten' }).click();
+  await expect(sections(page).nth(1)).toContainText('Delfin');
+});
+
+test('Escape cannot close the stick dialog during a transfer', async ({ page }) => {
+  await plugStick(page, { 'swim_001_25m.csv': text(LAPS) });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Vom Stick laden' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Stick auswählen' }).click();
+  await expect(dialog).toContainText('nicht abziehen');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
+  await expect(dialog).toContainText('1 neue Aufnahme');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Vom Stick laden' }).first().click();
+  await expect(dialog).toBeVisible();
+});
+
+test('empty and unreadable files do not keep the stick full', async ({ page }) => {
+  await plugStick(page, { 'swim_001_25m.csv': text(LAPS), 'swim_002_25m.csv': '# tag=25m\n', 'swim_003_25m.csv': 'kaputt\nx\n' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Vom Stick laden' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Vom Stick laden' });
+  await dialog.getByRole('button', { name: 'Stick auswählen' }).click();
+  await expect(dialog).toContainText('1 Datei ohne Messwerte');
+  await expect(dialog).toContainText('swim_003_25m.csv');
+  await expect(dialog.getByRole('button', { name: 'Stick leeren' })).toHaveCount(0);
+  const raw = await download(page, () => dialog.getByRole('button', { name: 'Unlesbare Dateien sichern' }).click());
+  expect(raw.data.toString()).toContain('kaputt');
+  await dialog.getByRole('button', { name: 'Stick leeren' }).click();
+  await page.getByRole('button', { name: 'Endgültig vom Stick löschen' }).click();
+  await expect(dialog).toContainText('Der Stick ist jetzt leer');
+});
+
+test('a recording without strokes or with one sample opens', async ({ page }) => {
+  await page.goto('/');
+  const one = 't_ms,ax,ay,az,gx,gy,gz,temp_c\n0,0,0,1,0,0,0,nan\n';
+  await page.getByTestId('file-input').setInputFiles([
+    { name: 'eins.csv', mimeType: 'text/csv', buffer: Buffer.from(one) }, { name: 'still.csv', mimeType: 'text/csv', buffer: readFileSync(file('no_motion.csv')) }]);
+  for (const name of ['eins', 'still']) {
+    await list(page).getByRole('button', { name }).click();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+    if (name === 'eins') { await page.getByRole('button', { name: 'Spuren wählen' }).click(); await page.getByRole('checkbox', { name: 'Temperatur' }).check(); }
+    await expect(tile(page, 'Zugfrequenz')).toContainText('–');
+    await page.getByRole('button', { name: 'Bahnen vergleichen' }).click();
+  }
 });

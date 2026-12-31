@@ -32,6 +32,10 @@ describe('arrange', () => {
       ['Heute', ['Aufnahme 2']], ['Gestern', ['Aufnahme 1']],
       ['Dienstag, 29. Dezember', ['Aufnahme 10', 'Aufnahme 9']], ['Mittwoch, 31. Dezember 2025', ['Aufnahme 1']]]);
   });
+  test('later loads of a day come first, also when the stick counts from 1 again', () => {
+    const list = [entry('swim_004_25m.csv', new Date(2026, 11, 31, 7)), entry('swim_001_25m.csv', new Date(2026, 11, 31, 7, 30))];
+    expect(names(arrange(list, 'date', now))).toEqual([['Heute', ['Aufnahme 1', 'Aufnahme 4']]]);
+  });
   test('the day the clocks change is one day', () => {
     const list = [entry('swim_001_25m.csv', new Date(2026, 9, 25, 0, 30)), entry('swim_002_25m.csv', new Date(2026, 9, 25, 23, 30))];
     expect(arrange(list, 'date', new Date(2026, 9, 26, 0, 10)).map((g) => [g.heading, g.entries.length])).toEqual([['Gestern', 2]]);

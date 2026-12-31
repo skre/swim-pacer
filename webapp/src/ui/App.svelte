@@ -23,7 +23,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   function ondrop(e: DragEvent) {
     e.preventDefault();
     dropping = false;
-    if (e.dataTransfer?.files.length) void app.openFiles([...e.dataTransfer.files]);
+    if (!app.elsewhere && e.dataTransfer?.files.length) void app.openFiles([...e.dataTransfer.files]);
   }
 </script>
 
@@ -32,8 +32,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
   ondragleave={(e) => { if (!e.relatedTarget) dropping = false; }} />
 
 <div class={['screen app', { dropping }]}>
-  <Sidebar />
-  {#if app.failed}
+  {#if app.ready && !app.elsewhere}<Sidebar />{:else}<div></div>{/if}
+  {#if app.elsewhere}
+    <main>
+      <h2>Swim Pacer ist schon in einem anderen Tab offen</h2>
+      <p class="gap">Damit keine Änderung verloren geht, arbeitet immer nur ein Tab.</p>
+      <button class="primary" onclick={() => app.takeOver()}>Hier weiterarbeiten</button>
+    </main>
+  {:else if app.failed}
     <main><h2>Der Speicher des Browsers ist nicht verfügbar</h2><p>Öffne die Seite in einem normalen Fenster von Chrome oder Edge, nicht im privaten Modus.</p></main>
   {:else if app.ready}
     {#if app.open}
@@ -43,8 +49,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
     {/if}
   {/if}
 </div>
-{#if app.open}<Report open={app.open} />{/if}
-{#if app.stickOpen}<StickDialog />{/if}
+{#if app.open && !app.elsewhere}<Report open={app.open} />{/if}
+{#if app.stickOpen && !app.elsewhere}<StickDialog />{/if}
 {#if app.question}
   {const q = $derived(app.question)}
   <Modal title={q.title} onclose={() => q.answer(false)}>
@@ -58,6 +64,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <div class="notice screen" role="status">{#if app.notice}<span>{app.notice}</span>{/if}</div>
 
 <style>
+  .gap { margin: 10px 0 18px; }
   .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
   .app :global(main) { padding: 24px 26px; min-width: 0; }
   .dropping { outline: 4px solid var(--acc); outline-offset: -4px; }

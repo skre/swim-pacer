@@ -12,7 +12,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const old = new Date(rec.date);
   const together = app.entries.filter((e) => e.transferId && e.transferId === rec.transferId);
   let date = $state(old.toLocaleDateString('sv')); // yyyy-mm-dd in local time
-  let everyone = $state(rec.dateEstimated && together.length > 1);
+  let everyone = $state(together.length > 1 && together.every((e) => e.dateEstimated));
 
   function submit(e: SubmitEvent) {
     e.preventDefault();

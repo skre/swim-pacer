@@ -46,7 +46,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
       if (id === 'roll' && !correcting) drawStrokes(c, app.strokes, log.t, det.filtered, app.win, w, h, max, p.acc);
     };
   }
-  const range = (y: Float64Array) => y.reduce(([a, b], v) => [Math.min(a, v), Math.max(b, v)], [Infinity, -Infinity]);
+  function range(y: Float64Array): number[] {
+    const known = y.filter((v) => !Number.isNaN(v));
+    return known.length ? known.reduce(([a, b], v) => [Math.min(a, v), Math.max(b, v)], [Infinity, -Infinity]) : [0, 1];
+  }
 
   const timeAt = (e: MouseEvent) => toT(e.clientX - area!.getBoundingClientRect().left, app.win, width);
   function click(e: MouseEvent) {
@@ -185,8 +188,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
   .names span { font-size: 12px; }
   .area { position: relative; }
   .band { position: relative; height: 26px; margin-bottom: 10px; }
-  .block { position: absolute; top: 0; height: 26px; padding: 0 0 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--card); text-align: left; overflow: hidden; text-overflow: ellipsis; box-shadow: none; opacity: 0.82; }
-  .block.on { opacity: 1; }
+  .block { position: absolute; top: 0; height: 26px; padding: 0 0 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--card); text-align: left; overflow: hidden; text-overflow: ellipsis; box-shadow: none; }
+  .block.on { box-shadow: inset 0 0 0 2px var(--ink); }
   .plot { position: relative; margin-bottom: 9px; box-sizing: content-box; border-bottom: 1px solid var(--line); }
   .plots { cursor: pointer; }
   .plots.correcting { cursor: crosshair; }

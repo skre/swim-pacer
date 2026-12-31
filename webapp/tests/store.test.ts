@@ -67,14 +67,14 @@ describe('backup', () => {
     const { recording: r } = await store.add(log(30), 'a.csv', opts);
     await store.saveLabels(r.id, update(r.labels, 's1', { note: 'ruhig; "locker"' }));
     const other = await openStore(`copy-${n}`);
-    expect(await other.importAll(await store.exportAll())).toBe(1);
+    expect(await other.importAll(await store.exportAll())).toEqual({ added: 1, restored: 0, kept: 0 });
     expect(await other.list()).toEqual(await store.list());
   });
   test('never overwrites labels that are already there', async () => {
     const { recording: r } = await store.add(log(30), 'a.csv', opts);
     const backup = await store.exportAll();
     await store.saveLabels(r.id, update(r.labels, 's1', { kind: 'delfin' }));
-    expect(await store.importAll(backup)).toBe(0);
+    expect(await store.importAll(backup)).toEqual({ added: 0, restored: 0, kept: 1 });
     expect((await store.get(r.id))!.labels.sections[0].kind).toBe('delfin');
   });
   test('a damaged backup is refused as a whole', async () => {
@@ -88,4 +88,34 @@ describe('backup', () => {
       await expect(empty.importAll(bad)).rejects.toThrow();
     expect(await empty.list()).toEqual([]);
   });
+});
+
+test('the same recording from the stick and from an exported file is one', async () => {
+  const fromStick = log(30).replace(`${HEAD}\n`, `${HEAD}\r\n`) + '\n';
+  const { recording } = await store.add(fromStick, 'swim_001_25m.csv', opts);
+  expect((await store.add(log(30) + '\n', 'swim_001_25m.csv', opts)).isNew).toBe(false);
+  expect((await store.get(recording.id))!.raw).toBe(fromStick);
+});
+
+test('a backup brings labels back when the recordings were loaded again first', async () => {
+  const { recording: r } = await store.add(log(30), 'a.csv', opts);
+  await store.saveLabels(r.id, update(r.labels, 's1', { kind: 'brust' }));
+  await store.setDate([r.id], '2026-11-05T09:00:00.000Z');
+  await store.saveSettings({ ...(await store.settings()), target: { spm: 38, tolerance: 2 } });
+  const backup = await store.exportAll();
+  const fresh = await openStore(`fresh-${n}`);
+  await fresh.add(log(30), 'a.csv', opts);
+  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 1, kept: 0 });
+  expect((await fresh.get(r.id))!.labels.sections[0].kind).toBe('brust');
+  expect((await fresh.get(r.id))!.date).toBe('2026-11-05T09:00:00.000Z');
+  expect((await fresh.settings()).target).toEqual({ spm: 38, tolerance: 2 });
+  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 0, kept: 0 });
+});
+
+test('a deleted section counts as an own label', async () => {
+  const { recording: r } = await store.add(log(30), 'a.csv', opts);
+  const backup = await store.exportAll();
+  await store.saveLabels(r.id, { ...r.labels, sections: [] });
+  await store.importAll(backup);
+  expect((await store.get(r.id))!.labels.sections).toEqual([]);
 });

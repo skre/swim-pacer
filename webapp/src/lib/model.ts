@@ -24,6 +24,9 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { target: null, tracks: [], lastStick: null };
 
+/** The same recording has other line ends when it was exported through tools/split_dump.py. */
+export const canonical = (raw: string) => raw.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n').trim();
+
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isTime = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const isTimes = (x: unknown): x is number[] => Array.isArray(x) && x.every(isTime);
@@ -46,6 +49,17 @@ export function readLabels(x: unknown): Labels | null {
     sections.push({ id: `s${sections.length + 1}`, start: s.start, end: s.end, kind, source, note: s.note, lengths: s.lengths as number });
   }
   return { version: 1, poolLength: pool, sections, addedStrokes: x.addedStrokes, removedStrokes: x.removedStrokes, note: x.note };
+}
+
+/** The settings of a backup; what does not fit falls back to the default. */
+export function readSettings(x: unknown): Pick<Settings, 'target' | 'tracks'> {
+  const { target: t, tracks } = isObject(x) ? x : {};
+  const fits = isObject(t) && isTime(t.spm) && t.spm > 0 && isTime(t.tolerance) && t.tolerance >= 0;
+  return {
+    target: fits ? { spm: t.spm as number, tolerance: t.tolerance as number } : null,
+    tracks: Array.isArray(tracks)
+      ? tracks.flatMap((q: unknown) => (isObject(q) && typeof q.id === 'string' ? [{ id: q.id, visible: q.visible === true }] : [])) : [],
+  };
 }
 
 /** Checks one recording from a file, all but its id. */
