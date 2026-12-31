@@ -1,9 +1,9 @@
 # Firmware notes
 
-Ideas and decisions collected before the firmware project starts. This is
-input for their design discussions, not a specification. Items marked **decided** were
-confirmed by the user; everything else is a proposal.
-Ideas for the web app are in `docs/webapp-notes.md`.
+Ideas and decisions collected before the firmware project starts. This is input for
+its design discussion, not a specification. Items marked **decided** were confirmed by
+the user; everything else is a proposal. Ideas for the web app are in
+`docs/webapp-notes.md`.
 
 ## Order of the projects
 
