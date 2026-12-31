@@ -58,6 +58,18 @@ GERBER_LAYERS = ("F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscr
 MODEL_DIR = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels"
 ORIENTATION_CRITICAL = ("D1", "D2", "D4", "Q1", "Q2", "Q3", "U1", "U2", "U3", "U4", "U5", "U6",
                         "U7", "U8", "Y1", "J1", "J2", "SW1", "SW2", "SW3")
+# Degrees added to KiCad's rotation in the CPL, by LCSC number: JLCPCB's library draws these
+# parts with another zero-rotation. Found in JLCPCB's placement preview (2026-12-31) for parts
+# on the back; a part moved to the front needs its entry checked again.
+ROTATION_CORRECTION = {
+    "C2836813": 180,   # U2 BMI270
+    "C55663": -90,     # U3 BQ51013B
+    "C478468": 90,     # U4 BQ25101
+    "C2867950": 180,   # U5 TPS7A02
+    "C2067262": 90,    # U6 TPS3421
+    "C2802849": 90,    # U7 MX25R6435F
+    "C2655476": 90,    # U8 TPS22916
+}
 DATE_LINE = re.compile(r"^(%TF\.CreationDate,.*|G04 Created by KiCad .* date .*"
                        r"|; DRILL file .* date .*|; #@! TF\.CreationDate,.*)\n", re.M)
 
@@ -101,6 +113,12 @@ def fab_files():
             z.writestr(info, p.read_bytes())
 
 
+def cpl_rotation(kicad_deg, lcsc):
+    """Rotation for the CPL, in (-180, 180] as KiCad writes it."""
+    deg = (float(kicad_deg) + ROTATION_CORRECTION.get(lcsc, 0)) % 360
+    return deg - 360 if deg > 180 else deg
+
+
 def bom_and_positions():
     # Task 5 procedure (README "Checks")
     kcli("sch", "export", "bom", "--fields", "Reference,Value,Footprint,LCSC,${QUANTITY}",
@@ -117,6 +135,9 @@ def bom_and_positions():
             w.writerow([r["Value"], r["Reference"], r["Footprint"].split(":")[-1], r["LCSC"]])
     with (OUT / "positions.csv").open(newline="") as f:
         pos = list(csv.DictReader(f))
+    lcsc = {ref: r["LCSC"] for r in bom for ref in r["Reference"].replace(" ", "").split(",")}
+    for r in pos:
+        r["CplRot"] = cpl_rotation(r["Rot"], lcsc[r["Ref"]])
     with (OUT / "cpl-jlcpcb.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
@@ -124,7 +145,7 @@ def bom_and_positions():
             # plain numbers in mm, Y as KiCad writes it (Y up): JLCPCB's KiCad article only
             # renames the .pos headers (review I-1)
             w.writerow([r["Ref"], f"{float(r['PosX']):.4f}", f"{float(r['PosY']):.4f}",
-                        "Top" if r["Side"] == "top" else "Bottom", f"{float(r['Rot']):g}"])
+                        "Top" if r["Side"] == "top" else "Bottom", f"{r['CplRot']:g}"])
     return {r["Ref"]: r for r in pos}
 
 
@@ -185,7 +206,8 @@ def placement_check(pos):
         "Compare each row with the part's pin-1 / cathode mark in JLCPCB's placement",
         "preview **before paying**; assemblers' part libraries often use another",
         "zero-rotation than KiCad footprints, so a part can show up turned by 90° or 180°.",
-        "No correction table is applied: `cpl-jlcpcb.csv` carries KiCad's rotations.",
+        "`cpl-jlcpcb.csv` carries KiCad's rotation plus the correction in",
+        "`ROTATION_CORRECTION` (`scripts/export_fab.py`) for the parts found turned there.",
         "",
         "Directions are in the **front view** as the user sees the device: top = display",
         "edge (y 0), bottom = button edge, left = antenna edge (U1). Back-side parts are",
@@ -214,7 +236,7 @@ def placement_check(pos):
         front_words = where(px - cx, py - cy)
         back_words = where(px - cx, py - cy, mirror=True) if back else "–"
         lines.append(f"| {ref} | {fp.GetFPID().GetLibItemName()} | {'back' if back else 'front'} | "
-                     f"{float(pos[ref]['Rot']):g} | ({cx:.2f}, {cy:.2f}) | {label} | ({px:.2f}, {py:.2f}) | "
+                     f"{pos[ref]['CplRot']:g} | ({cx:.2f}, {cy:.2f}) | {label} | ({px:.2f}, {py:.2f}) | "
                      f"{front_words} | {back_words} |")
     lines += [
         "",

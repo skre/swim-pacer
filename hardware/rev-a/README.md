@@ -87,7 +87,7 @@ packed in `out/swim-pacer-rev-a-gerbers.zip` (a test checks the zip against them
 | Drill | Excellon, mm, decimal, alternate oval mode, absolute origin, **PTH and NPTH in separate files** (`-PTH.drl`, `-NPTH.drl`), no map |
 | Gerber job file | **not produced**: KiCad's job file would claim three equal 0.2133 mm dielectrics, 1 oz inner copper and finish "None", because the board file has no physical stack-up section (see "Stack-up"). Stack-up and finish are set on the order form instead. |
 | BOM `out/bom-jlcpcb.csv` | columns `Comment, Designator, Footprint, JLCPCB Part #` (article, method 1), one row per LCSC number, 78 parts |
-| CPL `out/cpl-jlcpcb.csv` | columns `Designator, Mid X, Mid Y, Layer, Rotation`; coordinates as plain numbers in mm (`135.0000`), exactly what KiCad's position file gives once its headers are renamed (the article's method 1; "Coordinates should be in millimetres"); Layer `Top` / `Bottom`; both sides in one file; KiCad's rotation, no correction table. Mid Y is negative (KiCad's Y-up output, the same frame as the Gerbers); the placement preview shows whether every part lands on its pads |
+| CPL `out/cpl-jlcpcb.csv` | columns `Designator, Mid X, Mid Y, Layer, Rotation`; coordinates as plain numbers in mm (`135.0000`), exactly what KiCad's position file gives once its headers are renamed (the article's method 1; "Coordinates should be in millimetres"); Layer `Top` / `Bottom`; both sides in one file; KiCad's rotation plus `ROTATION_CORRECTION` in `scripts/export_fab.py` ("Rotation corrections" below). Mid Y is negative (KiCad's Y-up output, the same frame as the Gerbers); the placement preview shows whether every part lands on its pads |
 
 Not in BOM and CPL (no part to place): J3 (Tag-Connect pads), J4–J7 (wire pads),
 TP1–TP5 (test pads) and the DNP spare positions C3, C5, R3, R5. The mounting holes
@@ -121,12 +121,21 @@ H1–H3 are board-only.
    differs, stop and ask before paying.
 8. **Placement preview (mandatory, before paying):** check every part in
    `out/placement-check.md` against the preview (pin 1 / cathode position), on
-   both sides. Rotate parts in the preview where JLCPCB's library differs, and
-   write down every correction in this README. Also check that no part sits on
+   both sides. If a part is turned, correct `ROTATION_CORRECTION` in
+   `scripts/export_fab.py`, export and upload the CPL again, and update "Rotation
+   corrections" below. U1 has not been seen in the preview yet (not in stock). Also check that no part sits on
    J3, J4–J7 or TP1–TP5.
 9. Check the quote (fees above), then pay. After JLCPCB's engineering review,
    confirm their panel drawing (if they send one) against `out/panel-tabs.svg`
    before production.
+
+### Rotation corrections
+
+JLCPCB's library draws seven back-side parts with another zero-rotation than KiCad.
+Degrees added to KiCad's rotation in the CPL: U2 and U5 +180, U4, U6, U7 and U8 +90,
+U3 −90. With them, pin 1 of all seven sat on its mark in JLCPCB's preview on
+2026-12-31; D1, D2, D4, Q1–Q3, Y1, J1, J2 and SW1–SW3 needed none. **U1 is still
+unchecked**: it was not in stock and the preview left it out.
 
 ### Panel and tabs
 

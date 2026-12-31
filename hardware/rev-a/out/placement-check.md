@@ -5,7 +5,8 @@ orientation-critical part: where pin 1 (A1 on the DSBGAs) lies on the board.
 Compare each row with the part's pin-1 / cathode mark in JLCPCB's placement
 preview **before paying**; assemblers' part libraries often use another
 zero-rotation than KiCad footprints, so a part can show up turned by 90° or 180°.
-No correction table is applied: `cpl-jlcpcb.csv` carries KiCad's rotations.
+`cpl-jlcpcb.csv` carries KiCad's rotation plus the correction in
+`ROTATION_CORRECTION` (`scripts/export_fab.py`) for the parts found turned there.
 
 Directions are in the **front view** as the user sees the device: top = display
 edge (y 0), bottom = button edge, left = antenna edge (U1). Back-side parts are
@@ -23,13 +24,13 @@ Coordinates: board-local mm, origin top-left corner in the front view
 | Q2 | SOT-883 | back | 180 | (7.20, 10.30) | 1 (G, net Q2_GATE); other pins: 2 VBAT, 3 VBAT_SENSE_TOP | (7.55, 10.08) | top-right | top-left |
 | Q3 | SOT-883 | back | 0 | (7.20, 8.70) | 1 (G, net VBAT_SENSE_EN); other pins: 2 GND, 3 Q2_GATE | (6.85, 8.92) | bottom-left | bottom-right |
 | U1 | Raytac_MDBT50Q | front | 90 | (8.10, 10.75) | 1 (GND, net GND) | (4.35, 15.40) | bottom-left | – |
-| U2 | Bosch_LGA-14_3x2.5mm_P0.5mm | back | 90 | (9.80, 10.40) | 1 (SDO, net GND) | (10.55, 11.66) | bottom-right | bottom-left |
-| U3 | Texas_VQFN-RHL-20 | back | 90 | (27.00, 25.20) | 1 (PGND, net GND) | (29.15, 25.95) | bottom-right | bottom-left |
-| U4 | Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm | back | 180 | (12.30, 26.50) | A1 (OUT, net VBAT) | (12.50, 26.10) | top-right | top-left |
-| U5 | Texas_X2SON-4_1x1mm_P0.65mm | back | 0 | (13.00, 23.95) | 1 (OUT, net V3V0) | (12.57, 24.28) | bottom-left | bottom-right |
-| U6 | Texas_USON-6_1x1.45mm_P0.5mm_SMD | back | 180 | (16.40, 18.60) | 1 (~{RST}, net NRESET) | (16.67, 18.10) | top-right | top-left |
-| U7 | WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4mm | back | 180 | (15.75, 4.85) | 1 (~{CS}, net QSPI_CS) | (18.41, 2.94) | top-right | top-left |
-| U8 | Texas_YFP0004_DSBGA-4_0.78x0.78mm_P0.4mm | back | 180 | (41.80, 8.40) | A1 (VOUT, net OLED_VBAT) | (42.00, 8.20) | top-right | top-left |
+| U2 | Bosch_LGA-14_3x2.5mm_P0.5mm | back | -90 | (9.80, 10.40) | 1 (SDO, net GND) | (10.55, 11.66) | bottom-right | bottom-left |
+| U3 | Texas_VQFN-RHL-20 | back | 0 | (27.00, 25.20) | 1 (PGND, net GND) | (29.15, 25.95) | bottom-right | bottom-left |
+| U4 | Texas_YFP0006_DSBGA-6_0.9x1.6mm_P0.4mm | back | -90 | (12.30, 26.50) | A1 (OUT, net VBAT) | (12.50, 26.10) | top-right | top-left |
+| U5 | Texas_X2SON-4_1x1mm_P0.65mm | back | 180 | (13.00, 23.95) | 1 (OUT, net V3V0) | (12.57, 24.28) | bottom-left | bottom-right |
+| U6 | Texas_USON-6_1x1.45mm_P0.5mm_SMD | back | -90 | (16.40, 18.60) | 1 (~{RST}, net NRESET) | (16.67, 18.10) | top-right | top-left |
+| U7 | WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4mm | back | -90 | (15.75, 4.85) | 1 (~{CS}, net QSPI_CS) | (18.41, 2.94) | top-right | top-left |
+| U8 | Texas_YFP0004_DSBGA-4_0.78x0.78mm_P0.4mm | back | -90 | (41.80, 8.40) | A1 (VOUT, net OLED_VBAT) | (42.00, 8.20) | top-right | top-left |
 | Y1 | Crystal_Epson_FC-12M_2.05x1.2mm | back | 90 | (16.95, 13.60) | 1 (1, net XL1); other pins: 2 XL2 | (16.95, 14.35) | bottom | bottom |
 | J1 | Hirose_FH34SRJ-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal | front | 180 | (29.85, 11.47) | 1 (Pin_1, net GND) | (22.60, 12.72) | bottom-left | – |
 | J2 | JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal | back | -90 | (7.60, 26.70) | 1 (Pin_1, net VBAT); other pins: 2 GND | (5.60, 26.20) | top-left | top-right |

@@ -34,6 +34,10 @@ ORIENTATION_CRITICAL = ("D1", "D2", "D4", "Q1", "Q2", "Q3", "U1", "U2", "U3", "U
                         "U7", "U8", "Y1", "J1", "J2", "SW1", "SW2", "SW3")
 
 
+# degrees added to KiCad's rotation in the CPL, as confirmed in JLCPCB's placement preview
+CPL_CORRECTION = {"U2": 180, "U3": -90, "U4": 90, "U5": 180, "U6": 90, "U7": 90, "U8": 90}
+
+
 def split_refs(cell):
     return [r for r in cell.replace(" ", "").split(",") if r]
 
@@ -171,7 +175,8 @@ class Assembly(unittest.TestCase):
             p = fp.GetPosition()
             self.assertAlmostEqual(mm(p.x), x, delta=0.001, msg=ref)
             self.assertAlmostEqual(-mm(p.y), y, delta=0.001, msg=ref)   # Y up, as the Gerbers
-            self.assertEqual(norm_angle(fp.GetOrientationDegrees()), norm_angle(r["Rotation"]), ref)
+            self.assertEqual(norm_angle(fp.GetOrientationDegrees() + CPL_CORRECTION.get(ref, 0)),
+                             norm_angle(r["Rotation"]), ref)
 
     def test_placement_check(self):
         text = (OUT / "placement-check.md").read_text()
@@ -185,7 +190,8 @@ class Assembly(unittest.TestCase):
             p, c = pad.GetPosition(), fp.GetPosition()
             px, py = mm(p.x) - ox, mm(p.y) - oy
             self.assertEqual(side(ref), cells[1], ref)
-            self.assertEqual(norm_angle(fp.GetOrientationDegrees()), norm_angle(cells[2]), ref)
+            self.assertEqual(norm_angle(fp.GetOrientationDegrees() + CPL_CORRECTION.get(ref, 0)),
+                             norm_angle(cells[2]), ref)
             self.assertTrue(cells[4].startswith(pad.GetNumber() + " "), (ref, cells[4]))
             self.assertIn(netlist.normalise(pad.GetNetname()), cells[4], ref)
             self.assertEqual(f"({px:.2f}, {py:.2f})", cells[5], ref)
