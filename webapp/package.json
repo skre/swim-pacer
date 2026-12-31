@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "vite build && vite preview --port 4173 --strictPort --open",
+    "start": "vite build && vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "e2e": "vite build && playwright test"

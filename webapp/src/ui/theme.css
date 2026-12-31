@@ -1,0 +1,71 @@
+/* SPDX-FileCopyrightText: 2026 Stefan Kremer */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7; --card: #fff; --ink: #16181d; --mut: #5d6470; --line: #e4e7ec; --field: #8b929e;
+  --acc: #0b63ce; --on-acc: #fff; --soft: #e8f1fd; --bad: #b3261e;
+  --k-schwimmen: #0b63ce; --k-kraul: #0b63ce; --k-ruecken: #0a7565; --k-brust: #7a4fc4; --k-delfin: #a34d12;
+  --k-lagen: #a62a66; --k-beine: #5c6812; --k-technik: #35607f; --k-pause: #6b7280; --k-wende: #474f5c; --k-sonstiges: #6b7280;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317; --card: #1b1e24; --ink: #f1f3f6; --mut: #a0a7b4; --line: #2c313a; --field: #747c89;
+    --acc: #6aa9ff; --on-acc: #0c1420; --soft: #1d2e47; --bad: #ff8a80;
+    --k-schwimmen: #6aa9ff; --k-kraul: #6aa9ff; --k-ruecken: #4fc9b4; --k-brust: #b79bf0; --k-delfin: #f0a06a;
+    --k-lagen: #f08db9; --k-beine: #b9c95a; --k-technik: #8fbcd9; --k-pause: #9aa2ae; --k-wende: #b9c0ca; --k-sonstiges: #9aa2ae;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+}
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 26px; letter-spacing: -0.02em; line-height: 1.2; font-weight: 700; }
+h3 { font-size: 15px; font-weight: 600; }
+.mut { color: var(--mut); font-size: 13px; }
+.card { background: var(--card); border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgb(15 20 30 / 5%); }
+.row { display: flex; align-items: center; gap: 10px; }
+.spread { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+
+button, select, input, textarea { font: inherit; color: inherit; }
+button {
+  border: 0; border-radius: 10px; padding: 9px 15px; cursor: pointer; font-weight: 550; white-space: nowrap;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line); transition: background 0.15s, box-shadow 0.15s;
+}
+button:hover:not(:disabled, .plain) { box-shadow: inset 0 0 0 1px var(--field); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--acc); color: var(--on-acc); box-shadow: none; }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+button.small { padding: 6px 12px; font-size: 14px; }
+button.danger { color: var(--bad); }
+button.plain { background: none; box-shadow: none; padding: 0; text-align: left; white-space: normal; font-weight: inherit; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+select, input:not([type='checkbox']), textarea {
+  background: var(--card); border: 1px solid var(--field); border-radius: 9px; padding: 6px 9px;
+}
+select.small { font-size: 13px; padding: 3px 6px; }
+
+.seg { background: var(--line); border-radius: 11px; padding: 3px; display: inline-flex; }
+.seg button { background: none; box-shadow: none; padding: 6px 14px; font-size: 14px; color: var(--mut); }
+.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(15 20 30 / 18%); }
+
+.tiles { display: grid; gap: 20px 0; }
+.tiles .tile { align-self: start; padding: 0 14px; border-left: 1px solid var(--line); border-radius: 0; display: block; min-width: 0; }
+.tiles .tile strong { display: block; font-size: 26px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tiles .tile small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--mut); }
+
+@media (max-width: 1150px) { .tiles .tile strong { font-size: 21px; } .tiles .tile small { font-size: 12px; } .tiles .tile { padding: 0 10px; } }
+
+dialog {
+  border: 0; border-radius: 18px; padding: 24px; width: min(460px, 92vw); color: var(--ink); background: var(--card);
+  box-shadow: 0 24px 60px rgb(10 15 25 / 30%);
+}
+dialog::backdrop { background: rgb(15 20 30 / 35%); }
+dialog h3 { font-size: 19px; margin-bottom: 8px; letter-spacing: -0.01em; }
+dialog .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print { @page { size: A4; margin: 14mm; } body { background: #fff; } .screen { display: none !important; } }
+@media screen { .print { display: none; } }
