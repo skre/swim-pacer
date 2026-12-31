@@ -17,7 +17,7 @@ Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 | Field-data logger (`firmware/m5sticks3-log/`) | working, used for pool recordings |
 | Analysis tools (`tools/`) | working; prototype of the on-device stroke and turn detection |
 | Rev A board (`hardware/rev-a/`) | design complete: schematic, placement, routing and fabrication files are finished, checked by automated tests and reviews, and the final review of the whole design is complete with its fixes applied; nothing ordered or built |
-| Enclosure (`enclosure/`) | not started; requirements collected |
+| Enclosure (`enclosure/rev-a/`) | designed on paper; print files for two wear dummies and a button sample ready to order |
 | Product firmware (`firmware/nrf52-pacer/`) | not started; notes collected |
 | Web app (`webapp/`) | not started; notes collected |
 
@@ -43,6 +43,8 @@ review by someone with PCB experience and the checks listed in
 | Rev A board: how to check and order it, firmware duties | `hardware/rev-a/README.md` |
 | Rev A board: verified part facts, pin assignment, mechanical interface | `hardware/rev-a/parts.md` |
 | Enclosure requirements | `docs/enclosure-requirements.md` |
+| Enclosure design | `docs/superpowers/specs/2026-12-31-rev-a-enclosure-design.md` |
+| Enclosure test parts: ordering and testing | `enclosure/rev-a/README.md` |
 | Firmware notes (metrics, patterns to detect, training patterns, clock) | `docs/firmware-notes.md` |
 | Web app notes (labelling view, import, synchronisation, AI tips) | `docs/webapp-notes.md` |
 | Wishes for the next hardware revision | `docs/rev-b-notes.md` |

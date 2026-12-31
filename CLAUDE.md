@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). The only working code is a 50 Hz IMU logger for the M5Stack StickS3 and the Python tools that analyze its logs. `hardware/rev-a/` holds the Rev A board as a KiCad 10 project (designed, not yet built); `firmware/nrf52-pacer/`, `enclosure/` and `webapp/` are empty placeholders (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`. Order of work: board, enclosure, firmware, web app; notes for the later parts are in `docs/enclosure-requirements.md`, `docs/firmware-notes.md`, `docs/webapp-notes.md` and `docs/rev-b-notes.md`.
+Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). The only working code is a 50 Hz IMU logger for the M5Stack StickS3 and the Python tools that analyze its logs. `hardware/rev-a/` holds the Rev A board as a KiCad 10 project (designed, not yet built); `enclosure/rev-a/` holds generated test parts for its enclosure; `firmware/nrf52-pacer/` and `webapp/` are empty placeholders (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`. Order of work: board, enclosure, firmware, web app; notes for the later parts are in `docs/enclosure-requirements.md`, `docs/firmware-notes.md`, `docs/webapp-notes.md` and `docs/rev-b-notes.md`.
 
 ## Commands
 
@@ -37,6 +37,16 @@ $KCLI pcb drc --schematic-parity --severity-all --exit-code-violations -o build/
 ```
 
 The board is generated: placement by `scripts/build_board.py` from `scripts/geometry.py`, copper by `scripts/route_board.py` from `scripts/route_data.py`. Change those and re-run them rather than editing the `.kicad_pcb` by hand; the scripts refuse to run while the board or a schematic sheet is open in KiCad. Verified part facts, the pin assignment and the mechanical interface for the enclosure are in `hardware/rev-a/parts.md`.
+
+Rev A enclosure (`enclosure/rev-a/`, build123d in its own Python 3.12 environment, setup in its `README.md`):
+
+```sh
+cd enclosure/rev-a
+.venv/bin/python scripts/export.py                               # regenerate out/ (STEP, STL, overview)
+.venv/bin/python -m unittest discover -s checks -p "test_*.py"   # outline budgets, solids, exports
+```
+
+So far it holds the outline study, two wear dummies and a button sample; the real housing follows once the user has tested them. All numbers are in `scripts/params.py`, which imports the board's from `hardware/rev-a/scripts/geometry.py`.
 
 ## Data flow and the contracts between the pieces
 
