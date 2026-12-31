@@ -132,17 +132,32 @@ HOLE_HEAD_KEEPOUT_R = 2.0        # no copper under the screw head (1.75) + 0.25
 BOSS_R = 2.5                     # enclosure boss under the board (back): no parts
 
 # ------------------------------------------------------------------ panel tabs (Task 7 review, I4)
-# Break-off tab windows on the top edge (x ranges, board-local). Controller ruling: two 5 mm
-# windows on the top edge, outside the flex fold (FLEX_X), the 6 mm corner radii and H3. The
-# straight top edge between H3's courtyard (x 11.84) and the fold (x 22.1) is 10.3 mm long,
-# less than two windows with their 1 mm margins (2 x 7 mm), so only ONE window fits there;
-# the second tab needs a controller decision (README, "Before ordering").
-TAB_WINDOWS = [(16.9, 21.9)]
+# Break-off tab windows (board-local), as (edge, lo, hi): "top" = x range on the top edge (y = 0),
+# "left" = y range on the left short edge (x = 0). Controller rulings:
+# - top, x 16.9-21.9: outside the flex fold (FLEX_X), the 6 mm corner radii and H3. The straight
+#   top edge between H3's keep-out (x 11.8) and the fold (x 22.1) holds only this one window.
+# - left, y 18.0-23.0 (review round 2): inside the antenna band (no copper at x <= 4.15), below
+#   U1's courtyard overhang (ends y 16.55) and above J2 and the corner arc (y 23.75 / 24.0).
+# No tab anywhere else: none on the right edge (U8 DSBGA) or the bottom edge (wire pads), and none
+# on the left edge at y 5-16.5 where U1 overhangs. The panel needs a rail or frame on the top
+# and on the left side; Task 8's panel drawing places the tabs at exactly these two windows.
+TAB_WINDOWS = [("top", 16.9, 21.9), ("left", 18.0, 23.0)]
 TAB_W = 5.0
-TAB_MARGIN = 1.0                 # keep-out extends this far either side of a window
+TAB_MARGIN = 1.0                 # keep-outs extend this far either side of a window
 TAB_COURTYARD = 2.0              # no courtyard closer to the edge inside window + margin
 TAB_VIA = 1.0                    # no via copper closer to the edge
 TAB_TRACK = 0.5                  # no track copper closer to the edge (any layer)
+TAB_FILL = 1.0                   # no pour fill closer to the edge (any copper layer; review N1)
+
+
+def tab_rect(edge, lo, hi, depth, margin=TAB_MARGIN, outside=1.0):
+    """Board-local (x0, y0, x1, y1) of the strip `depth` deep along a tab window plus `margin`
+    either side, reaching `outside` mm past the edge."""
+    if edge == "top":
+        return (lo - margin, -outside, hi + margin, depth)
+    if edge == "left":
+        return (-outside, lo - margin, depth, hi + margin)
+    raise ValueError(edge)
 
 # ------------------------------------------------------------------ Qi switching block (Task 7 review, I1)
 # U3's AC / BOOT / COMM / CLAMP copper plus 1 mm (TI SLUSB62D 11.1): on In2 only a GND
@@ -238,8 +253,8 @@ PLACEMENT = {
     "C8": (24.60, 28.40, 90, "B"),
     # U3 OUT bypass (TI SLUSB62D 11.1, review I3): on the FRONT between SW2 and SW3, right
     # above OUT's via; the back under pin 4 is taken by the BOOT1/CLAMP1 escapes and AC1
-    "C15": (27.13, 26.00, 90, "F"),
-    "C16": (28.47, 26.50, 90, "F"),
+    "C15": (27.23, 26.00, 90, "F"),
+    "C16": (28.57, 26.50, 90, "F"),
     # QI_PG pull-up outside the Qi block (review I1)
     "R7": (22.00, 25.20, 270, "B"),
     "C13": (23.40, 22.30, 270, "B"),

@@ -31,6 +31,10 @@ XTAL_AREA = [(14.65, 12.0), (19.3, 12.0), (19.3, 15.2), (14.65, 15.2)]
 
 # keep-outs owned by route_board.py (names start with RULE_PREFIX); build_board.py owns the rest
 RULE_PREFIX = "RT_"
+def _rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
 RULE_AREAS = [
     # ruling 9: no pour between J1's 0.5 mm pads, every pad leaves on its own stub
     dict(name="RT_J1_PADS", layers=["F"], pts=[(22.2, 12.15), (37.5, 12.15), (37.5, 13.5), (22.2, 13.5)]),
@@ -42,17 +46,14 @@ RULE_AREAS = [
     # review I2: no tracks on In2 under the crystal, Y1 and its load capacitors; GND pour there
     dict(name="RT_XTAL_IN2", layers=["In2"], pts=XTAL_AREA, tracks=True, fills=False),
 ] + [
-    # review I4: panel tab windows (geometry.TAB_WINDOWS): no via copper within 1.0 mm and no
-    # track copper within 0.5 mm of the edge over the window and 1 mm either side
-    dict(name=f"RT_TAB{i}_VIAS", layers=["F", "In1", "In2", "B"], vias=True, fills=False,
-         pts=[(x0 - G.TAB_MARGIN, -1.0), (x1 + G.TAB_MARGIN, -1.0), (x1 + G.TAB_MARGIN, G.TAB_VIA),
-              (x0 - G.TAB_MARGIN, G.TAB_VIA)])
-    for i, (x0, x1) in enumerate(G.TAB_WINDOWS, 1)
-] + [
-    dict(name=f"RT_TAB{i}_TRACKS", layers=["F", "In1", "In2", "B"], tracks=True, fills=False,
-         pts=[(x0 - G.TAB_MARGIN, -1.0), (x1 + G.TAB_MARGIN, -1.0), (x1 + G.TAB_MARGIN, G.TAB_TRACK),
-              (x0 - G.TAB_MARGIN, G.TAB_TRACK)])
-    for i, (x0, x1) in enumerate(G.TAB_WINDOWS, 1)
+    # review I4 / round 2: panel tab windows (geometry.TAB_WINDOWS, top and left edge): over each
+    # window and 1 mm either side, no via copper within 1.0 mm, no track copper within 0.5 mm and
+    # no pour fill within 1.0 mm of the board edge, on all four copper layers
+    dict(name=f"RT_TAB{i}_{kind}", layers=["F", "In1", "In2", "B"], fills=(kind == "FILLS"),
+         vias=(kind == "VIAS"), tracks=(kind == "TRACKS"),
+         pts=_rect(*G.tab_rect(edge, lo, hi, depth)))
+    for i, (edge, lo, hi) in enumerate(G.TAB_WINDOWS, 1)
+    for kind, depth in (("VIAS", G.TAB_VIA), ("TRACKS", G.TAB_TRACK), ("FILLS", G.TAB_FILL))
 ]
 
 ZONES = [
@@ -118,8 +119,8 @@ VIAS['power'] = [
 # qi: Qi receiver BQ51013B (U3). Main AC loop on B: J4 - C1..C3 - AC1 - C4/C5 - AC2 - J4; AC2 crosses the AC1 bus once on F; 0.24 mm neck-downs into U3's 0.24 mm leads (<= 1 mm)
 TRACKS['qi'] = [
     ('GND', 'B', 0.25, [(24.2, 25.95), (24.85, 25.95)]),
-    ('GND', 'F', 0.4, [(28.47, 26.02), (28.05, 25.6), (27.13, 25.6)]),
-    ('GND', 'F', 0.4, [(27.13, 25.225), (26.4, 25.225), (25.68, 25.95), (24.2, 25.95)]),
+    ('GND', 'F', 0.4, [(28.57, 26.02), (28.15, 25.6), (27.23, 25.6)]),
+    ('GND', 'F', 0.4, [(27.23, 25.225), (26.4, 25.225), (25.68, 25.95), (24.2, 25.95)]),
     ('GND', 'B', 0.2, [(25.25, 26.85), (25.25, 26.3), (25.5, 26.05)]),
     ('GND', 'B', 0.2, [(24.85, 25.95), (25.6, 25.95)]),
     ('GND', 'B', 0.2, [(24.85, 24.45), (25.6, 24.45)]),
@@ -163,8 +164,8 @@ TRACKS['qi'] = [
     ('QI_RECT', 'B', 0.4, [(26.6, 15.8), (26.1, 15.8)]),
     ('QI_RECT', 'In2', 0.4, [(26.35, 15.65), (23.4, 18.6), (23.4, 20.1)]),
     ('VQI_5V', 'B', 0.24, [(27.75, 26.85), (27.75, 27.6)]),
-    ('VQI_5V', 'F', 0.4, [(27.75, 27.6), (28.47, 26.98)]),
-    ('VQI_5V', 'F', 0.4, [(27.75, 27.6), (27.13, 26.775)]),
+    ('VQI_5V', 'F', 0.4, [(27.75, 27.6), (28.57, 26.98)]),
+    ('VQI_5V', 'F', 0.4, [(27.75, 27.6), (27.23, 26.775)]),
     ('QI_COMM1', 'B', 0.15, [(26.75, 26.85), (26.75, 27.72), (24.6, 27.72), (24.6, 27.92)]),
     ('QI_PG', 'B', 0.15, [(26.25, 26.85), (26.25, 27.38), (22.3, 27.38), (22.3, 26), (22, 25.71)]),
     ('QI_CLAMP1', 'B', 0.24, [(27.25, 26.85), (27.25, 28.15), (27.55, 28.45)]),

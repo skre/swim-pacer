@@ -144,9 +144,11 @@ helper is not needed to rebuild the board.
   return on F to U3's thermal-pad via.
 - In1 holes: the knock-outs of non-GND vias never merge into a hole longer than
   2.5 mm outside the antenna band (fan-out vias in pairs, staggered).
-- Panel tab: one 5 mm break-off tab window on the top edge, x 16.9–21.9 (drawn on
-  Cmts.User; over x 15.9–22.9 no courtyard within 2 mm, no via within 1 mm, no track
-  within 0.5 mm of the edge). See "Before ordering".
+- Panel tabs: two 5 mm break-off tab windows, `geometry.TAB_WINDOWS`, drawn on
+  Cmts.User: top edge x 16.9–21.9, left short edge y 18.0–23.0. Over each window plus
+  1 mm either side (top x 15.9–22.9, left y 17.0–24.0): no courtyard within 2 mm, no via
+  within 1 mm, no track within 0.5 mm and no pour fill within 1 mm of the edge, on all
+  four copper layers (rule areas `RT_TAB1_*`, `RT_TAB2_*`). See "Before ordering".
 - The wire pads J4–J7 join the pours through thermal reliefs (custom rule
   "Wire pads thermal relief"; at the board edge one resolved spoke is enough).
 
@@ -195,13 +197,17 @@ PCBA setup $25.56 per side, i.e. $51.12 for two sides, stencil $8.21 per side
 
 - Hold a real ER-OLED0.96-1.3W panel against the J1 sketch and confirm pin 1 side and contact face before ordering boards. (J1 sketch and derivation: `parts.md`, section J1, "Orientation"; the schematic maps J1 pad k = flex pin 31 − k for the flex folded under the panel. Frame: front view as the user sees it, display at the top, buttons at the bottom; the panel is mounted rotated by 180°, its flex leaves the panel's TOP edge, flex pin 1 on the right, J1 opening facing up, pad 1 on the left.)
 - The rotated panel shows its image upside down until the firmware flips it: SSD1306 segment remap (command 0xA1 instead of 0xA0) and COM scan direction (0xC8 instead of 0xC0). Firmware duty, see below.
-- Panel breakouts: the board edge next to U1 (left short edge) carries U1's courtyard overhang (0.19 mm past the edge, the module itself is 0.35 mm inside) and the wire pads J5/J6 (right edge) and J4/J7 (bottom edge) sit with their pad copper 0.35 mm (J5/J6) and 0.45 mm (J4/J7) from the edge (JLCPCB copper to routed edge ≥ 0.2 mm; the wires leave over the edge). Order the panel with the rails on the long edges and **no mouse bites or V-cut on the short edges or the bottom edge**. Break-off tab (5 mm, mouse bites) only in the window drawn on Cmts.User: top edge, x 16.9–21.9 (`geometry.TAB_WINDOWS`). Only **one** 5 mm window fits on the top edge: the flex-fold area x 22.1–37.6 stays free, the corners have 6 mm radii, and H3 (x 7.8–11.8 with its keep-out) leaves x 11.8–22.1, i.e. 10.3 mm for a 5 mm window plus 1 mm either side. The second support has to be agreed with JLCPCB before ordering: either a second tab on the right short edge at y 6–11 (needs U8 and C29 moved ≥ 2 mm in from the edge) or a single-tab panel if JLCPCB accepts it for a 44 × 30 mm board.
+- Panel breakouts: the board edge next to U1 (left short edge) carries U1's courtyard overhang (0.19 mm past the edge, the module itself is 0.35 mm inside) and the wire pads J5/J6 (right edge) and J4/J7 (bottom edge) sit with their pad copper 0.35 mm (J5/J6) and 0.45 mm (J4/J7) from the edge (JLCPCB copper to routed edge ≥ 0.2 mm; the wires leave over the edge). **No mouse bites or V-cut on the right short edge, on the bottom edge, or on the left edge at y 5–16.5 where U1 overhangs.** Break-off tabs (5 mm, mouse bites) **exactly at the two windows** drawn on Cmts.User (`geometry.TAB_WINDOWS`):
+  - **top edge, x 16.9–21.9.** Only one 5 mm window fits on the top edge: the flex-fold area x 22.1–37.6 stays free, the corners have 6 mm radii, and H3 (x 7.8–11.8 with its keep-out) leaves x 11.8–22.1, i.e. 10.3 mm for a 5 mm window plus 1 mm either side.
+  - **left short edge, y 18.0–23.0**, inside the antenna band (no copper at x ≤ 4.15), below U1's courtyard (ends y 16.55) and above J2 (from y 23.75) and the corner arc (from y 24.0). The FR-4 nub left after breaking does not detune the antenna noticeably; sand it flush.
+  - The panel therefore needs a **rail or frame on the top and on the left side** of each board. The right edge is out because U8 (0.4 mm DSBGA) sits 1.4 mm from it and cannot move inward far enough, and a single-tab panel would let the board sag during printing and placement. The panel drawing (Task 8) places the tabs at exactly these two windows.
 - The panel flex is longer than Hirose's recommended FPC (4.5 mm stiffener, about 4 mm exposed fingers, against 2.5 mm / 1.5 mm): try the panel in a sample FH34SRJ connector (`parts.md`, J1).
 
 ## Battery and mechanical requirements
 
 - The cell lies on the back over `BATTERY_AREA` (27 × 22 mm, x 13.3–40.3, y 1.0–23.0). The IMU U2 and the DSBGAs U4 and U8 are outside it. Parts that stay under the cell are ≤ 1.0 mm high (checked). **Mandatory:** an insulating sheet (e.g. 0.1 mm polyimide or fish paper) between cell and board, and a 0.2–0.3 mm compliant spacer frame (foam tape around the edge of the area) so the cell does not bear on the parts under it; no part may carry the cell's weight or swelling pressure.
 - The IMU U2 is mounted without stress: no potting, glue or foam on it or over it, and no enclosure rib bearing on the board within 5 mm of it (it sits ≥ 5 mm from every edge and hole).
+- **Support behind the button row:** the enclosure must back the board from behind along the button row (a rib or posts on the back side behind SW1–SW3, y ≈ 23–30), so pressing a button (≈ 4 N) does not bend the 0.8 mm board. U3's output capacitors C15 (10 µF 0603) and C16 (100 nF 0402) sit on the front between SW2 and SW3 (courtyards x 26.5–29.1, y 24.5–27.5, ≥ 0.1 mm from the switch courtyards); board flex there could crack them (a cracked C15/C16 shorts VQI_5V and stops charging).
 - The OLED panel rests on rigid spacers 1.1–1.2 mm high under its cap only (positions in `parts.md`, "Mechanical interface"); it must never rest on J1 (Hirose FH34SRJ p.9: "Do not press down on the actuator or housing").
 
 ## Bought separately (not assembled)

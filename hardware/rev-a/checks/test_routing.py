@@ -438,41 +438,63 @@ class In1Holes(unittest.TestCase):
 
 
 class TabWindows(unittest.TestCase):
-    """Review I4: break-off tab windows on the top edge (geometry.TAB_WINDOWS)."""
+    """Review I4 / round 2: break-off tab windows (geometry.TAB_WINDOWS), top and left edge."""
+
+    def test_windows_recorded(self):
+        # controller rulings: one window on the top edge, one on the left short edge
+        self.assertEqual([("top", 16.9, 21.9), ("left", 18.0, 23.0)], G.TAB_WINDOWS)
 
     def test_windows_valid(self):
-        self.assertGreaterEqual(len(G.TAB_WINDOWS), 1)
         h3x = G.HOLES["H3"][0]
-        for x0, x1 in G.TAB_WINDOWS:
-            self.assertAlmostEqual(G.TAB_W, x1 - x0, places=3)
-            self.assertGreaterEqual(x0, G.CORNER_R, "outside the corner radius")
-            self.assertLessEqual(x1, G.BOARD_W - G.CORNER_R)
-            self.assertTrue(x1 <= G.FLEX_X[0] + 1e-6 or x0 >= G.FLEX_X[1] - 1e-6, "outside the flex fold")
-            self.assertTrue(x1 + G.TAB_MARGIN <= h3x - G.HOLE_HEAD_KEEPOUT_R or
-                            x0 - G.TAB_MARGIN >= h3x + G.HOLE_HEAD_KEEPOUT_R, "not at H3")
+        u1 = B.FindFootprintByReference("U1").GetCourtyard(pcbnew.F_CrtYd).BBox()
+        u1_y = (mm(u1.GetTop()) - G.ORIGIN[1], mm(u1.GetBottom()) - G.ORIGIN[1])
+        for edge, lo, hi in G.TAB_WINDOWS:
+            self.assertAlmostEqual(G.TAB_W, hi - lo, places=3)
+            if edge == "top":
+                self.assertGreaterEqual(lo - G.TAB_MARGIN, G.CORNER_R, "outside the corner radius")
+                self.assertLessEqual(hi + G.TAB_MARGIN, G.BOARD_W - G.CORNER_R)
+                self.assertTrue(hi <= G.FLEX_X[0] + 1e-6 or lo >= G.FLEX_X[1] - 1e-6, "outside the flex fold")
+                self.assertTrue(hi + G.TAB_MARGIN <= h3x - G.HOLE_HEAD_KEEPOUT_R or
+                                lo - G.TAB_MARGIN >= h3x + G.HOLE_HEAD_KEEPOUT_R, "not at H3")
+            else:
+                self.assertEqual("left", edge)
+                self.assertGreaterEqual(lo - G.TAB_MARGIN, G.CORNER_R)
+                self.assertLessEqual(hi + G.TAB_MARGIN, G.BOARD_H - G.CORNER_R, "above the corner arc")
+                self.assertTrue(lo - G.TAB_MARGIN >= u1_y[1] or hi + G.TAB_MARGIN <= u1_y[0],
+                                "not beside U1's overhang")
+                self.assertLessEqual(G.TAB_COURTYARD, G.ANT_KEEPOUT[2], "inside the antenna band")
 
     def test_windows_clear(self):
-        for x0, x1 in G.TAB_WINDOWS:
-            a, b = x0 - G.TAB_MARGIN, x1 + G.TAB_MARGIN
-            cy = rect_poly(a, -1.0, b, G.TAB_COURTYARD)
+        for edge, lo, hi in G.TAB_WINDOWS:
+            cy = rect_poly(*G.tab_rect(edge, lo, hi, G.TAB_COURTYARD))
             for f in B.GetFootprints():
                 c = f.GetCourtyard(pcbnew.B_CrtYd if f.IsFlipped() else pcbnew.F_CrtYd)
-                self.assertFalse(overlap(c, cy), f"{f.GetReference()} courtyard at tab {x0}-{x1}")
-            vz, tz = rect_poly(a, -1.0, b, G.TAB_VIA), rect_poly(a, -1.0, b, G.TAB_TRACK)
+                self.assertFalse(overlap(c, cy), f"{f.GetReference()} courtyard at tab {edge} {lo}-{hi}")
+            vz = rect_poly(*G.tab_rect(edge, lo, hi, G.TAB_VIA))
+            tz = rect_poly(*G.tab_rect(edge, lo, hi, G.TAB_TRACK))
             for t in B.GetTracks():
                 if t.Type() == pcbnew.PCB_VIA_T:
                     self.assertFalse(overlap(poly_of(t, pcbnew.F_Cu), vz), f"via at {local(t.GetPosition())}")
                 else:
                     self.assertFalse(overlap(poly_of(t, t.GetLayer()), tz), f"{t.GetNetname()} track at tab")
+            # review N1: no pour fill within TAB_FILL of the edge, on any copper layer
+            fz = rect_poly(*G.tab_rect(edge, lo, hi, G.TAB_FILL))
+            for net, ly, poly in fills():
+                self.assertEqual(0.0, round(inter_area(poly, fz), 4),
+                                 f"{net} fill on {B.GetLayerName(ly)} at tab {edge} {lo}-{hi}")
 
     def test_windows_drawn(self):
-        # each window is drawn on Cmts.User as a rectangle at the top edge
+        # each window is drawn on Cmts.User as a rectangle at its edge
         segs = [d for d in B.GetDrawings() if d.GetLayer() == pcbnew.Cmts_User and d.GetClass() == "PCB_SHAPE"
                 and d.GetShape() == pcbnew.SHAPE_T_SEGMENT]
-        for x0, x1 in G.TAB_WINDOWS:
-            xs = {round(mm(d.GetStart().x) - G.ORIGIN[0], 3) for d in segs} | {round(mm(d.GetEnd().x) - G.ORIGIN[0], 3) for d in segs}
-            self.assertIn(round(x0, 3), xs)
-            self.assertIn(round(x1, 3), xs)
+        pts = {(round(mm(q.x) - G.ORIGIN[0], 3), round(mm(q.y) - G.ORIGIN[1], 3))
+               for d in segs for q in (d.GetStart(), d.GetEnd())}
+        for edge, lo, hi in G.TAB_WINDOWS:
+            if edge == "top":
+                want = {(lo, 0.0), (hi, 0.0), (lo, G.TAB_COURTYARD), (hi, G.TAB_COURTYARD)}
+            else:
+                want = {(0.0, lo), (0.0, hi), (G.TAB_COURTYARD, lo), (G.TAB_COURTYARD, hi)}
+            self.assertLessEqual({(round(x, 3), round(y, 3)) for x, y in want}, pts, f"{edge} window drawn")
 
 
 class Limits(unittest.TestCase):

@@ -237,6 +237,14 @@ class Front(unittest.TestCase):
         self.assertNotIn("FAIL", res.stdout)
 
 
+    def test_u3_caps_clear_of_switches(self):
+        # review N2: C15/C16 (front, U3 OUT) sit between SW2 and SW3; keep >= 0.1 mm courtyard gap
+        c15, c16, sw2, sw3 = box("C15"), box("C16"), box("SW2"), box("SW3")
+        self.assertGreaterEqual(round(c15[0] - sw2[2], 3), 0.1, "C15 to SW2")
+        self.assertGreaterEqual(round(sw3[0] - c16[2], 3), 0.1, "C16 to SW3")
+        self.assertGreaterEqual(round(c16[0] - c15[2], 3), 0.0, "C15 / C16 courtyards")
+
+
 class Antenna(unittest.TestCase):
     def test_u1_at_edge_antenna_outward(self):
         f = fp("U1")

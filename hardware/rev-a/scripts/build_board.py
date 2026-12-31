@@ -315,9 +315,10 @@ def drawings(board):
     for (x, y, r) in G.VIA_SPOTS:          # reserved for Task 7: GND stitching vias (Raytac p.12)
         circle(board, C, (x, y), r, 0.05)
         text(board, C, "GND VIAS", x, y, 0.4, 0.06)
-    for (x0, x1) in G.TAB_WINDOWS:          # panel break-off tab windows (Task 7 review)
-        rect(board, C, x0, 0.0, x1, G.TAB_COURTYARD, 0.05)
-        text(board, C, "TAB", (x0 + x1) / 2, G.TAB_COURTYARD / 2, 0.5, 0.07)
+    for (edge, lo, hi) in G.TAB_WINDOWS:    # panel break-off tab windows (Task 7 review)
+        x0, y0, x1, y1 = G.tab_rect(edge, lo, hi, G.TAB_COURTYARD, margin=0.0, outside=0.0)
+        rect(board, C, x0, y0, x1, y1, 0.05)
+        text(board, C, "TAB", (x0 + x1) / 2, (y0 + y1) / 2, 0.5, 0.07)
 
 
 # ------------------------------------------------------------------ silkscreen
