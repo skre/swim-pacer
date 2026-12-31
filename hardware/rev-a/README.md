@@ -4,8 +4,10 @@ First real Swim Pacer board: a small, sealed, head-worn device that replaces the
 M5Stack StickS3 logger as the test platform. nRF52840 module (Raytac
 MDBT50Q-1MV2), BMI270 IMU, Qi wireless charging (BQ51013B + BQ25101 at
 about 100 mA), 0.96" 128 × 64 OLED on a ZIF connector, three top-actuated
-buttons, vibration motor, piezo and status LED. Board outline 30 × 44 mm,
-0.8 mm, 4 layers, ordered fully assembled from JLCPCB (Standard PCBA, batch of 5).
+buttons, vibration motor, piezo and status LED. Board outline 44 × 30 mm,
+0.8 mm, 4 layers, ordered fully assembled from JLCPCB (Standard PCBA). Five boards
+are needed; they are ordered as panels of 2 × 2 boards, so two panels give eight
+boards, subject to JLCPCB support confirming its minimum ("Order settings").
 
 - Design spec: [`docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md`](../../docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md)
 - Implementation plan: [`docs/superpowers/plans/2026-12-29-rev-a-pcb.md`](../../docs/superpowers/plans/2026-12-29-rev-a-pcb.md)
@@ -52,7 +54,7 @@ work through "Known open risks before ordering" first.
 | Mask / silkscreen colour | any | nothing depends on the colour |
 | Via covering | tented | all vias are tented in the design (Task 7); the Gerber mask layers have no via openings |
 | Panel | **2 × 2 boards per panel** (columns X 2, rows Y 2), edge rails, each board joined to the frame only by its two tabs; details and the questions for support in "Panel and tabs" | the smallest array that reaches the 70 × 70 mm minimum; `out/panel-tabs.svg` |
-| PCB quantity | **2 panels = 8 boards** (if support confirms that the quantity counts panels and allows 2) | JLCPCB's panel page: with "Panel by JLCPCB" the quantity counts panels ("10 big panels" for a quantity of 10). The plan's 5 boards need 2 panels of 4. |
+| PCB quantity | **2 panels = 8 boards** (if support confirms that the quantity counts panels and allows 2). Five boards are needed; one panel holds four, so two panels. If support names a higher minimum, ask whether you can order that minimum and have only as many boards assembled as you need; do not assume it | JLCPCB's panel page: with "Panel by JLCPCB" the quantity counts panels ("10 big panels" for a quantity of 10). Five boards need 2 panels of 4. |
 | Assembly side | **both sides** | front: U1, J1, SW1–SW3, D1, R23, C15, C16; back: all other parts |
 | PCBA quantity | all boards of the 2 panels (8), or as support allows; ask whether the PCBA quantity counts panels or boards and whether single boards of a panel can stay unassembled | capabilities page: Standard PCBA "Order volume 2 - 80000 pcs" (unit not stated) |
 | Tooling holes / fiducials | "added by JLCPCB" on the rails | the board itself carries none (too small) |
@@ -112,7 +114,11 @@ H1–H3 are board-only.
    JLCPCB Part # and Designator, Mid X, Mid Y, Layer, Rotation.
 7. In the BOM step: every line must be matched to the LCSC number in the file
    (40 numbers); U1 must come from your pre-ordered stock. Nothing may be marked
-   "do not place" except what is not in the file anyway.
+   "do not place" except what is not in the file anyway. Compare the part name
+   (manufacturer part number) JLCPCB shows for each BOM line with the one in
+   `out/bom-check.md`. Look closely at C96446, C5118826, C2067262, C2802849 and
+   C55208: their identity was not re-checked online before ordering. If a name
+   differs, stop and ask before paying.
 8. **Placement preview (mandatory, before paying):** check every part in
    `out/placement-check.md` against the preview (pin 1 / cathode position), on
    both sides. Rotate parts in the preview where JLCPCB's library differs, and
@@ -158,8 +164,9 @@ the OLED flex fold (x 22.1–37.6), left of it H3. Both windows have no part wit
 - "Panel by JLCPCB" is entered as rows (Y) and columns (X), and the order quantity
   then counts **panels**: "If you set the panel configuration to 2 columns and 3 rows,
   we will merge 6 small PCBs into 1 large panel", and an order of 10 gives "a total
-  of 10 big panels" (panel ordering page). The plan's 5 boards therefore mean
-  **2 panels = 8 boards**.
+  of 10 big panels" (panel ordering page). Five boards are needed, so the order is
+  **2 panels = 8 boards**, if support confirms that 2 panels are allowed (question 3
+  below).
 - The same page says "For complex board outlines, you will need to panelize them
   yourself"; whether a rounded rectangle with two fixed tab positions counts as
   complex is not stated.
@@ -185,7 +192,8 @@ Before ordering, ask JLCPCB support (attach `out/panel-tabs.svg`):
    board change.)
 3. "Does the PCB quantity count panels (2 panels = 8 boards), is 2 panels allowed,
    and does the PCBA quantity count panels or boards? Can single boards of a panel
-   stay unassembled?"
+   stay unassembled? I need five assembled boards: if your minimum is more than
+   2 panels, can I order that minimum and have only some of the boards assembled?"
 4. "Is this rounded outline a 'complex board outline' that I must panelize myself?
    If so, do you accept a customer panel Gerber for Standard PCBA, and in what size?"
 5. "Where do I attach the drawing (remark field, file upload, e-mail)?"
@@ -258,8 +266,9 @@ requires ENIG": **order ENIG**.
 | In2.Cu | power (VBAT, V3V0) and the remaining signals (layer type "mixed") |
 | B.Cu | signals, parts |
 
-Why: the 44 × 30 mm board carries 90 parts on both sides, a 0.4 mm-pitch DSBGA
-charger, QSPI flash, a 32 MHz crystal and the module antenna; a two-layer board
+Why: the 44 × 30 mm board carries 95 footprints (78 of them assembled parts) on
+both sides, a 0.4 mm-pitch DSBGA charger, QSPI flash, the 32.768 kHz crystal Y1
+(the 32 MHz crystal is inside U1) and the module antenna; a two-layer board
 leaves no continuous ground under the module and the RF/QSPI return paths. Decided
 by the controller on 2026-12-30 after the placement review. JLCPCB offers 0.8 mm
 FR-4 for multilayer boards with ENIG (capabilities page above). Stack-up family
@@ -389,7 +398,7 @@ All in one place; each one costs a re-spin if it is wrong.
 4. **Qi tuning on the bench.** The coil tuning capacitors are fitted for the TDK WR222230 (Ls 27 µH) with Ls' assumed equal to Ls until measured in the final stack (ferrite sheet, battery); RECT capacitance (C12, C13, 2 × 10 µF X5R 0603 + 100 nF) and the resonance must be checked on the bench (`parts.md`, "Qi receiver coil"). The spare positions C3, C5 (DNP) are there for retuning.
 5. **X7R instead of C0G on the Qi capacitors.** TI recommends C0G; X7R was accepted because C0G at 47 nF only exists in packages taller than the 1.0 mm back-side limit. X7R loses capacitance with DC bias and temperature (`parts.md`).
 6. **Single OUT via at U3.** VQI_5V leaves U3 through one via to C15/C16 on the front; add a second via in a later revision if VQI_5V rings on the bench (Task 7 review).
-7. **Crystal and antenna untested.** Y1 (32.768 kHz) with its 20 pF load capacitors and the module antenna near the left edge (tab rest at y 18–23) are not verified on hardware; check LFXO start-up and BLE range on the first board.
+7. **Crystal and antenna untested.** Y1 (32.768 kHz) with its 20 pF load capacitors and the module antenna near the left edge (tab rest at y 18–23) are not verified on hardware; check LFXO start-up and Bluetooth range on the first board, with the ferrite sheet, battery and coil fitted and the unit closed and worn (bench list, step 17).
 8. **Panel tabs and quantity** ("Panel and tabs"): JLCPCB's documentation does not promise tab positions for its own panelisation, and the panel quantity rules need support's confirmation; get support's answer first.
 9. **U1 availability:** pre-order or consignment ("Order settings").
 10. **Stack-up name** JLC04081H-3313 is not on a JLCPCB text page; confirm it on the order form ("Order settings", "Stack-up").
@@ -398,6 +407,9 @@ All in one place; each one costs a re-spin if it is wrong.
 13. **Enclosure must back the board behind the button row**, or C15/C16 next to SW2/SW3 can crack ("Battery and mechanical requirements").
 14. **Battery insulating sheet and spacer frame are mandatory** ("Battery and mechanical requirements").
 15. **Independent review.** The schematic and layout were made and reviewed with automated checks and AI-assisted reviews only. Have someone with PCB design experience review the schematic (`out/swim-pacer-rev-a-schematic.pdf`) and the layout (`out/routed-*.svg`, `out/board-*.png`) before money is spent.
+16. **Small parts close to the wire pads.** The wire pads J4–J7 are 2 × 3 mm, but pads of other nets sit 0.57–0.9 mm beside them (J7 next to R7 and R10, J5 next to J6, J4 next to C1). A solder bridge there can short the 3.0 V rail, stop charging for good, feed battery voltage into the 3.0 V rail or short the Qi coil. Rev A keeps the layout (final review ruling); follow "Soldering the eight wires" (masking tape, small amount of solder) and do the resistance checks there before a battery or supply is connected.
+17. **Ferrite sheet and antenna.** The ferrite sheet must leave the antenna end free (x ≤ 4.15, "Battery and mechanical requirements"); whether the Bluetooth range is still enough with ferrite, battery and coil fitted is only known after the bench test.
+18. **No reverse-polarity protection at J2.** A cell plugged in the wrong way round conducts through Q1's body diode and D2 and reaches U4, U5 and U8. The only guard is the polarity check in the bring-up ("Bring-up order", step 3).
 
 ## Battery and mechanical requirements
 
@@ -405,6 +417,8 @@ All in one place; each one costs a re-spin if it is wrong.
 - The IMU U2 is mounted without stress: no potting, glue or foam on it or over it, and no enclosure rib bearing on the board within 5 mm of it (it sits ≥ 5 mm from every edge and hole).
 - **Support behind the button row:** the enclosure must back the board from behind along the button row (a rib or posts on the back side behind SW1–SW3, y ≈ 23–30), so pressing a button (≈ 4 N) does not bend the 0.8 mm board. U3's output capacitors C15 (10 µF 0603) and C16 (100 nF 0402) sit on the front between SW2 and SW3 (courtyards x 26.5–29.1, y 24.5–27.5, ≥ 0.1 mm from the switch courtyards); board flex there could crack them (a cracked C15/C16 shorts VQI_5V and stops charging).
 - The OLED panel rests on rigid spacers 1.1–1.2 mm high under its cap only (positions in `parts.md`, "Mechanical interface"); it must never rest on J1 (Hirose FH34SRJ p.9: "Do not press down on the actuator or housing").
+- **Antenna end free of metal and ferrite:** nothing conductive or magnetic in x ≤ 4.15 (the module end of the board; on the left seen from the front, on the right seen from the back), on either side of the board: no screws, inserts, battery, coil or ferrite there (`parts.md`, "Mechanical interface", U1).
+- **Ferrite sheet shape:** the sheet between coil and battery covers the cavity floor from x ≥ 4.15 to the right edge (front-view coordinates) and leaves the antenna end free; it is cut to that shape. The coil (x 20–37) and the battery area (x 13.3–40.3) lie inside it. This replaces the earlier "whole cavity floor" (final review 2026-12-31). Bluetooth range with the sheet fitted is a bench check (open risk 17).
 
 ## Bought separately (not assembled)
 
@@ -414,7 +428,7 @@ All in one place; each one costs a re-spin if it is wrong.
 | 1S LiPo 150–250 mAh with protection PCB and a JST SH 2-pin plug | J2; housing SHR-02V-S(-B), contacts SSH-003T-P0.2 (`parts.md`, battery connector). **Check polarity**: J2 pad 1 = VBAT (+) is the contact nearer the display edge (y 26.2, pad 2 at y 27.2). The "+" / "−" marks on the back silkscreen lie inside the connector body outline and are hidden once J2 is fitted; only "VBAT" beside it stays visible. Confirm with a continuity check from TP1 (VBAT) to the J2 contact before plugging in |
 | 10 kΩ NTC, β 3370 (Semitec 103AT-2 or Mitsubishi TH05-3H103F) | wired to J7 and taped to the cell; without it the charger does not charge (by design) |
 | Qi receiver coil 22–25 mm with ferrite | wired to J4; reference TDK WR222230-26M8-G (LCSC C3606555), candidates in `parts.md` |
-| Ferrite sheet covering the whole cavity floor | between coil and battery (spec, "Nothing conductive between the Qi coil and the charging pad") |
+| Ferrite sheet, cut to cover the cavity floor from x ≥ 4.15 mm to the right edge, antenna end free | between coil and battery (spec, "Nothing conductive between the Qi coil and the charging pad"); shape in "Battery and mechanical requirements" |
 | Coin ERM motor 8–10 mm, 3 V | J5 (`+` on pad 1); start current ≤ 200 mA at 3 V |
 | Piezo disc 12–15 mm, bare | J6, glued to the housing wall |
 | Insulating sheet (e.g. 0.1 mm polyimide or fish paper) and 0.2–0.3 mm foam spacer tape | between cell and board, mandatory ("Battery and mechanical requirements") |
@@ -425,47 +439,169 @@ All in one place; each one costs a re-spin if it is wrong.
 
 - SWD programmer: Nordic nRF52840 DK or SEGGER J-Link EDU Mini. Needed once to flash the bootloader; every later update goes over Bluetooth.
 - Tag-Connect TC2030-NL cable with adapter for the programmer (TC2030-CTX-NL for the 10-pin Cortex debug header). It presses onto the J3 footprint on the back; nothing is soldered. Its guide pins come through to the front between U1 and SW1.
-- A multimeter with a µA range (sleep current) and a bench supply with current limit, set to 3.7–4.0 V, as a battery stand-in for the first power-up.
+- A multimeter with a µA range (sleep current) and a bench supply with current limit, set to 3.7–4.0 V, as a battery stand-in for the first power-up, with a JST SH 2-pin lead to plug it into J2.
+- For the eight wires: a soldering iron, thin solder, flux and polyimide (Kapton) tape ("Soldering the eight wires").
 
 ## Bring-up order
 
+This is the ordered list for the first board on the bench. Two checks come before
+it and are not repeated here: the panel flex in a sample connector (open risks 1
+and 2) and the placement preview when ordering ("Ordering steps", step 8).
+
 Test points on the back: TP1 VBAT, TP2 VQI_5V, TP3 V3V0, TP4 I2C_SDA, TP5 I2C_SCL
 (TP1 and TP3–TP5 at the top edge, y 2.4; TP2 at (19.5, 24.5)); reachable before the
-cell is fitted.
+cell is fitted. GND: J2 pad 2 or J7 pad 2. Many small parts on the back carry their
+reference only in `out/fab-back.pdf` (drawn as seen from behind), not on the board.
+
+**The module is not blank.** The Raytac module arrives "pre-programmed with Raytac
+testing code" (Raytac MDBT50Q spec Ver. L, p.35). What that code does with the
+pins is not documented. The board's pull-downs (R25 on MOTOR_EN, U8's ON
+pull-down on OLED_PWR_EN, R24 on OLED_RES, R27 on PIEZO_DRV, R14 on
+VBAT_SENSE_EN) only hold a pin that floats, not one the code drives. So until
+your own bootloader is flashed (step 6) the board gets its supply and nothing
+else: no OLED panel, motor, piezo, coil or cell. The LED and the supply current
+may do anything before that.
+
+**Never power it from Qi without a battery.** The 3.0 V LDO U5 takes its input
+only from VBAT (EN tied to IN = VBAT, `parts.md` U5), and without a cell VBAT is
+only the charger's output with 1 µF on it; with no NTC fitted the charger also
+stays off by design (cold pending, `parts.md` U4). The design does not support
+running from the pad alone (plan, Review Focus 4).
+
+What is attached at which step:
+
+| Steps | Supply | Attached |
+|---|---|---|
+| 1–3 | none | nothing |
+| 4–7 | bench supply on J2 (current limit) | nothing else |
+| 8–9 | bench supply | OLED panel |
+| 10 | none (unplugged) | the eight wires are soldered: coil, motor, piezo, NTC |
+| 11–12 | bench supply | panel, motor, piezo, NTC, coil |
+| 13–18 | cell instead of the bench supply | everything, then ferrite sheet and enclosure |
 
 1. **Visual check** under a magnifier: every part present and turned as in
    `out/placement-check.md`, no bridges on U4/U8 (DSBGA), U3 and J1.
 2. **No shorts, unpowered:** resistance TP1 (VBAT) to GND, TP3 (V3V0) to GND and
-   TP1 to TP3 must not be near 0 Ω (GND: J2 pad 2).
-3. **Never power it from Qi without a battery.** The 3.0 V LDO U5 takes its input
-   only from VBAT (EN tied to IN = VBAT, `parts.md` U5), and without a cell VBAT is
-   only the charger's output with 1 µF on it; with no NTC fitted the charger also
-   stays off by design (cold pending, `parts.md` U4). The design does not support
-   running from the pad alone (plan, Review Focus 4).
-4. **Battery in:** first find J2's + contact (the one nearer the display edge; it
-   beeps to TP1 on the continuity tester) and check the cell lead order in the plug
-   against it; do not rely on the silkscreen "+" (hidden under the connector); ideally
-   use a current-limited supply (3.7 V, limit 50 mA) on J2 for the first power-up.
-5. **3.0 V rail** at TP3: about 3.0 V (U5, TPS7A0230; the output tolerance is in its datasheet, SBVS277C).
-6. **SWD flash** through J3 with the TC2030-NL cable. The first flash must also
-   program UICR PSELRESET[0] and [1] with P0.18; only then do nRESET, the J3 reset
-   pad and the LEFT+RIGHT hardware reset (U6, hold about 8 s) work
-   (`parts.md` constraint 7).
-7. **Sleep current** with firmware in system-off (flash U7 in deep power-down,
-   panel in sleep, OLED_PWR_EN low, MOTOR_EN and PIEZO_PWM driven low): expected
-   about 5.3 µA typical, 11.65 µA worst case, target below 15 µA (`parts.md`
-   constraint 12). Measure in series with the battery.
-8. **I2C devices:** BMI270 at 0x68, OLED at 0x3C (`parts.md` U2, sensors_ui).
-   Plug the panel in with the board unpowered; close the J1 actuator before
-   laying the panel down.
+   TP1 to TP3 must not be near 0 Ω (GND: J2 pad 2). Write the readings down;
+   step 10 repeats them.
+3. **Polarity of J2, before anything is plugged in:** find J2's + contact (pad 1,
+   the one nearer the display edge; it beeps to TP1 on the continuity tester). Do
+   not rely on the silkscreen "+" (hidden under the connector). Check the bench
+   supply lead against it now, and the cell's plug before step 13. Nothing on the
+   board blocks a reversed supply or cell (open risk 18).
+4. **First power-up, nothing attached:** bench supply 3.7 V, current limit 50 mA,
+   on J2. No panel, motor, piezo, coil, NTC or cell. Raytac's test code is running.
+   If the current stays at the limit, switch off and look for a short.
+5. **3.0 V rail** at TP3: about 3.0 V (U5, TPS7A0230; the output tolerance is in
+   its datasheet, SBVS277C).
+6. **SWD, first a full erase:** connect the TC2030-NL cable to J3. The first action
+   is a full chip erase ("recover" in Nordic's tools; CTRL-AP ERASEALL, nRF52840 PS
+   v1.1 p.25). It removes Raytac's test code, the UICR and any access-port
+   protection. Then flash the bootloader and program UICR PSELRESET[0] and [1] with
+   P0.18; only then do nRESET, the J3 reset pad and the LEFT+RIGHT hardware reset
+   work (`parts.md` constraint 7). From here on the pins are under your own
+   firmware.
+7. **Two-button reset:** hold LEFT and RIGHT; the board resets after 6.0–9.0 s
+   (7.5 s typical, U6 TPS3421EG, `parts.md` U6; user documentation says "about
+   8 s"). Note the time measured.
+8. **OLED panel:** switch the supply off, plug the panel in, close the J1 actuator
+   before laying the panel down, switch on. I2C devices: BMI270 at 0x68, OLED at
+   0x3C (`parts.md` U2, sensors_ui).
 9. **Buttons** LEFT, MID, RIGHT (idle high, low when pressed).
-10. **Motor** with PWM duty ≤ 3.0 V / VBAT from the start (constraint 20), never
-    100 % on a full cell.
-11. **Piezo** (high drive on P0.24, quiet by design).
-12. **Qi charging** with coil, ferrite sheet and NTC fitted: TP2 (VQI_5V) present on
-    the pad, CHG_STAT low while charging (U4 CHG, `parts.md`), about 90 mA charge current; check the coil
-    tuning (risk 4).
-13. **Battery divider:** VBAT_SENSE_EN high, compare the ADC reading with TP1.
+10. **The eight wires:** supply off and unplugged. Solder coil, motor, piezo and
+    NTC as in "Soldering the eight wires" below and do all its resistance checks.
+    Do not connect a supply or cell until every check passes.
+11. **Motor** (bench supply on again) with PWM duty ≤ 3.0 V / VBAT from the start
+    (constraint 20), never 100 % on a full cell. Check the PWM limit and the
+    back-EMF spikes on MOTOR_N.
+12. **Piezo** (high drive on P0.24, quiet by design).
+13. **Cell in:** bench supply off and unplugged; check the cell's plug against J2's
+    + contact (step 3), then plug the cell in.
+14. **Battery divider:** VBAT_SENSE_EN high, compare the ADC reading with TP1.
+15. **Qi charging** with coil, ferrite sheet (cut to shape, "Battery and mechanical
+    requirements") and NTC fitted, on the chosen Qi pad:
+    - TP2 (VQI_5V) present on the pad, CHG_STAT low while charging (U4 CHG,
+      `parts.md`), about 90 mA charge current; power transfer starts and holds at
+      that load (about 5 V × 90 mA = 0.45 W).
+    - No charging with the NTC unplugged (by design, `parts.md` U4); charging
+      stops when the NTC is too cold or too hot (`parts.md` U4: below about −3 °C
+      with R9 fitted, above 60 °C).
+    - End of charge: CHG_STAT goes high. Repeat with the display on and see
+      whether the charge still ends ("Firmware duties", charging while running).
+    - Coil tuning in the final stack (risk 4), ripple on RECT and the effective
+      RECT capacitance, ringing on VQI_5V (single OUT via, risk 6), temperature of
+      U3 and of the cell.
+16. **Sleep current** with firmware in system-off (flash U7 in deep power-down,
+    panel in sleep, OLED_PWR_EN low, MOTOR_EN and PIEZO_PWM driven low): expected
+    about 5.3 µA typical, 13.65 µA worst case, target below 15 µA (`parts.md`
+    constraint 12). Measure in series with the cell, panel and wires fitted.
+17. **Crystal and radio:** LFXO start-up with Y1 (ESR 90 kΩ max against the
+    nRF52840's 100 kΩ limit, `parts.md` Y1); Bluetooth range above water with the
+    unit closed and worn, with ferrite sheet, battery and coil fitted (open risks 7
+    and 17).
+18. **In the enclosure:** piezo loudness through the wall; IMU offset and noise
+    with the module on the other side of the board and the screws H2/H3 8–10 mm
+    away; no board flex at C15/C16 when the buttons are pressed (open risk 13); the
+    TC2030 cable seats by hand with the front shell on (guide-pin pockets,
+    `docs/enclosure-requirements.md`).
+
+### Soldering the eight wires
+
+Board unpowered, supply and cell unplugged. Wire pads are on the back; the wires
+leave over the board edge, flat on the board.
+
+| Pads | Wire | Polarity | Wires leave over |
+|---|---|---|---|
+| J4 pad 1 (QI_COIL), pad 2 (QI_AC2) | Qi coil | either way round (AC winding) | bottom edge |
+| J5 pad 1 (VBAT), pad 2 (MOTOR_N) | motor | motor `+` on pad 1 | right edge |
+| J6 pad 1 (PIEZO_DRV), pad 2 (GND) | piezo disc | pad 2 is GND | right edge |
+| J7 pad 1 (NTC), pad 2 (GND) | NTC | either way round (thermistor) | bottom edge |
+
+Pads of other nets close to the wire pads (measured on the board with pcbnew, edge
+to edge; "right" and "bottom" as seen from the front):
+
+| Wire pad | Neighbour | Gap | A solder bridge would |
+|---|---|---|---|
+| J7 pad 1 (NTC) | R7 pad 2 (QI_PG) | 0.57 mm | pull the charger's TS pin low whenever the Qi pad is on: the unit never charges, with no other sign |
+| J7 pad 2 (GND) | R10 pad 1 (V3V0) | 0.63 mm | short the 3.0 V rail |
+| J7 pad 2 (GND) | R10 pad 2 (CHG_STAT) | 0.63 mm | make CHG_STAT always read "charging" |
+| J4 pad 2 (QI_AC2) | C1 pad 2 (QI_AC1) | 0.67 mm | short the Qi coil: no charging |
+| J5 pad 2 (MOTOR_N) | J6 pad 1 (PIEZO_DRV) | 0.90 mm | feed battery voltage through D4 into the 3.0 V rail |
+| J7 pad 2 (GND) | R9 pad 1 (NTC) | 1.00 mm | short the NTC: charger off |
+| J5 pad 1 (VBAT) | C29 (OLED_VBAT, GND) | 1.04 mm | short the battery, or bypass the display switch U8 |
+
+How to solder each wire:
+
+1. Cover the neighbouring parts with polyimide (Kapton) tape so that only the wire
+   pad is free: R7, R9, R10 at J7; C1 and C4 at J4; J6 and C29 when soldering J5,
+   J5 when soldering J6.
+2. Tin the stripped wire end and the pad first, each with a small amount of solder.
+3. Lay the wire flat on the pad, pointing over the board edge, and reheat until the
+   two join. Use little solder: joint and wire stay within about 1 mm of the board
+   (1.0 mm back-side limit, `parts.md` J4–J7); never bend the wire up towards the
+   battery.
+4. Strain relief: fix each wire a few millimetres behind the joint (polyimide tape
+   across the wire near the board edge for now; the enclosure's strain relief
+   later), so that folding the battery and coil aside does not pull on the pad.
+5. Remove the tape and look at every joint under the magnifier: no solder may
+   reach a neighbouring part.
+
+Resistance checks after soldering, before any supply or cell is connected
+(multimeter on Ω; GND = J7 pad 2):
+
+| # | Probe between | Expected | A wrong reading means |
+|---|---|---|---|
+| 1 | J7 pad 2 (GND) and TP3 (V3V0); J7 pad 2 and TP1 (VBAT) | not near 0 Ω; about the step 2 readings | near 0 Ω at TP3: J7 bridged to R10, 3.0 V rail shorted; near 0 Ω at TP1: J5 bridged to C29, battery shorted |
+| 2 | J7 pad 1 and J7 pad 2 | the NTC at room temperature with R9 (200 kΩ) in parallel: about 9.5 kΩ at 25 °C, about 11.4 kΩ at 20 °C | near 0 Ω: NTC pads bridged (to each other or to R9), charger off; about 200 kΩ: NTC joint open, charger off (cold pending) |
+| 3 | J5 pad 2 and J6 pad 1 | open or high, not near 0 Ω | near 0 Ω: motor and piezo pads bridged; battery voltage would reach the 3.0 V rail through D4 |
+| 4 | J4 pad 1 and J4 pad 2 | only the coil's resistance, about 1 Ω (TDK WR222230: 1.1 Ω max) | open: a coil joint is bad. A bridge between the two pads also reads near 0 Ω, so look at them under the magnifier |
+
+Checks 1–4 do not show two of the bridges above; probe them directly:
+
+| # | Probe between | Expected | A wrong reading means |
+|---|---|---|---|
+| 5 | J7 pad 1 and R7 pad 2 (the R7 pad nearer J7) | not near 0 Ω | J7 bridged to QI_PG: the unit would never charge |
+| 6 | J4 pad 2 and C1 pad 2 (the C1 pad nearer J4 pad 2; C1 pad 1 is on the coil's other end and reads the coil) | not near 0 Ω | coil shorted on the QI_AC1 side |
 
 ## Checks
 
@@ -533,7 +669,10 @@ $KIPY scripts/export_fab.py
 ```
 
 The suite exports the schematic netlist to `build/netlist.xml` inside the checkout
-(`build/` is git-ignored) and reads it for the netlist checks.
+(`build/` is git-ignored) and reads it for the netlist checks. Known limit: most
+netlist checks assert which parts sit on a net, not which pin of a part, so two
+pins of one part swapped on the same nets would pass (the final review checked
+every IC pin by hand against the datasheets).
 
 `checks/test_outputs.py` checks these files: all 11 Gerber layers and both drill
 files present, no job file, the zip equal to the files on disk, no timestamps,
@@ -589,6 +728,9 @@ catalogue (2026-12-30).
   - Piezo: PIEZO_PWM (P0.24) in high drive and always driven after boot (low in system-off).
   - Battery sense: VBAT_SENSE_EN high only while measuring (the divider draws about 63 µA while on).
   - IMU BMI270 suspended in sleep (the sleep budget counts 3.5 µA for it).
+  - Charging while running: the charger U4 feeds cell and system together and ends a charge only when its output current tapers to 10 % of the fast-charge current, 9 mA (SLUSBV8C p.15). The display alone draws 25.6 mA typical from VBAT (panel datasheet, `parts.md` OLED panel), so with the display on the charge never terminates and only the 10 h safety timer ends it; below 2.5 V the 18 mA pre-charge current must exceed the load or the 30 min pre-charge timer ends the charge (SLUSBV8C p.6, p.18). While QI_PG is low (Qi power present) the firmware keeps the load low: display off or dimmed after a short time, radio idle.
+  - The LEFT+RIGHT hardware reset (U6, 6.0–9.0 s, about 8 s) works whatever the firmware does and cannot be masked. No function may ask the user to hold LEFT and RIGHT together.
+  - Factory test code: the first SWD flash starts with a full chip erase ("Bring-up order", step 6).
 - **4 copper layers instead of 2** (see "Stack-up").
 - **Solder paste on the DNP spares C3, C5, R3, R5.** The back stencil prints paste on their pads (KiCad 10's Gerber export cannot leave it out; the Gerbers are not edited by hand). Harmless, and it eases fitting a spare later ("Files and export settings").
 - **IMU not at the board centre.** The plan asks for U2 "near the board centre"; it sits at (9.8, 10.4) mm under U1, out from under the battery (review 2026-12-30: the cell must not press on the IMU). The requirement is relaxed to "≥ 5 mm from any edge and hole" (checked); firmware remaps the axes anyway.

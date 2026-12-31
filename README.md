@@ -16,7 +16,7 @@ Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 |---|---|
 | Field-data logger (`firmware/m5sticks3-log/`) | working, used for pool recordings |
 | Analysis tools (`tools/`) | working; prototype of the on-device stroke and turn detection |
-| Rev A board (`hardware/rev-a/`) | designed: schematic, placement, routing and fabrication files are finished and checked by automated tests and reviews; final review of the whole design in progress; nothing ordered or built |
+| Rev A board (`hardware/rev-a/`) | design complete: schematic, placement, routing and fabrication files are finished, checked by automated tests and reviews, and the final review of the whole design is complete with its fixes applied; nothing ordered or built |
 | Enclosure (`enclosure/`) | not started; requirements collected |
 | Product firmware (`firmware/nrf52-pacer/`) | not started; notes collected |
 | Web app (`webapp/`) | not started; notes collected |
@@ -32,7 +32,7 @@ Bluetooth. The enclosure is screwed with an O-ring and meant for 5 m depth.
 
 The design has not been built or measured yet. Before boards are ordered it needs a
 review by someone with PCB experience and the checks listed in
-`hardware/rev-a/README.md` ("Before ordering").
+`hardware/rev-a/README.md` ("Known open risks before ordering").
 
 ## Where things are
 

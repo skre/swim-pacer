@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Stefan Kremer
+# SPDX-License-Identifier: CERN-OHL-S-2.0
 import unittest
 from netlist import refs, nets_of, net_of, ohms, fields
 

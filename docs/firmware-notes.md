@@ -79,6 +79,23 @@ existing logs before planning them in.
 - Enough for a start: free swimming with a target stroke rate, and simple intervals
   with a send-off cue.
 
+## Hardware constraints from the Rev A board
+
+Taken from `hardware/rev-a/README.md` ("Firmware duties") and `hardware/rev-a/parts.md`.
+
+- **Charging while the system runs.** The charger (BQ25101) feeds cell and system
+  together and ends a charge only when its output current falls to 10 % of the
+  fast-charge current, 9 mA. The display alone draws about 25.6 mA from the battery,
+  so with the display on the charge never ends normally; only the charger's 10 h
+  safety timer stops it. Below 2.5 V the charger pre-charges at 18 mA, and if the load
+  takes more than that the 30 min pre-charge timer ends the charge. So while the Qi
+  pad supplies power (QI_PG low) the firmware keeps the load low: display off or
+  dimmed after a short time, radio idle.
+- **Two-button reset cannot be masked.** Holding LEFT and RIGHT together resets the
+  device in hardware after 6.0–9.0 s (about 8 s; TPS3421EG), whatever the firmware
+  does. No function may need those two buttons held together.
+- **First flash.** The radio module arrives with Raytac's test code; the first SWD
+  action is a full chip erase, then bootloader and UICR (README, "Bring-up order").
 
 ## Clock
 
@@ -89,7 +106,7 @@ existing logs before planning them in.
   the low-frequency clock and the RTC stop, so the time of day would be lost every
   time the device sleeps. Keeping the time means sleeping in System ON with the RTC
   running from the crystal Y1 instead; that costs roughly 1 to 3 µA more (verify in
-  the nRF52840 product specification and measure) and uses up most of the margin to
-  the 15 µA target. The hardware allows both.
+  the nRF52840 product specification and measure) and uses up most or all of the
+  margin to the 15 µA target (worst case 13.65 µA at 25 °C, `parts.md` constraint 12). The hardware allows both.
 - Time stamps inside a session come from the sample counter; the clock is set at
   every Bluetooth connection; after a reset the time is unknown until then.

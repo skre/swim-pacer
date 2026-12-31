@@ -33,10 +33,10 @@ Build the first real Swim Pacer board: a small, sealed, head-worn device that re
 ## Constraints
 
 - KiCad 10 project in `hardware/rev-a/`, licensed CERN-OHL-S v2.
-- Board is ordered assembled at JLCPCB, first batch of 5 (BMI270 is LGA, some candidates are WCSP/QFN). The user has no programmer and does not do fine soldering. Display and battery plug into connectors. Coil, motor and piezo are wires soldered to pads of at least 2 × 3 mm, or ordered with matching plugs where available.
+- Board is ordered assembled at JLCPCB, first batch of 5 (BMI270 is LGA, some candidates are WCSP/QFN). As ordered: five boards needed, ordered as two panels of 2 × 2 = eight boards; see `hardware/rev-a/README.md`, "Order settings". The user has no programmer and does not do fine soldering. Display and battery plug into connectors. Coil, motor and piezo are wires soldered to pads of at least 2 × 3 mm, or ordered with matching plugs where available.
 - 1S LiPo, 150–250 mAh, with built-in protection circuit.
 - All parts tolerate being inside a closed, unventilated housing while charging.
-- Nothing conductive between the Qi coil and the charging pad. Everything behind the coil (battery foil, board copper) is shielded by a ferrite sheet that covers the whole cavity floor, not just the coil, so the pad's stray field does not heat them or trigger its foreign-object shutdown.
+- Nothing conductive between the Qi coil and the charging pad. Everything behind the coil (battery foil, board copper) is shielded by a ferrite sheet that covers the cavity floor, not just the coil, so the pad's stray field does not heat them or trigger its foreign-object shutdown. As built (final review 2026-12-31, superseding the earlier "whole cavity floor"): the sheet covers the floor from board-local x ≥ 4.15 mm to the right edge and leaves the module's antenna end free; it is cut to that shape. Coil (x 20–37) and battery area (x 13.3–40.3) lie inside it (`hardware/rev-a/parts.md`, "Mechanical interface").
 - No copper under the module antenna.
 
 ## Approaches
@@ -49,8 +49,8 @@ Enclosure and sealing:
 
 Button position:
 
-1. **Front face, in a row below the display (chosen by the user; first placed above the display, moved below on 2026-12-30 so that thumbs holding the device from below do not cover the display).** Pressed against the head, so usable by feel under the cap; standard top-actuated switches. Costs a two-material lid with a glued window and needs a guard against accidental presses.
-2. Top edge, pressed through the side wall. Keeps a one-piece clear lid, but the unit must be pinched through the cap and shifts when pressed.
+1. **Front face, in a row below the display (chosen by the user; first placed above the display, moved below on 2026-12-30 so that thumbs holding the device from below do not cover the display).** Pressed against the head, so usable by feel under the cap; standard top-actuated switches. Costs a two-material front shell with a glued window and needs a guard against accidental presses.
+2. Top edge, pressed through the side wall. Keeps a one-piece clear front shell, but the unit must be pinched through the cap and shifts when pressed.
 
 Size and controls:
 
@@ -91,8 +91,8 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 | MCU + radio | Raytac `MDBT50Q-1MV2` (nRF52840, chip antenna, 10.5 × 15.5 × 2.05 mm) | Smaller of the two modules named in the architecture doc. Placed at a board edge, antenna pointing away from coil and battery. |
 | 32.768 kHz crystal | external, with load capacitors | Needed for low-power timing if the module does not include one (to be confirmed from the module datasheet). |
 | IMU | Bosch `BMI270`, I²C, INT1 to a GPIO | `+X` along swim direction, marked on silkscreen. Placed away from motor pads. |
-| Display | 0.96" OLED, 128 × 64, SSD1306, I²C, plug-in flex in a ZIF connector on the board | Sits behind a clear window in the lid. Landscape, buttons below it. The panel's flex leaves its long edge away from the buttons, so the panel is mounted rotated by 180° and the firmware flips the image (SSD1306 segment remap and COM scan direction). The connector is assembled; the user only plugs the flex in. |
-| Buttons | 3 × top-actuated SMD tact switches (LEFT, MID, RIGHT) on the display side, in a row below the display, about 12 mm apart, LEFT on the user's left | Pressed against the head through thin, recessed flexible sections of the lid, so they work by feel under a swim cap. MID gets a tactile bump in the lid. Actuation force 3.5–5 N, because 0.5 bar of water pressure on the flexible lid section alone adds roughly 1.5–2.5 N. Also wake the device from system-off. |
+| Display | 0.96" OLED, 128 × 64, SSD1306, I²C, plug-in flex in a ZIF connector on the board | Sits behind a clear window in the front shell. Landscape, buttons below it. The panel's flex leaves its long edge away from the buttons, so the panel is mounted rotated by 180° and the firmware flips the image (SSD1306 segment remap and COM scan direction). The connector is assembled; the user only plugs the flex in. |
+| Buttons | 3 × top-actuated SMD tact switches (LEFT, MID, RIGHT) on the display side, in a row below the display, about 12 mm apart, LEFT on the user's left | Pressed against the head through thin, recessed flexible sections of the front shell, so they work by feel under a swim cap. MID gets a tactile bump in the front shell. Actuation force 3.5–5 N, because 0.5 bar of water pressure on the flexible membrane alone adds roughly 1.5–2.5 N. Also wake the device from system-off. |
 | Vibration | coin ERM motor (8–10 mm, wired) on two pads, low-side N-FET, flyback diode | Glued to the housing, not to the board. Powered from VBAT. |
 | Sound | piezo disc (12–15 mm, wired) on two pads, driven from a PWM pin | Glued to the housing wall, which acts as the membrane. A footprint for a series resistor is included. |
 | Status LED | 1 × LED, placed next to the display so it shows through the same window | |
@@ -107,22 +107,22 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 
 ### Board
 
-- Target outline about 30 × 44 mm with rounded corners (radius about 6 mm), 0.8 mm thick. Planned as 2 layers with 4 layers allowed if the Qi and RF sections cannot be routed cleanly; **built as 4 layers** (front signals / ground plane / power and signals / back signals), decided at the placement review on 2026-12-30 because the densely populated back left no room for the unbroken ground plane the radio module needs. As built the outline is 44 × 30 mm with 6 mm corner radius.
+- Target outline about 44 × 30 mm with rounded corners (radius about 6 mm), 0.8 mm thick. Planned as 2 layers with 4 layers allowed if the Qi and RF sections cannot be routed cleanly; **built as 4 layers** (front signals / ground plane / power and signals / back signals), decided at the placement review on 2026-12-30 because the densely populated back left no room for the unbroken ground plane the radio module needs. As built the outline is 44 × 30 mm with 6 mm corner radius.
 - Three or four mounting holes (M1.6 or M2) matched to screw bosses in the housing.
-- Stack inside the housing, back to front: back cover (≤ 1 mm locally under the coil) / coil / full-floor ferrite sheet / battery / PCB / display and buttons / front shell. The front shell is PA12 with three thin button membranes and a glued-in clear display window; it stays fixed and carries the board, and the thin back cover with the O-ring is the part that is unscrewed (user decision 2026-12-30). The text below still calls the front shell "the lid" (enclosure work, listed here because it fixes where buttons, display and LED sit on the board).
+- Stack inside the housing, back to front: back cover (≤ 1 mm locally under the coil) / coil / ferrite sheet (floor from x ≥ 4.15 mm to the right edge, antenna end free) / battery / PCB / display and buttons / front shell. The front shell is PA12 with three thin button membranes and a glued-in clear display window; it stays fixed and carries the board, and the thin back cover with the O-ring is the part that is unscrewed (user decision 2026-12-30). Earlier versions of this document called the front shell "the lid".
 - "Bottom" means the long edge nearest the button row; drawings and the board file show the front as the user sees it, buttons at the bottom. How the unit sits on the head is not fixed yet; the IMU axes are remapped in firmware, and the module antenna sits at one short end so either orientation works.
 - Expected outer size of the finished device: roughly 36 × 50 × 14 mm. Thickness is dominated by the battery; a 4 mm cell (about 150 mAh) saves about 1 mm.
 
 ### Behaviour the hardware must support
 
 - **No power switch.** Off means nRF52840 system-off with the IMU suspended; total sleep current target below 15 µA, so a charged cell survives months on the shelf. Any button wakes it.
-- **Recovery without opening.** A hardware reset that does not depend on firmware: holding LEFT and RIGHT for about 10 s pulls `nRESET` through a push-button reset IC. Qi power-good is readable by the bootloader, so a reset performed on the charger with those buttons still held enters the Bluetooth bootloader. The firmware also runs the watchdog at all times outside system-off.
+- **Recovery without opening.** A hardware reset that does not depend on firmware: holding LEFT and RIGHT for about 8 s pulls `nRESET` through a push-button reset IC (as built: TPS3421EG, 6.0 s min, 7.5 s typ, 9.0 s max; `hardware/rev-a/parts.md`, U6; earlier versions said about 10 s). Firmware cannot mask it, so no function may need those two buttons held together. Qi power-good is readable by the bootloader, so a reset performed on the charger with those buttons still held enters the Bluetooth bootloader. The firmware also runs the watchdog at all times outside system-off.
 - **Buttons under water.** While a session is running only MID acts, and long holds are ignored, since water pressure, a tight cap or an arm in streamline can hold a button down.
 - **Charging is safe when sealed.** The charger stops outside the NTC temperature window; charge current is low enough that the housing does not heat noticeably.
 
 ### First flash and tools
 
-- The modules arrive blank. The bootloader is flashed once over SWD; every later update goes over Bluetooth.
+- The modules are not blank: they arrive "pre-programmed with Raytac testing code" (Raytac MDBT50Q spec Ver. L, p.35; earlier versions of this document said "blank"). What that code does with the pins is not documented, and the board's pull-downs only hold floating pins, not driven ones. Until the project's own bootloader is flashed, the board gets only its supply: no motor, piezo, display panel or coil attached. The first SWD action is a full chip erase ("recover"), then the bootloader and UICR (PSELRESET). The bootloader is flashed once over SWD; every later update goes over Bluetooth. Order of steps: `hardware/rev-a/README.md`, "Bring-up order".
 - To buy with the first boards: an SWD programmer (Nordic nRF52840 DK or a J-Link EDU Mini) and a Tag-Connect `TC2030-NL` cable with adapter.
 - If JLCPCB offers programming of the module during assembly for this part, use it; the programmer is still needed for development.
 
@@ -131,7 +131,7 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 - **Accidental button presses** from cap tension on the front face. The recess depth and membrane stiffness are tuned on the first housings.
 
 - **Small coil on a standard pad.** Receiver coils under about 20 mm are not always detected by ordinary Qi pads, and a light load can make the Qi link unstable. Test with two coil sizes and two different pads before fixing the housing floor.
-- **Antenna detuning** from the coil ferrite, battery and the swimmer's head. Check Bluetooth range above water with the unit closed and worn.
+- **Antenna detuning** from the coil ferrite, battery and the swimmer's head. Check Bluetooth range above water with the unit closed and worn, with the ferrite sheet, battery and coil fitted.
 - **Piezo loudness** through the housing wall under water. Vibration is the primary cue; sound is a bonus until tested.
 - **First flash by a user without lab experience.** If this proves too awkward, the XIAO approach above is the fallback.
 - **Thickness.** 14 mm may be more than is comfortable under a cap; this decides battery size for the next revision.
@@ -147,10 +147,10 @@ nRF52840 module: I2C -> BMI270 (INT1), OLED | GPIO <- 3 buttons, GPIO -> motor, 
 ## Calls made by the designer (not discussed with the user)
 
 - ERM over LRA, for the simpler drive circuit.
-- Assembly at JLCPCB, first batch of 5 boards.
+- Assembly at JLCPCB, first batch of 5 boards (as ordered: two panels of four = eight boards, see `hardware/rev-a/README.md`).
 - Tag-Connect footprint instead of bare SWD pads.
 - Piezo and motor glued to the housing and wired to pads, rather than board-mounted.
 - External LDO rather than the nRF52840's high-voltage input.
 - Optional QSPI flash for raw logging.
-- Hardware reset by a 10 s two-button hold, and the recovery gesture built on it.
+- Hardware reset by a two-button hold (planned 10 s; as built 6.0–9.0 s, about 8 s, see Behaviour), and the recovery gesture built on it.
 - `BQ51013B` in QFN as the Qi receiver.

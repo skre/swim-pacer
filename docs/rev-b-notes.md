@@ -11,6 +11,21 @@ Wishes and lessons collected while designing Rev A. Nothing here is decided for 
   module. Decided by the user on 2026-12-30: keep 44 mm for Rev A, plan the centred
   arrangement for Rev B.
 
+## Electrical
+
+- **Reverse-polarity protection at the battery connector.** Rev A has none: a cell
+  plugged in the wrong way round conducts through Q1's body diode and D2 and reaches
+  the charger, the LDO and the display switch (U4, U5, U8). Rev A relies on the
+  polarity check in the bring-up (`hardware/rev-a/README.md`, "Bring-up order").
+  Rev B: add a series P-FET or another protection, or a keyed battery lead.
+- **Keep ≥ 1.5 mm between wire pads and pads of other nets, with a test.** In Rev A
+  small parts of other nets sit 0.57–0.9 mm beside the 2 × 3 mm wire pads J4–J7
+  (`hardware/rev-a/parts.md`, J4–J7), so a solder bridge can short the 3.0 V rail,
+  stop charging or short the Qi coil; Rev A covers this with masking and resistance
+  checks only. In Rev B, place the neighbours at least 1.5 mm away and turn
+  `test_wire_pad_neighbour_gaps` in `hardware/rev-a/checks/test_placement.py` into a
+  "no pad of another net within 1.5 mm of a wire pad" test.
+
 ## Enclosure
 
 - **The device should float.** Decided by the user on 2026-12-30 as a Rev B goal, not a

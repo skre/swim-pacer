@@ -186,7 +186,7 @@ class Setup(unittest.TestCase):
         self.assertGreaterEqual(widths["Power"], 0.3)
         self.assertGreaterEqual(widths["QiAC"], 0.4)
         rules = pro["board"]["design_settings"]["rules"]
-        self.assertGreaterEqual(rules["min_track_width"], 0.10)     # JLCPCB 2-layer minimum
+        self.assertGreaterEqual(rules["min_track_width"], 0.10)     # JLCPCB multilayer minimum 0.09 mm, plus margin
         self.assertGreaterEqual(rules["min_clearance"], 0.10)
         self.assertGreaterEqual(rules["min_copper_edge_clearance"], 0.20)
 
@@ -363,6 +363,30 @@ class Back(unittest.TestCase):
                 w, h = mm(s.GetWidth()), mm(s.GetHeight())
                 along_x = w > h
                 self.assertEqual(edge in ("left", "right"), along_x, f"{ref}: pad's long side runs to the edge")
+
+    # Smallest copper gap (mm, edge to edge, same copper layer) from each wire pad to a pad of
+    # another net, as measured at the final review (2026-12-31). Rev A keeps the layout and
+    # documents the soldering instead (README "Soldering the eight wires"); these values are a
+    # floor so a later edit cannot make them worse unnoticed. Rev B target: >= 1.5 mm.
+    WIRE_PAD_GAP_FLOOR = {
+        ("J4", "1"): 1.435, ("J4", "2"): 0.675,   # J4.2 QI_AC2 - C1.2 QI_AC1
+        ("J5", "1"): 1.04, ("J5", "2"): 0.90,     # J5.1 VBAT - C29; J5.2 MOTOR_N - J6.1 PIEZO_DRV
+        ("J6", "1"): 0.90, ("J6", "2"): 1.50,
+        ("J7", "1"): 0.57, ("J7", "2"): 0.63,     # J7.1 NTC - R7.2 QI_PG; J7.2 GND - R10 V3V0/CHG_STAT
+    }
+
+    def test_wire_pad_neighbour_gaps(self):
+        pads = [p for f in B.GetFootprints() for p in f.Pads()]
+        for (ref, num), floor in self.WIRE_PAD_GAP_FLOOR.items():
+            wp = next(p for p in fp(ref).Pads() if p.GetNumber() == num)
+            gaps = []
+            for q in pads:
+                if q.GetNetname() == wp.GetNetname():
+                    continue
+                for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+                    if wp.IsOnLayer(layer) and q.IsOnLayer(layer):
+                        gaps.append(mm(wp.GetEffectiveShape(layer).GetClearance(q.GetEffectiveShape(layer))))
+            self.assertGreaterEqual(min(gaps), floor - 0.005, f"{ref}.{num}")
 
     def test_groups(self):
         self.assertLess(dist(centre("J4"), centre("U3")), 9.0)

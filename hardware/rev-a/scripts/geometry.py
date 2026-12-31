@@ -270,7 +270,8 @@ PLACEMENT = {
     "R4": (25.80, 16.50, 270, "B"),
     "R5": (26.90, 16.50, 270, "B"),
     "R6": (25.35, 19.10, 90, "B"),
-    # ---- back, bottom-left: battery connector (plug enters from +X), NTC pads, LDO, charger
+    # ---- back, bottom-left: battery connector (opening faces +X, towards the battery area;
+    #      seen from the back the plug enters from the left), NTC pads, LDO, charger
     "J2": (7.60, 26.70, 270, "B"),
     "J7": (19.30, 28.05, 180, "B"),
     "U5": (13.00, 23.95, 0, "B"),

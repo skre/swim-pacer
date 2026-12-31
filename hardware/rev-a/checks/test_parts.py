@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Stefan Kremer
+# SPDX-License-Identifier: CERN-OHL-S-2.0
 import re, unittest, pathlib
 TEXT = (pathlib.Path(__file__).parent.parent / "parts.md").read_text()
 REFS = ["U1","U2","U3","U4","U5","U6","U7","J1","J2","J3","SW1","D1","D2","D4","Q1","Q2"]

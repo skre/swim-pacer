@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Stefan Kremer
+# SPDX-License-Identifier: CERN-OHL-S-2.0
 """Netlist helper for the schematic checks.
 
 Exports the root schematic once per test run with kicad-cli (KiCad XML
