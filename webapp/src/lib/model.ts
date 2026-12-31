@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Target } from './metrics';
 import { KINDS, type Labels } from './sections';
+import { readWatch, type Watch } from './watch';
 
 export interface StoredRecording {
   /** SHA-256 of the raw text */
@@ -14,6 +15,8 @@ export interface StoredRecording {
   /** recordings loaded together share this */
   transferId: string;
   labels: Labels;
+  /** its own copy, so that the recording stays complete by itself */
+  watch?: Watch;
 }
 
 export interface Settings {
@@ -67,8 +70,11 @@ export function readRecording(x: unknown): Omit<StoredRecording, 'id'> | null {
   if (!isObject(x) || typeof x.name !== 'string' || typeof x.raw !== 'string' || !isDate(x.date)) return null;
   const labels = readLabels(x.labels);
   if (!labels) return null;
+  const watch = readWatch(x.watch);
+  if (x.watch !== undefined && !watch) return null;
   return {
     name: x.name, raw: x.raw, date: x.date, labels, dateEstimated: x.dateEstimated === true,
     transferId: typeof x.transferId === 'string' ? x.transferId : '',
+    ...(watch ? { watch } : {}),
   };
 }

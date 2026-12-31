@@ -6,14 +6,15 @@ import { readText } from '../adapters/files';
 import { openStore, type Store } from '../adapters/store';
 import type { Win } from '../draw/scale';
 import { detect, type Detection } from '../lib/detect';
-import { basisOf, titleOf, toEntry, type Basis, type Entry, type Period, type SortBy } from '../lib/library';
+import { basisOf, titleOf, toEntry, workoutEntry, type Basis, type Entry, type Period, type SortBy } from '../lib/library';
 import { LogError, parseLog, type Recording } from '../lib/log';
 import type { Target } from '../lib/metrics';
 import { canonical, DEFAULT_SETTINGS, type Settings, type StoredRecording } from '../lib/model';
-import { History, propose, strokesOf, type Labels } from '../lib/sections';
+import { History, isSwim, propose, strokesOf, type Kind, type Labels } from '../lib/sections';
 import { readShare, ShareError } from '../lib/shareFile';
 import { splitDump } from '../lib/stickProtocol';
 import { LOG_ERROR } from '../lib/texts';
+import { align, ID_PREFIX, pulseOf, type Watch, type Workout } from '../lib/watch';
 
 export interface Open { rec: StoredRecording; title: string; log: Recording; det: Detection; all: Win }
 export interface Question { title: string; text: string; yes: string; answer: (ok: boolean) => void }
@@ -39,8 +40,14 @@ class AppState {
   notice = $state('');
   question = $state.raw<Question | null>(null);
   stickOpen = $state(false);
+  googleOpen = $state(false);
+  /** Swims of the watch. */
+  workouts = $state.raw<Workout[]>([]);
 
   open = $state.raw<Open | null>(null);
+  /** Shown instead of a recording. */
+  swim = $state.raw<Workout | null>(null);
+  current = $derived(this.open?.rec.id ?? this.swim?.id ?? null);
   labels = $state.raw<Labels>(propose({ strokes: [], turns: [], filtered: new Float64Array(), dt: 0.02 }, 0, 0, null));
   canUndo = $state(false);
   canRedo = $state(false);
@@ -48,6 +55,7 @@ class AppState {
   cursor = $state<number | null>(null);
   win = $state.raw<Win>({ from: 0, to: 1 });
   strokes = $derived(this.open ? strokesOf(this.labels, this.open.det) : []);
+  pulse = $derived(pulseOf(this.open?.rec.watch, this.labels.sections.filter((s) => isSwim(s.kind))));
 
   private history = new History(this.labels);
   private unsaved = false;
@@ -109,7 +117,10 @@ class AppState {
 
   private async refresh() {
     this.now = new Date();
-    this.entries = (await store.list()).map((r) => this.entry(r));
+    const recordings = await store.list();
+    this.workouts = await store.workouts();
+    const attached = new Set(recordings.map((r) => r.watch?.workout.id));
+    this.entries = [...recordings.map((r) => this.entry(r)), ...this.workouts.map((w) => workoutEntry(w, attached.has(w.id)))];
   }
 
   private entry(r: StoredRecording): Entry {
@@ -134,14 +145,15 @@ class AppState {
   }
 
   private async show(id: string | null) {
-    const current = this.open?.rec.id ?? null;
+    const { current } = this;
     if (this.elsewhere || id === current) return;
     if (!(await this.flush()) && !(await this.ask('Trotzdem wechseln?', 'Deine letzten Änderungen konnten nicht gespeichert werden und gehen dabei verloren.', 'Ohne Speichern wechseln'))) {
       history.replaceState(null, '', `#${current ?? ''}`);
       return;
     }
     this.unsaved = false;
-    const rec = id ? await store.get(id) : undefined;
+    this.swim = (id?.startsWith(ID_PREFIX) && this.workouts.find((w) => w.id === id)) || null;
+    const rec = id && !this.swim ? await store.get(id) : undefined;
     this.selected = null;
     this.cursor = null;
     if (!rec) {
@@ -240,6 +252,69 @@ class AppState {
     await this.refresh();
     if (this.open && ids.includes(this.open.rec.id)) this.open = { ...this.open, rec: { ...this.open.rec, date, dateEstimated: false } };
   }
+
+  // The watch
+
+  async addWorkout(w: Workout) {
+    await store.putWorkout(w);
+    await this.refresh();
+  }
+
+  async setSwimKind(kind: Kind) {
+    if (!this.swim) return;
+    this.swim = { ...this.swim, kind };
+    await this.addWorkout(this.swim);
+  }
+
+  async removeSwim() {
+    const { swim } = this;
+    if (!swim || !(await this.ask('Training löschen?', 'Es wird nur aus dieser App gelöscht. In deinem Google-Konto bleibt es, und du kannst es wieder holen.', 'Aus der App löschen'))) return;
+    await store.removeWorkout(swim.id);
+    if (this.swim?.id === swim.id) this.go(null);
+    await this.refresh();
+  }
+
+  private proposeOffset(workout: Workout): number | null {
+    const swims = this.labels.sections.filter((s) => isSwim(s.kind)).map((s): [number, number] => [s.start, s.end]);
+    return align(swims, this.open!.all.to, workout);
+  }
+
+  private async setWatch(watch: Watch | undefined, save = true) {
+    const { rec } = this.open!;
+    const date = watch ? new Date(Date.parse(watch.workout.start) + watch.offset * 1000).toISOString() : rec.date;
+    this.open = { ...this.open!, rec: { ...rec, watch, date, dateEstimated: rec.dateEstimated && !watch } };
+    if (!save) return;
+    try {
+      await store.setWatch(rec.id, watch, watch && date);
+    } catch {
+      this.say('Die Änderung konnte nicht gespeichert werden. Ist der Speicher voll?');
+      return;
+    }
+    await this.refresh();
+  }
+
+  async attach(workout: Workout) {
+    const offset = this.proposeOffset(workout);
+    await this.setWatch({ workout, offset: offset ?? 0 });
+    this.say(offset === null
+      ? 'Puls hinzugefügt. Die passende Stelle ließ sich nicht sicher bestimmen. Schiebe den Regler unter den Spuren zurecht.'
+      : 'Puls hinzugefügt und nach den Pausen ausgerichtet. Prüfe, ob es passt.');
+  }
+
+  async alignWatch() {
+    const { watch } = this.open!.rec;
+    const offset = watch ? this.proposeOffset(watch.workout) : null;
+    if (offset === null) this.say('Die passende Stelle ließ sich nicht sicher bestimmen. Schiebe den Regler selbst zurecht.');
+    else await this.setWatch({ ...watch!, offset });
+  }
+
+  /** Without save it is only shown, for the time of a drag. */
+  moveWatch(offset: number, save = true) {
+    const { watch } = this.open!.rec;
+    if (watch) void this.setWatch({ ...watch, offset: Math.min(watch.workout.duration, Math.max(-60, offset)) }, save);
+  }
+
+  detach() { return this.setWatch(undefined); }
 
   async removeOpen() {
     const { open } = this;

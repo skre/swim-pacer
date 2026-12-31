@@ -8,7 +8,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import Modal from './Modal.svelte';
   import { app } from './state.svelte';
 
-  const tiles = $derived(tilesOf(kpis(app.labels.sections, app.strokes, app.labels.poolLength, app.settings.target), app.settings.target));
+  const tiles = $derived(tilesOf(kpis(app.labels.sections, app.strokes, app.labels.poolLength, app.settings.target), app.settings.target, app.pulse));
   let explained = $state<string | null>(null);
   let editing = $state(false);
   let spm = $state<number | null>(null);

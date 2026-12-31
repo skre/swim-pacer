@@ -1,7 +1,8 @@
 # Swim Pacer web app
 
 Loads the recordings of the M5StickS3 logger, shows and labels them, computes KPIs, and
-exports and shares results. A static page: everything runs in the browser, nothing is uploaded.
+exports and shares results. Can add heart rate from a Fitbit or Pixel Watch. A static page:
+everything runs in the browser, nothing is uploaded; it only reads from Google when the user asks.
 Design: `docs/superpowers/specs/2026-12-31-webapp-design.md`.
 
 ## Kurzanleitung
@@ -14,6 +15,24 @@ Design: `docs/superpowers/specs/2026-12-31-webapp-design.md`.
    Die Griffe im Bild verschieben Anfang und Ende. Alles wird von selbst gespeichert.
 4. **Weitergeben:** „Exportieren“ für PDF, Bild oder Excel, „Teilen“ für eine Datei, die andere in der App öffnen.
 5. **Sichern:** Die Aufnahmen liegen nur in diesem Chrome auf diesem Computer. „Alles sichern“ speichert sie als Datei.
+
+## Puls und alte Schwimmtrainings von Google
+
+„Von Google holen“ liest die Schwimmtrainings deiner Uhr oder deines Bands mit Puls und Bahnen. Sie
+stehen danach als eigene Einträge in der Liste. Bei einer Aufnahme vom Stick holt „Puls hinzufügen“ das
+passende Training dazu; der Regler darunter schiebt beides übereinander. Die Anmeldung gilt etwa eine
+Stunde. Beim Teilen bleibt der Puls weg, solange du ihn nicht ankreuzt.
+
+**Einmalig einrichten** (Google Cloud Console, mit dem Google-Konto der Uhr):
+
+1. Ein Projekt anlegen und darin die „Google Health API“ aktivieren.
+2. Unter „Google Auth Platform“ den Anmeldedialog auf „Extern“ und „Test“ stellen und das eigene Konto
+   als Testnutzer eintragen.
+3. Einen OAuth-Client vom Typ „Webanwendung“ anlegen, autorisierte JavaScript-Quelle: `http://localhost:4173`.
+4. Im Ordner `webapp` eine Datei `.env.local` anlegen, mit der Client-ID (nicht dem Clientschlüssel):
+   `VITE_GOOGLE_CLIENT_ID=….apps.googleusercontent.com`. Danach die App neu starten.
+
+## Ausprobieren
 
 **Ohne eigene Aufnahmen ausprobieren:** `demo/swim-pacer-demo.json` in das Fenster ziehen. Die Datei enthält
 sieben erfundene Aufnahmen, alle beginnen mit „Demo“ und lassen sich einzeln wieder löschen.
@@ -49,4 +68,6 @@ after a change to the detection or the label format.
 
 **Stick:** the commands and markers in `src/lib/stickProtocol.ts` must match `firmware/m5sticks3-log`.
 
-Heart rate and swim data from Google Health are planned as part 2.
+**Google:** `src/adapters/google.ts` signs in and reads, `src/lib/googleHealth.ts` turns the answers into
+workouts, `src/lib/watch.ts` holds everything that does not depend on Google, including the proposal
+for where a recording lies in a workout. `npm run e2e` imitates Google; it needs no account.

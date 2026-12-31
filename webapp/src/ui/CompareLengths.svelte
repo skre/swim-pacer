@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import { drawAxis, drawSeries, drawStrokes, reach, type Ctx, type Palette } from '../draw/tracks';
   import { fmtNumber, KIND_NAME } from '../lib/format';
   import { isSwim, type Section } from '../lib/sections';
+  import { pulseOf } from '../lib/watch';
   import Canvas from './Canvas.svelte';
   import { app, type Open } from './state.svelte';
 
@@ -13,6 +14,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const swims = $derived(app.labels.sections.map((s, i) => ({ s, nr: i + 1 })).filter(({ s }) => isSwim(s.kind)));
   const longest = $derived(Math.max(...swims.map(({ s }) => s.end - s.start)));
   const count = (s: Section) => app.strokes.filter((t) => t >= s.start && t < s.end).length;
+
+  const pulse = (s: Section) => pulseOf(open.rec.watch, [s]);
 
   function drawOne(s: Section) {
     return (c: Ctx, w: number, h: number, p: Palette) => {
@@ -30,7 +33,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <div data-testid="compare">
   {#each swims as { s, nr } (s.id)}
     <div class="one">
-      <div><b>Abschnitt {nr}</b><span class="mut">{KIND_NAME[s.kind]}{s.lengths ? '' : ', Teilstück'}</span><span class="mut">{fmtNumber(s.end - s.start, 1)} s, {count(s)} Züge</span></div>
+      <div><b>Abschnitt {nr}</b><span class="mut">{KIND_NAME[s.kind]}{s.lengths ? '' : ', Teilstück'}</span><span class="mut">{fmtNumber(s.end - s.start, 1)} s, {count(s)} Züge</span>{#if pulse(s)}<span class="mut">Puls {fmtNumber(pulse(s)!.mean)}</span>{/if}</div>
       <Canvas height={96} draw={drawOne(s)} label="Kopfrollen in Abschnitt {nr}, {count(s)} Züge" />
     </div>
   {:else}

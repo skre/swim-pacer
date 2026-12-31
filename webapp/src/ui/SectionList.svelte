@@ -6,10 +6,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import { fmtDuration, fmtNumber, KIND_NAME } from '../lib/format';
   import { pan } from '../draw/scale';
   import { add, isSwim, type Section } from '../lib/sections';
+  import { pulseOf } from '../lib/watch';
   import { app, type Open } from './state.svelte';
 
   let { open }: { open: Open } = $props();
   const count = (s: Section) => app.strokes.filter((t) => t >= s.start && t < s.end).length;
+
+  function pulse(s: Section) {
+    const p = pulseOf(open.rec.watch, [s]);
+    return p ? `, Puls ${fmtNumber(p.mean)}` : '';
+  }
 
   function choose(s: Section) {
     app.selected = s.id;
@@ -38,7 +44,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <li>
         <button class={['plain', { on: s.id === app.selected }]} aria-pressed={s.id === app.selected} onclick={() => choose(s)}>
           <i style:background="var(--k-{s.kind})"></i>
-          <span><b>{i + 1}. {KIND_NAME[s.kind]}</b><span class="mut">{fmtDuration(s.start)} bis {fmtDuration(s.end)}</span></span>
+          <span><b>{i + 1}. {KIND_NAME[s.kind]}</b><span class="mut">{fmtDuration(s.start)}{open.rec.watch ? '–' : ' bis '}{fmtDuration(s.end)}{pulse(s)}</span></span>
           <span class="right"><b>{fmtNumber(s.end - s.start, 1)} s</b><span class="mut">{#if isSwim(s.kind)}{count(s)} Züge{#if app.labels.poolLength}, {s.lengths === 0 ? 'Teilstück' : s.lengths === 1 ? '1 Bahn' : `${s.lengths} Bahnen`}{/if}{/if}</span></span>
         </button>
       </li>

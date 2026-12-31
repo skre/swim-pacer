@@ -7,7 +7,8 @@ import { daysBetween, fmtDate } from './format';
 import { parseLog, type Tag } from './log';
 import { kpis, type Kpis, type Target } from './metrics';
 import type { StoredRecording } from './model';
-import { isSwim, strokesOf } from './sections';
+import { isSwim, strokesOf, type Kind } from './sections';
+import { pulseIn, pulseOf, type PulseStats, type Workout } from './watch';
 
 export interface Entry {
   id: string;
@@ -20,10 +21,17 @@ export interface Entry {
   tag: Tag;
   kpis: Kpis;
   lengths: number;
+  /** a swim of the watch instead of a recording of the stick */
+  watch: boolean;
+  style?: Kind;
+  /** false for a swim that is attached to a recording, which already counts */
+  counted: boolean;
+  /** during the swim sections */
+  pulse: PulseStats | null;
 }
 export type SortBy = 'date' | 'duration' | 'spm';
 export type Period = 7 | 30 | 'all';
-export type TrendKpi = 'spm' | 'distancePerStroke' | 'pace100' | 'swolf';
+export type TrendKpi = 'spm' | 'distancePerStroke' | 'pace100' | 'swolf' | 'pulse';
 
 const numberOf = (name: string) => Number(/^swim_(\d+)_/.exec(name)?.[1] ?? NaN);
 
@@ -46,6 +54,20 @@ export function toEntry(r: StoredRecording, target: Target | null, { duration, t
     transferId: r.transferId, duration, tag,
     kpis: kpis(sections, strokesOf(r.labels, det), poolLength, target).values,
     lengths: poolLength ? sections.reduce((n, s) => n + (isSwim(s.kind) ? s.lengths : 0), 0) : 0,
+    watch: false, counted: true, pulse: pulseOf(r.watch, sections.filter((s) => isSwim(s.kind))),
+  };
+}
+
+const PLACE = { pool: 'Becken', open: 'Freiwasser' };
+export function workoutEntry(w: Workout, attached: boolean): Entry {
+  const date = new Date(w.start);
+  const swims: [number, number][] = w.lengths.length ? w.lengths.map((l) => [l.start, l.end]) : [[0, w.duration]];
+  const swimTime = swims.reduce((sum, [a, b]) => sum + b - a, 0);
+  return {
+    id: w.id, name: w.device, date, dateEstimated: false, transferId: '', duration: w.duration, tag: null, lengths: 0,
+    title: `${w.place ? PLACE[w.place] : 'Schwimmen'} um ${date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`,
+    kpis: { ...kpis([], [], null, null).values, swimTime },
+    watch: true, style: w.kind, counted: !attached, pulse: pulseIn(w.pulse, swims),
   };
 }
 
@@ -61,15 +83,22 @@ export function arrange(entries: Entry[], by: SortBy, now: Date): { heading: str
 }
 
 function within(entries: Entry[], period: Period, now: Date): Entry[] {
-  return period === 'all' ? entries : entries.filter((e) => daysBetween(e.date, now) < period);
+  return entries.filter((e) => e.counted && (period === 'all' || daysBetween(e.date, now) < period));
 }
 
 /** Totals first, then rates, so that long recordings weigh more than short ones. */
 function combine(entries: Entry[]) {
-  let [swimTime, strokes, distance, lengths, wholeTime, wholeStrokes] = [0, 0, 0, 0, 0, 0];
-  for (const { kpis: k, lengths: n } of entries) {
+  let [swimTime, strokes, strokeTime, beats, beatTime, distance, lengths, wholeTime, wholeStrokes] = Array<number>(9).fill(0);
+  for (const { kpis: k, lengths: n, pulse } of entries) {
     swimTime += k.swimTime;
-    strokes += ((k.spm ?? 0) * k.swimTime) / 60;
+    if (k.spm !== null) {
+      strokes += (k.spm * k.swimTime) / 60;
+      strokeTime += k.swimTime;
+    }
+    if (pulse) {
+      beats += pulse.mean * k.swimTime;
+      beatTime += k.swimTime;
+    }
     if (k.distance === null || k.pace100 === null) continue;
     distance += k.distance;
     lengths += n;
@@ -79,7 +108,8 @@ function combine(entries: Entry[]) {
   return {
     swimTime,
     distance: distance || null,
-    spm: strokes ? (strokes / swimTime) * 60 : null,
+    spm: strokes ? (strokes / strokeTime) * 60 : null,
+    pulse: beatTime ? beats / beatTime : null,
     pace100: distance ? (wholeTime / distance) * 100 : null,
     distancePerStroke: wholeStrokes ? distance / wholeStrokes : null,
     swolf: wholeStrokes ? (wholeTime + wholeStrokes) / lengths : null,

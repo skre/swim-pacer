@@ -30,6 +30,8 @@ export interface Labels {
 
 /** Shortest section, in seconds. */
 export const MIN_S = 0.2;
+/** What a whole swim can be; the first stands for not known. */
+export const STYLES: readonly Kind[] = ['schwimmen', 'kraul', 'ruecken', 'brust', 'delfin', 'lagen'];
 const MIN_SWIM_S = 3;
 /** Faster than 0.4 s per metre is not a swum length (10 s for 25 m). */
 const MIN_S_PER_M = 0.4;

@@ -6,10 +6,11 @@ import { detect } from '../lib/detect';
 import { parseLog, poolLength } from '../lib/log';
 import { canonical, DEFAULT_SETTINGS, readRecording, readSettings, type Settings, type StoredRecording } from '../lib/model';
 import { propose, type Labels } from '../lib/sections';
+import { readWorkout, type Watch, type Workout } from '../lib/watch';
 
 export interface AddOptions { date: string; dateEstimated: boolean; transferId: string; labels?: Labels }
 
-/** added: new recordings; restored: untouched ones that got their labels back; kept: ones whose own, different labels stay */
+/** added: new recordings and swims of the watch; restored: untouched ones that got their labels or their heart rate back; kept: ones whose own, different labels stay */
 export interface Imported { added: number; restored: number; kept: number }
 
 export interface Store {
@@ -18,7 +19,12 @@ export interface Store {
   get(id: string): Promise<StoredRecording | undefined>;
   saveLabels(id: string, labels: Labels): Promise<void>;
   setDate(ids: string[], date: string): Promise<void>;
+  /** Attaches a swim of the watch, which also dates the recording, or takes it off. */
+  setWatch(id: string, watch: Watch | undefined, date?: string): Promise<void>;
   remove(id: string): Promise<void>;
+  workouts(): Promise<Workout[]>;
+  putWorkout(w: Workout): Promise<void>;
+  removeWorkout(id: string): Promise<void>;
   settings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
   exportAll(): Promise<string>;
@@ -27,6 +33,7 @@ export interface Store {
 
 const REC = 'recordings';
 const SET = 'settings';
+const SWIMS = 'workouts';
 const BACKUP = 'swim-pacer-backup';
 
 function ask<T>(request: IDBRequest<T>): Promise<T> {
@@ -59,12 +66,16 @@ const content = (l: Labels) => JSON.stringify([l.poolLength, l.note, l.addedStro
   l.sections.map((s) => [s.start, s.end, s.kind, s.lengths, s.note])]);
 
 export async function openStore(name = 'swim-pacer'): Promise<Store> {
-  const opening = indexedDB.open(name, 1);
-  opening.onupgradeneeded = () => {
-    opening.result.createObjectStore(REC, { keyPath: 'id' });
-    opening.result.createObjectStore(SET);
+  const opening = indexedDB.open(name, 2);
+  opening.onupgradeneeded = ({ oldVersion }) => {
+    if (oldVersion < 1) {
+      opening.result.createObjectStore(REC, { keyPath: 'id' });
+      opening.result.createObjectStore(SET);
+    }
+    opening.result.createObjectStore(SWIMS, { keyPath: 'id' });
   };
   const db = await ask(opening);
+  db.onversionchange = () => db.close(); // lets a newer version of the app in another tab go on
 
   /** Runs steps in one transaction and waits until it is on disk. */
   function write(table: string, steps: (s: IDBObjectStore) => void | Promise<void>): Promise<void> {
@@ -103,11 +114,15 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
     },
     saveLabels: (id, labels) => change([id], { labels }),
     setDate: (ids, date) => change(ids, { date, dateEstimated: false }),
+    setWatch: (id, watch, date) => change([id], { watch, ...(date ? { date, dateEstimated: false } : {}) }),
     remove: (id) => write(REC, (s) => void s.delete(id)),
+    workouts: () => ask<Workout[]>(table(SWIMS).getAll()),
+    putWorkout: (w) => write(SWIMS, (s) => void s.put(w)),
+    removeWorkout: (id) => write(SWIMS, (s) => void s.delete(id)),
     settings: async () => ({ ...DEFAULT_SETTINGS, ...(await ask(table(SET).get('all'))) }),
     saveSettings: (settings) => write(SET, (s) => void s.put(settings, 'all')),
     exportAll: async () =>
-      JSON.stringify({ format: BACKUP, version: 1, recordings: await list(), settings: await store.settings() }),
+      JSON.stringify({ format: BACKUP, version: 1, recordings: await list(), workouts: await store.workouts(), settings: await store.settings() }),
     async importAll(json) {
       const data = JSON.parse(json);
       if (data?.format !== BACKUP || data.version !== 1 || !Array.isArray(data.recordings)) throw new Error('backup');
@@ -118,6 +133,8 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
         parseLog(checked.raw);
         incoming.push({ id: await hash(checked.raw), ...checked });
       }
+      const swims = ((data.workouts ?? []) as unknown[]).map(readWorkout);
+      if (swims.includes(null)) throw new Error('backup');
       const known = new Map((await list()).map((r) => [r.id, r]));
       const result: Imported = { added: 0, restored: 0, kept: 0 };
       const changed: StoredRecording[] = [];
@@ -126,14 +143,24 @@ export async function openStore(name = 'swim-pacer'): Promise<Store> {
         if (!own) {
           result.added++;
           changed.push(r);
-        } else if (content(own.labels) !== content(r.labels)) {
-          if (untouched(own)) {
-            result.restored++;
-            changed.push({ ...own, labels: r.labels, ...(own.dateEstimated ? { date: r.date, dateEstimated: r.dateEstimated } : {}) });
-          } else result.kept++;
+          continue;
         }
+        const other = content(own.labels) !== content(r.labels);
+        const labels = other && untouched(own);
+        const watch = !own.watch && !!r.watch;
+        if (labels || watch) {
+          result.restored++;
+          changed.push({
+            ...own, ...(labels ? { labels: r.labels } : {}), ...(watch ? { watch: r.watch } : {}),
+            ...(own.dateEstimated ? { date: r.date, dateEstimated: r.dateEstimated } : {}),
+          });
+        } else if (other) result.kept++;
       }
       await write(REC, (s) => changed.forEach((r) => s.put(r)));
+      const have = new Set((await store.workouts()).map((w) => w.id));
+      const missing = swims.filter((w): w is Workout => !!w && !have.has(w.id));
+      await write(SWIMS, (s) => missing.forEach((w) => s.put(w)));
+      result.added += missing.length;
       const [own, saved] = [await store.settings(), readSettings(data.settings)];
       await store.saveSettings({ ...own, target: own.target ?? saved.target, tracks: own.tracks.length ? own.tracks : saved.tracks });
       return result;

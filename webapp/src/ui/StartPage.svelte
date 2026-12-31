@@ -17,6 +17,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     distancePerStroke: { name: 'Weg pro Zug in Metern', text: (x) => fmtNumber(x, 2) },
     pace100: { name: 'Tempo pro 100 m', text: fmtDuration },
     swolf: { name: 'SWOLF', text: (x) => fmtNumber(x) },
+    pulse: { name: 'Puls im Schnitt', text: (x) => fmtNumber(x) },
   };
   let kpi = $state<TrendKpi>('spm');
 
@@ -85,6 +86,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <div class="row wrap">
         <button class="primary" onclick={() => (app.stickOpen = true)}>Vom Stick laden</button>
         <OpenFile />
+        <button onclick={() => (app.googleOpen = true)}>Von Google holen</button>
       </div>
       <p class="mut">Du kannst Dateien auch einfach in das Fenster ziehen.</p>
     </div>
@@ -116,7 +118,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       {#each latest as e (e.id)}
         <button class="plain line" onclick={() => app.go(e.id)}>
           <span><b>{e.title}</b><span class="mut">{fmtDate(e.date, app.now)}{e.dateEstimated ? ' (geschätzt)' : ''}</span></span>
-          <span class="right"><b>{fmtDuration(e.duration)}</b><span class="mut">{fmtNumber(e.kpis.spm)}/min</span></span>
+          <span class="right"><b>{fmtDuration(e.duration)}</b><span class="mut">{e.kpis.spm === null && e.pulse ? `Puls ${fmtNumber(e.pulse.mean)}` : `${fmtNumber(e.kpis.spm)}/min`}</span></span>
         </button>
       {/each}
     </div>

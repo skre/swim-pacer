@@ -7,6 +7,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import { renderPicture } from '../draw/report';
   import { sectionsCsv } from '../lib/exportCsv';
   import { makeShare } from '../lib/shareFile';
+  import { pulseOf } from '../lib/watch';
   import Modal from './Modal.svelte';
   import { reportData } from './reportData';
   import { app, type Open } from './state.svelte';
@@ -14,6 +15,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   let { open }: { open: Open } = $props();
   let menu = $state(false);
   let sharing = $state(false);
+  let withPulse = $state(false);
   let root: HTMLElement;
 
   function pdf() {
@@ -29,9 +31,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
   }
   function table() {
     menu = false;
-    save(sectionsCsv(app.labels.sections, app.strokes, app.labels.poolLength), `${open.title}.csv`, 'text/csv;charset=utf-8');
+    save(sectionsCsv(app.labels.sections, app.strokes, app.labels.poolLength, open.rec.watch && ((s) => pulseOf(open.rec.watch, [s]))), `${open.title}.csv`, 'text/csv;charset=utf-8');
   }
-  const shareFile = () => new File([makeShare(app.snapshot)], `${open.title}.swimpacer.json`, { type: 'application/json' });
+  const shareFile = () => new File([makeShare(app.snapshot, withPulse)], `${open.title}.swimpacer.json`, { type: 'application/json' });
   async function send() {
     try {
       await navigator.share({ files: [shareFile()], title: open.title });
@@ -57,10 +59,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
     </div>
   {/if}
 </div>
-<button class="primary" onclick={() => (sharing = true)}>Teilen</button>
+<button class="primary" onclick={() => { withPulse = false; sharing = true; }}>Teilen</button>
 {#if sharing}
   <Modal title="{open.title} teilen" onclose={() => (sharing = false)}>
     <p>Die Datei enthält die Messwerte, das Datum, deine Abschnitte und Notizen dieser einen Aufnahme. Wer sie bekommt, öffnet sie in der App mit „Datei öffnen“.</p>
+    {#if open.rec.watch}<label><input type="checkbox" bind:checked={withPulse} /> Auch meinen Puls und die Daten der Uhr mitgeben</label>{/if}
     <div class="actions">
       <button onclick={() => (sharing = false)}>Abbrechen</button>
       <button class={{ primary: !canShare(shareFile()) }} onclick={keep}>Datei speichern</button>
@@ -70,6 +73,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 {/if}
 
 <style>
+  label { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
   .root { position: relative; }
   .menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; width: 290px; background: var(--card); border-radius: 14px; padding: 6px; box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(10 15 25 / 20%); }
   .menu button { display: block; width: 100%; padding: 10px 12px; border-radius: 9px; }

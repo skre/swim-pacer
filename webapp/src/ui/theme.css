@@ -3,14 +3,14 @@
 :root {
   color-scheme: light dark;
   --bg: #f4f5f7; --card: #fff; --ink: #16181d; --mut: #5d6470; --line: #e4e7ec; --field: #8b929e;
-  --acc: #0b63ce; --on-acc: #fff; --soft: #e8f1fd; --bad: #b3261e;
+  --acc: #0b63ce; --on-acc: #fff; --soft: #e8f1fd; --bad: #b3261e; --pulse: #c2255c;
   --k-schwimmen: #0b63ce; --k-kraul: #0b63ce; --k-ruecken: #0a7565; --k-brust: #7a4fc4; --k-delfin: #a34d12;
   --k-lagen: #a62a66; --k-beine: #5c6812; --k-technik: #35607f; --k-pause: #6b7280; --k-wende: #474f5c; --k-sonstiges: #6b7280;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #111317; --card: #1b1e24; --ink: #f1f3f6; --mut: #a0a7b4; --line: #2c313a; --field: #747c89;
-    --acc: #6aa9ff; --on-acc: #0c1420; --soft: #1d2e47; --bad: #ff8a80;
+    --acc: #6aa9ff; --on-acc: #0c1420; --soft: #1d2e47; --bad: #ff8a80; --pulse: #ff8fb1;
     --k-schwimmen: #6aa9ff; --k-kraul: #6aa9ff; --k-ruecken: #4fc9b4; --k-brust: #b79bf0; --k-delfin: #f0a06a;
     --k-lagen: #f08db9; --k-beine: #b9c95a; --k-technik: #8fbcd9; --k-pause: #9aa2ae; --k-wende: #b9c0ca; --k-sonstiges: #9aa2ae;
   }

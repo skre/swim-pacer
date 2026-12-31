@@ -1,0 +1,154 @@
+// SPDX-FileCopyrightText: 2026 Stefan Kremer
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+
+const LAPS = join(import.meta.dirname, '../fixtures/swim_001_25m.csv'); // swims at 3-23, 28-48, 53-73, 78-98 s
+const START = Date.parse('2026-08-26T16:00:00Z');
+const at = (s: number) => new Date(START + s * 1000).toISOString();
+const list = (page: Page) => page.getByRole('navigation', { name: 'Aufnahmen' });
+const tile = (page: Page, name: string) => page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) }).locator('strong');
+
+/** Google's sign-in script and Health API with one swim of 10 minutes and a bike ride. */
+async function google(page: Page, { denied = false, status = 200 } = {}) {
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: `
+    window.google = { accounts: { oauth2: {
+      initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => {
+        if (o.client_id !== 'test-client') throw new Error('client id');
+        o.callback(${denied ? "{ error: 'access_denied' }" : "{ access_token: 'secret-token', expires_in: 3599 }"});
+      }) }),
+      hasGrantedAllScopes: () => true } } };` }));
+  const dataSource = { platform: 'FITBIT', device: { displayName: 'Fitbit Air' } };
+  await page.route('https://health.googleapis.com/**', (r) => {
+    const url = r.request().url();
+    if (status !== 200) return r.fulfill({ status, json: {}, headers: { 'access-control-allow-origin': '*' } });
+    const exercise = (exerciseType: string, id: string) => ({ name: `users/1/dataTypes/exercise/dataPoints/${id}`, dataSource,
+      exercise: { exerciseType, interval: { startTime: at(0), endTime: at(600) }, metricsSummary: {} } });
+    // Resting 100, swimming 150
+    const lengths = [[40, 75], [120, 160], [203, 223], [228, 248], [253, 273], [278, 298], [400, 450]];
+    const dataPoints = url.includes('/exercise/') ? [exercise('SWIMMING_OPEN_WATER', 'a1'), exercise('BIKING', 'b2')]
+      : url.includes('/heart-rate/') ? Array.from({ length: 600 }, (_, s) => ({ dataSource, heartRate: { beatsPerMinute: lengths.some(([a, b]) => s >= a && s < b) ? '150' : '100', sampleTime: { physicalTime: at(s) } } }))
+        : lengths.map(([a, b]) => ({ dataSource, swimLengthsData: { interval: { startTime: at(a), endTime: at(b) }, strokeCount: '12' } }));
+    return r.fulfill({ json: { dataPoints }, headers: { 'access-control-allow-origin': '*' } });
+  });
+}
+async function fetchSwims(page: Page) {
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Schwimmtrainings von Google' });
+  await dialog.getByRole('button', { name: 'Mit Google verbinden' }).click();
+  await expect(dialog).toContainText('1 neues Schwimmtraining');
+  await dialog.getByLabel('Schwimmart').selectOption('Brust');
+  await dialog.getByRole('button', { name: '1 holen' }).click();
+  await expect(dialog).toHaveCount(0);
+}
+async function attach(page: Page) {
+  await page.getByTestId('file-input').setInputFiles(LAPS);
+  await list(page).getByRole('button', { name: /Aufnahme 1/ }).click();
+  await page.getByRole('button', { name: 'Puls hinzufügen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+}
+
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (e) => { throw e; });
+  page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) throw new Error(m.text()); });
+});
+
+test('Google is not contacted before the user connects', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (!/^(http:\/\/localhost:4174|blob:|data:)/.test(r.url())) outside.push(r.url()); });
+  await google(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  await expect(page.getByRole('dialog')).toContainText('Die App darf nur lesen');
+  expect(outside).toEqual([]);
+});
+
+test('swims are fetched once, shown with their heart rate and kept', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await expect(tile(page, 'Bahnen laut Uhr')).toHaveText('7');
+  await expect(tile(page, 'Puls im Schnitt')).toContainText('150');
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('secret-token');
+  await expect(page.getByRole('cell', { name: 'Brust' })).toHaveCount(7);
+  await page.getByLabel('Schwimmart').selectOption('Kraul');
+  await page.waitForTimeout(200);
+  await page.reload();
+  await expect(page.getByRole('cell', { name: 'Kraul' })).toHaveCount(7);
+  await expect(page.getByRole('heading', { name: 'Freiwasser um 18:00' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  await page.getByRole('button', { name: 'Mit Google verbinden' }).click();
+  await expect(page.getByRole('dialog')).toContainText('schon in der App');
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByRole('button', { name: 'Aus der App löschen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Aus der App löschen' }).click();
+  await expect(list(page).getByRole('button', { name: /Freiwasser/ })).toHaveCount(0);
+});
+
+test('heart rate is lined up with a recording, can be moved and is kept', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await attach(page);
+  const slider = page.getByRole('slider', { name: 'Beginn der Aufnahme im Training' });
+  await expect(page.getByRole('status')).toContainText('nach den Pausen ausgerichtet');
+  expect(Math.abs(Number(await slider.inputValue()) - 200)).toBeLessThanOrEqual(1);
+  await expect(page.getByRole('main')).toContainText('Mittwoch, 26. August');
+  await expect(tile(page, 'Puls')).toContainText(/14\d|150/);
+  await expect(page.getByRole('list', { name: 'Abschnitte' })).toContainText('Puls');
+
+  const track = page.locator('[data-track=pulse]');
+  await track.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const box = (await track.boundingBox())!;
+  await page.mouse.move(box.x + 300, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 40, { steps: 4 });
+  await page.mouse.up();
+  const moved = 200 + (100 / box.width) * 60; // the visible minute; to the left means later in the training
+  expect(Math.abs(Number(await slider.inputValue()) - moved)).toBeLessThanOrEqual(2);
+  await expect(page.locator('.cursor')).toHaveCount(0);
+  await slider.press('ArrowRight');
+  const kept = await slider.inputValue();
+  await page.waitForTimeout(200);
+  await page.reload();
+  expect(await slider.inputValue()).toBe(kept);
+
+  await page.getByRole('button', { name: 'Automatisch anpassen' }).click();
+  await expect.poll(async () => Math.abs(Number(await slider.inputValue()) - 200)).toBeLessThanOrEqual(1);
+  await page.getByRole('button', { name: 'Entfernen', exact: true }).click();
+  await expect(tile(page, 'Puls')).toContainText('ohne Uhr');
+  await expect(track).toHaveCount(0);
+});
+
+test('heart rate leaves the app only when ticked', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await attach(page);
+  for (const tick of [false, true]) {
+    await page.getByRole('button', { name: 'Teilen', exact: true }).click();
+    const box = page.getByRole('checkbox', { name: /Auch meinen Puls/ });
+    await expect(box).not.toBeChecked();
+    if (tick) await box.check();
+    const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: 'Datei speichern' }).click()]);
+    expect(readFileSync(await d.path(), 'utf8').includes('"bpm"')).toBe(tick);
+  }
+});
+
+test('failures are explained and nothing is stored', async ({ page }) => {
+  await google(page, { denied: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  await page.getByRole('button', { name: 'Mit Google verbinden' }).click();
+  await expect(page.getByRole('alert')).toContainText('Testnutzer');
+  await page.unrouteAll();
+  await google(page, { status: 401 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Von Google holen' }).first().click();
+  await page.getByRole('button', { name: 'Mit Google verbinden' }).click();
+  await expect(page.getByRole('alert')).toContainText('abgelaufen');
+  await expect(list(page).getByRole('button')).toHaveCount(0);
+});

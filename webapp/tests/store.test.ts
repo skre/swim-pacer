@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { openStore, type Store } from '../src/adapters/store';
 import { update } from '../src/lib/sections';
+import type { Workout } from '../src/lib/watch';
 
 const HEAD = 't_ms,ax,ay,az,gx,gy,gz,temp_c';
 const log = (x: number, eol = '\n') => `# tag=25m${eol}${HEAD}${eol}` + Array.from({ length: 600 }, (_, i) => `${i * 20},0,0,1,${x},0,0,20`).join(eol);
@@ -118,4 +119,40 @@ test('a deleted section counts as an own label', async () => {
   await store.saveLabels(r.id, { ...r.labels, sections: [] });
   await store.importAll(backup);
   expect((await store.get(r.id))!.labels.sections).toEqual([]);
+});
+
+const swim: Workout = {
+  id: 'uhr-1', start: '2026-08-26T16:00:00.000Z', duration: 600, place: 'open', kind: 'brust', device: 'Fitbit Air', distance: null,
+  pulse: { t: [0, 5], bpm: [100, 120] }, lengths: [],
+};
+
+test('swims of the watch are kept, saved in a backup and restored', async () => {
+  await store.putWorkout(swim);
+  const { recording: r } = await store.add(log(30), 'a.csv', opts);
+  await store.setWatch(r.id, { workout: swim, offset: 12 }, '2026-08-26T16:00:12.000Z');
+  expect(await store.get(r.id)).toMatchObject({ watch: { offset: 12 }, date: '2026-08-26T16:00:12.000Z', dateEstimated: false });
+  const backup = await store.exportAll();
+
+  const fresh = await openStore(`fresh-${n}`);
+  await fresh.add(log(30), 'a.csv', opts); // loaded again before the backup
+  expect(await fresh.importAll(backup)).toEqual({ added: 1, restored: 1, kept: 0 });
+  expect(await fresh.workouts()).toEqual([swim]);
+  expect((await fresh.get(r.id))!.watch).toEqual({ workout: swim, offset: 12 });
+  expect(await fresh.importAll(backup)).toEqual({ added: 0, restored: 0, kept: 0 });
+
+  await store.setWatch(r.id, undefined);
+  expect((await store.get(r.id))!.watch).toBeUndefined();
+  await store.removeWorkout(swim.id);
+  expect(await store.workouts()).toEqual([]);
+});
+
+test('a database of the first version keeps its recordings', async () => {
+  const old = indexedDB.open('old', 1);
+  await new Promise<void>((resolve) => {
+    old.onupgradeneeded = () => { old.result.createObjectStore('recordings', { keyPath: 'id' }).put({ id: 'x', name: 'a' }); old.result.createObjectStore('settings'); };
+    old.onsuccess = () => { old.result.close(); resolve(); };
+  });
+  const s = await openStore('old');
+  expect((await s.list()).map((r) => r.id)).toEqual(['x']);
+  expect(await s.workouts()).toEqual([]);
 });

@@ -12,6 +12,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import SectionEditor from './SectionEditor.svelte';
   import SectionList from './SectionList.svelte';
   import Tracks from './Tracks.svelte';
+  import WatchBar from './WatchBar.svelte';
   import { app, type Open } from './state.svelte';
 
   let { open }: { open: Open } = $props();
@@ -36,6 +37,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <KpiTiles />
     <Overview {open} />
     <Tracks {open} />
+    <WatchBar {open} />
   </main>
   <div class="side">
     <SectionList {open} />

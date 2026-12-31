@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { fmtDuration, fmtNumber } from './format';
+import type { PulseStats } from './watch';
 import type { KpiResult, Kpis, Reason, Target } from './metrics';
 
 const REASON: Record<Reason, string> = {
@@ -11,7 +12,7 @@ const REASON: Record<Reason, string> = {
 export interface Tile { key: string; label: string; value: string; unit: string; help: string }
 
 /** The ten tiles of a recording. */
-export function tilesOf({ values: v, reasons }: KpiResult, target: Target | null): Tile[] {
+export function tilesOf({ values: v, reasons }: KpiResult, target: Target | null, pulse: PulseStats | null): Tile[] {
   const tile = (key: keyof Kpis, label: string, unit: string, help: string, text: (x: number) => string): Tile => {
     const x = v[key];
     const reason = reasons[key];
@@ -31,9 +32,20 @@ export function tilesOf({ values: v, reasons }: KpiResult, target: Target | null
       target ? `Anteil der Zeit mit höchstens ${target.spm + target.tolerance} Zügen pro Minute (Ziel ${target.spm}, Toleranz ${target.tolerance}).`
         : 'Anteil der Zeit, in der deine Zugfrequenz höchstens beim Ziel plus Toleranz lag.', (x) => fmtNumber(x * 100)),
     tile('drift', 'Ermüdung', 'pro min', 'Zugfrequenz im letzten Drittel der Bahnen minus erstes Drittel. Plus heißt: am Ende schneller gezogen.', (x) => (x >= 0.5 ? '+' : '') + fmtNumber(x)),
-    { key: 'pulse', label: 'Puls', value: '–', unit: 'noch ohne Uhr', help: 'Kommt mit der Verbindung zu deiner Uhr in einer späteren Version.' },
+    { key: 'pulse', label: 'Puls', value: fmtNumber(pulse?.mean ?? null), unit: pulse ? `Ø, max. ${fmtNumber(pulse.max)}` : 'ohne Uhr',
+      help: 'Durchschnitt und höchster Wert in den Schwimmabschnitten, gemessen von deiner Uhr oder deinem Band am Handgelenk. „Puls hinzufügen“ holt ihn dazu.' },
   ];
 }
+
+export const GOOGLE_ERROR = {
+  script: 'Die Anmeldung von Google ließ sich nicht laden. Bist du online? Ein Werbeblocker kann sie auch aufhalten.',
+  popup: 'Das Anmeldefenster wurde geschlossen oder vom Browser blockiert. Versuche es noch einmal.',
+  denied: 'Google hat den Zugriff nicht erlaubt. Ist dein Konto im Google-Projekt als Testnutzer eingetragen?',
+  scope: 'Es fehlt eine Erlaubnis. Setze im Fenster von Google beide Häkchen.',
+  expired: 'Die Anmeldung ist abgelaufen. Verbinde dich noch einmal.',
+  network: 'Google ist gerade nicht erreichbar. Bist du online?',
+  api: 'Google hat die Anfrage nicht beantwortet. Versuche es später noch einmal.',
+} as const;
 
 export const LOG_ERROR = {
   empty: 'enthält keine Messwerte', columns: 'ist keine Aufnahme vom Stick', number: 'enthält unlesbare Werte',

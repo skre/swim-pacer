@@ -141,6 +141,20 @@ colour-blind people and always come with a name. Usable by keyboard; contrast WC
   shift that best matches rests and lengths, and the user can drag the heart-rate curve. No good
   match means no automatic shift, and the app says so.
 
+### Proven on 2026-12-31, and what follows from it
+
+- The browser token flow works (Google's own sign-in script, loaded only when the user connects).
+  So does reading `exercise`, `heart-rate` and `swim-lengths-data`.
+- The user's Fitbit Air delivered heart rate for swims every 1 to 3 seconds without a gap, and
+  27 to 72 lengths or parts per swim, but no stroke types. Whether the values are right in water is open.
+- **Added on request:** swims from Google become entries of their own (date, duration, heart-rate
+  curve, the watch's lengths). They count as sessions and swim time in the overview, except when
+  attached to a stick recording, so nothing counts twice. They have no stroke rate.
+- A recording keeps its own copy of the attached swim. Attaching sets the recording's date and time.
+- The client ID comes from `webapp/.env.local` (`VITE_GOOGLE_CLIENT_ID`), which is not committed.
+- Not built yet: taking over the watch's lengths as sections; location and route for open water
+  (scope `googlehealth.location.readonly`), to be asked for per swim and left out when sharing.
+
 ## Limits to state in the app
 
 - The stick holds about 10 minutes in total (1.5 MB at 2.7 kB/s). The app shows how full it was

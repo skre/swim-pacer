@@ -14,8 +14,8 @@ export class ShareError extends Error {
   }
 }
 
-export function makeShare({ name, raw, date, dateEstimated, labels }: StoredRecording): string {
-  return JSON.stringify({ format: FORMAT, version: 1, name, date, dateEstimated, raw, labels });
+export function makeShare({ name, raw, date, dateEstimated, labels, watch }: StoredRecording, withPulse = false): string {
+  return JSON.stringify({ format: FORMAT, version: 1, name, date, dateEstimated, raw, labels, ...(withPulse && watch ? { watch } : {}) });
 }
 
 export function readShare(json: string): Shared {

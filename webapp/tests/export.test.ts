@@ -43,3 +43,16 @@ test('foreign and newer files are refused', () => {
   expect(code(JSON.stringify({ ...JSON.parse(makeShare(rec)), version: 2 }))).toBe('version');
   expect(code(JSON.stringify({ ...JSON.parse(makeShare(rec)), labels: { version: 1 } }))).toBe('format');
 });
+
+test('heart rate is shared only when asked for', () => {
+  const watch = { offset: 5, workout: {
+    id: 'uhr-1', start: '2026-08-26T16:00:00.000Z', duration: 60, place: null, kind: 'brust' as const, device: 'Uhr', distance: null, pulse: { t: [5], bpm: [177] }, lengths: [] } };
+  expect(makeShare({ ...rec, watch })).not.toMatch(/177|watch|uhr-1/);
+  expect(readShare(makeShare({ ...rec, watch }, true)).watch).toEqual(watch);
+});
+
+test('the table has a heart rate column only with a watch', () => {
+  const csv = rows(sectionsCsv([sec({}), sec({ id: 's2', start: 20, end: 25 })], strokes, 25, (s) => (s.start ? null : { mean: 141.6, max: 150 })));
+  expect(csv.map((r) => r[11])).toEqual(['Puls', '142', '', undefined]);
+  expect(csv[0][12]).toBe('Notiz');
+});

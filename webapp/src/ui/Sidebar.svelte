@@ -4,7 +4,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <script lang="ts">
   import { save } from '../adapters/files';
-  import { fmtDate, fmtDuration, fmtNumber } from '../lib/format';
+  import { fmtDate, fmtDuration, fmtNumber, KIND_NAME } from '../lib/format';
   import { arrange } from '../lib/library';
   import OpenFile from './OpenFile.svelte';
   import { app } from './state.svelte';
@@ -21,7 +21,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
   <h1>Swim Pacer</h1>
   <button class="primary" onclick={() => (app.stickOpen = true)}>Vom Stick laden</button>
   <OpenFile main />
-  <button class={['plain item', { on: !app.open }]} aria-current={app.open ? undefined : 'page'} onclick={() => app.go(null)}><b>Übersicht</b></button>
+  <button class="google" onclick={() => (app.googleOpen = true)}>Von Google holen</button>
+  <button class={['plain item', { on: !app.current }]} aria-current={app.current ? undefined : 'page'} onclick={() => app.go(null)}><b>Übersicht</b></button>
   <nav aria-label="Aufnahmen">
     {#if app.entries.length}
       <div class="row spread head">
@@ -34,10 +35,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
     {#each groups as group (group.heading)}
       {#if group.heading}<div class="mut day">{group.heading}</div>{/if}
       {#each group.entries as e (e.id)}
-        {const on = $derived(app.open?.rec.id === e.id)}
+        {const on = $derived(app.current === e.id)}
         <button class={['plain item', { on }]} aria-current={on ? 'page' : undefined} onclick={() => app.go(e.id)}>
           <b>{e.title}</b>
-          <span class="mut">{pool(e.tag)}, {fmtDuration(e.duration)}{e.kpis.spm === null ? '' : `, ${fmtNumber(e.kpis.spm)}/min`}</span>
+          <span class="mut">{e.watch ? KIND_NAME[e.style!] : pool(e.tag)}, {fmtDuration(e.duration)}{e.kpis.spm === null ? '' : `, ${fmtNumber(e.kpis.spm)}/min`}{e.pulse ? `, Puls ${fmtNumber(e.pulse.mean)}` : ''}</span>
           {#if e.dateEstimated}<span class="mut">Datum geschätzt</span>{/if}
           {#if !group.heading}<span class="mut">{fmtDate(e.date, app.now)}</span>{/if}
         </button>
@@ -56,6 +57,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   aside { padding: 22px 14px; border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   h1 { font-size: 17px; letter-spacing: -0.01em; margin: 0 10px 20px; }
   aside > .primary { margin-bottom: 8px; }
+  .google { margin-top: 8px; }
   .item { display: block; width: 100%; padding: 10px 12px; margin-top: 4px; border-radius: 10px; }
   .item:hover { background: var(--line); }
   .item.on { background: var(--soft); }

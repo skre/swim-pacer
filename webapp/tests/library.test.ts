@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, test } from 'vitest';
-import { arrange, overview, titleOf, toEntry, trend, type Entry } from '../src/lib/library';
+import { arrange, overview, titleOf, toEntry, trend, workoutEntry, type Entry } from '../src/lib/library';
 import { kpis } from '../src/lib/metrics';
 import { parseLog } from '../src/lib/log';
 import { detect } from '../src/lib/detect';
 import { propose } from '../src/lib/sections';
+import type { Workout } from '../src/lib/watch';
 
 const now = new Date(2026, 11, 31, 8);
 const none = kpis([], [], 25, null).values;
@@ -13,7 +14,7 @@ const none = kpis([], [], 25, null).values;
 function entry(name: string, date: Date, time = 20, strokes = 14, duration = time): Entry {
   const kpi = kpis([{ id: 's1', start: 0, end: time, kind: 'kraul', lengths: 1, note: '', source: 'proposed' }],
     Array.from({ length: strokes }, (_, i) => ((i + 0.5) * time) / strokes), 25, null).values;
-  return { id: `${name}${+date}`, name, title: titleOf(name), date, dateEstimated: false, transferId: '', duration, tag: '25m', kpis: kpi, lengths: 1 };
+  return { id: `${name}${+date}`, name, title: titleOf(name), date, dateEstimated: false, transferId: '', duration, tag: '25m', kpis: kpi, lengths: 1, watch: false, counted: true, pulse: null };
 }
 const names = (groups: ReturnType<typeof arrange>) => groups.map((g) => [g.heading, g.entries.map((e) => e.title)]);
 
@@ -82,4 +83,24 @@ test('an entry is computed from the stored recording', () => {
   expect(e).toMatchObject({ title: 'Aufnahme 4', duration: 20, tag: '25m', lengths: 1, dateEstimated: true });
   expect(e.kpis.distance).toBe(25);
   expect(e.kpis.spm).toBeGreaterThan(38);
+});
+
+describe('swims of the watch', () => {
+  const swim: Workout = {
+    id: 'uhr-1', start: new Date(2026, 11, 30, 18, 5).toISOString(), duration: 600, place: 'open', kind: 'brust', device: 'Uhr', distance: 900,
+    pulse: { t: [0, 300, 599], bpm: [100, 140, 150] }, lengths: [],
+  };
+  test('are entries with time and heart rate, but without anything the watch does not know', () => {
+    const e = workoutEntry(swim, false);
+    expect(e).toMatchObject({ id: 'uhr-1', title: 'Freiwasser um 18:05', duration: 600, watch: true, counted: true, pulse: { mean: 130, max: 150 } });
+    expect(e.kpis).toMatchObject({ swimTime: 600, spm: null, distance: null, pace100: null });
+    const lengths = [{ start: 0, end: 100, kind: 'kraul' as const, strokes: 0 }, { start: 200, end: 350, kind: 'kraul' as const, strokes: 0 }];
+    expect(workoutEntry({ ...swim, lengths }, false)).toMatchObject({ kpis: { swimTime: 250 }, pulse: { mean: 120, max: 140 } }); // rests do not count
+  });
+  test('add swim time without thinning the stroke rate, and count once when attached', () => {
+    const stick = entry('a.csv', now, 60, 40);
+    expect(overview([stick, workoutEntry(swim, false)], 'all', now)).toMatchObject({ sessions: 2, swimTime: 660, spm: 40, distance: 25, pulse: 130 });
+    expect(overview([stick, workoutEntry(swim, true)], 'all', now)).toMatchObject({ sessions: 1, swimTime: 60, pulse: null });
+    expect(trend([stick, workoutEntry(swim, false)], 'pulse', 'all', now).map((p) => p.value)).toEqual([130]);
+  });
 });

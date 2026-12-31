@@ -4,18 +4,19 @@
 /** Canvas drawing without any state of its own; used on the screen and for the report. */
 import { fmtDuration, KIND_NAME } from '../lib/format';
 import type { Kind, Section } from '../lib/sections';
+import type { Pulse } from '../lib/watch';
 import { ticks, toX, type Win } from './scale';
 
 export const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
 export type Ctx = CanvasRenderingContext2D;
 
-export interface Palette { ink: string; mut: string; line: string; card: string; acc: string; soft: string; rate: string; kind: (k: Kind) => string }
+export interface Palette { ink: string; mut: string; line: string; card: string; acc: string; soft: string; rate: string; pulse: string; kind: (k: Kind) => string }
 
 /** Colours of the current theme. */
 export function themePalette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(`--${name}`).trim();
-  return { ink: v('ink'), mut: v('mut'), line: v('line'), card: v('card'), acc: v('acc'), soft: v('soft'), rate: v('k-ruecken'), kind: (k) => v(`k-${k}`) };
+  return { ink: v('ink'), mut: v('mut'), line: v('line'), card: v('card'), acc: v('acc'), soft: v('soft'), rate: v('k-ruecken'), pulse: v('pulse'), kind: (k) => v(`k-${k}`) };
 }
 
 const PAPER: Record<Kind, string> = {
@@ -24,7 +25,7 @@ const PAPER: Record<Kind, string> = {
 };
 /** Always light: for paper and pictures. */
 export const PAPER_PALETTE: Palette = {
-  ink: '#16181d', mut: '#5d6470', line: '#e4e7ec', card: '#fff', acc: '#0b63ce', soft: '#e8f1fd', rate: '#0a7565', kind: (k) => PAPER[k],
+  ink: '#16181d', mut: '#5d6470', line: '#e4e7ec', card: '#fff', acc: '#0b63ce', soft: '#e8f1fd', rate: '#0a7565', pulse: '#c2255c', kind: (k) => PAPER[k],
 };
 
 /** Largest absolute value, at least `least`. */
@@ -109,6 +110,38 @@ export function drawRuns(c: Ctx, runs: { t: number; spm: number }[][], win: Win,
   c.font = `11px ${FONT}`;
   c.fillStyle = p.mut;
   for (const v of [30, 40, 50, 60, 80, 100]) if (v > lo + 2 && v < hi - 2 && (v <= 60 || hi > 85)) c.fillText(String(v), 2, Y(v) + 4);
+}
+
+const PULSE_GAP_S = 15;
+/** offset: the second of the pulse's own time at which win's time is 0. Always scaled to the whole curve. */
+export function drawPulse(c: Ctx, { t, bpm }: Pulse, offset: number, win: Win, w: number, h: number, p: Palette) {
+  if (!t.length) return;
+  const lo = bpm.reduce((a, b) => Math.min(a, b)) - 5;
+  const hi = bpm.reduce((a, b) => Math.max(a, b)) + 5;
+  const Y = (v: number) => h - 4 - ((v - lo) / (hi - lo)) * (h - 8);
+  const step = [10, 20, 40, 80].find((s) => ((hi - lo) / s) * 24 < h) ?? 80;
+  c.font = `11px ${FONT}`;
+  const lines: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v < hi; v += step) lines.push(v);
+  c.fillStyle = p.line;
+  for (const v of lines) c.fillRect(0, Y(v), w, 1);
+  c.strokeStyle = p.pulse;
+  c.lineWidth = 2;
+  c.lineJoin = 'round';
+  c.beginPath();
+  for (let i = 0; i < t.length; i++) {
+    const x = toX(t[i] - offset, win, w);
+    if (i && t[i] - t[i - 1] <= PULSE_GAP_S) c.lineTo(x, Y(bpm[i]));
+    else c.moveTo(x, Y(bpm[i]));
+  }
+  c.stroke();
+  for (const v of lines) {
+    const y = Math.min(h - 2, Math.max(10, Y(v) + 4));
+    c.fillStyle = p.card;
+    c.fillRect(0, y - 10, 25, 13);
+    c.fillStyle = p.mut;
+    c.fillText(String(v), 2, y);
+  }
 }
 
 export function drawAxis(c: Ctx, win: Win, w: number, y: number, p: Palette) {

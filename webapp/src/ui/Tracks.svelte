@@ -4,10 +4,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <script lang="ts">
   import { pan, toT, toX, zoomAt } from '../draw/scale';
-  import { drawAxis, drawRuns, drawSeries, drawStrokes, reach, shade, type Ctx, type Palette } from '../draw/tracks';
+  import { drawAxis, drawBand, drawPulse, drawRuns, drawSeries, drawStrokes, reach, shade, type Ctx, type Palette } from '../draw/tracks';
   import { fmtNumber, KIND_NAME } from '../lib/format';
   import { strokeRate } from '../lib/metrics';
   import { moveEdge, strokesOf, toggleStroke, type Labels } from '../lib/sections';
+  import { kindOf } from '../lib/watch';
   import { TRACKS, trackList } from './trackList';
   import Canvas from './Canvas.svelte';
   import CompareLengths from './CompareLengths.svelte';
@@ -26,7 +27,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   const runs = $derived(strokeRate(app.strokes, app.labels.sections));
   const chosen = $derived(app.labels.sections.find((s) => s.id === app.selected));
   const tracks = $derived(trackList(app.settings.tracks));
-  const visible = $derived(tracks.filter((t) => t.visible).map((t) => TRACKS[t.id]));
+  const visible = $derived(tracks.filter((t) => t.visible && (!TRACKS[t.id].watch || open.rec.watch)).map((t) => TRACKS[t.id]));
   const pos = (t: number) => toX(t, app.win, 100);
   const inView = (t: number) => t >= app.win.from && t <= app.win.to;
   /** Every stroke that can be removed or restored. */
@@ -38,6 +39,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
     return (c: Ctx, w: number, h: number, p: Palette) => {
       if (chosen) shade(c, [chosen], app.win, w, h, p, () => 0.12);
       if (id === 'spm') return drawRuns(c, runs, app.win, w, h, p, app.settings.target);
+      const { watch } = open.rec;
+      if (id === 'pulse') return drawPulse(c, watch!.workout.pulse, watch!.offset, app.win, w, h, p);
+      if (id === 'watch') {
+        return drawBand(c, watch!.workout.lengths.map((l, i) => ({ id: `s${i}`, start: l.start - watch!.offset, end: l.end - watch!.offset, kind: kindOf(watch!.workout, l), lengths: 1, note: '', source: 'watch' })), app.win, w, h - 4, p);
+      }
       const track = TRACKS[id];
       const y = id === 'roll' ? det.filtered : track.values!(log);
       const top = track.symmetric ? reach(y, 60) : Math.max(...range(y));
@@ -52,7 +58,26 @@ SPDX-License-Identifier: GPL-3.0-or-later
   }
 
   const timeAt = (e: MouseEvent) => toT(e.clientX - area!.getBoundingClientRect().left, app.win, width);
+  /** Dragging a track of the watch shifts it against the recording. */
+  let grab: { x: number; offset: number } | null = null;
+  let dragged = false;
+  function watchDown(e: PointerEvent) {
+    grab = { x: e.clientX, offset: open.rec.watch!.offset };
+    dragged = false;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function watchMove(e: PointerEvent) {
+    if (!grab || (!dragged && Math.abs(e.clientX - grab.x) < 4)) return;
+    dragged = true;
+    app.moveWatch(grab.offset - ((e.clientX - grab.x) / width) * (app.win.to - app.win.from), false);
+  }
+  function watchUp() {
+    if (grab && dragged) app.moveWatch(open.rec.watch!.offset);
+    grab = null;
+  }
+
   function click(e: MouseEvent) {
+    if (dragged) { dragged = false; return; }
     const t = timeAt(e);
     if (correcting) return app.edit(toggleStroke(app.labels, det, Math.round(t * 1000) / 1000));
     app.cursor = t;
@@ -123,7 +148,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <div class="choose">
         {#each tracks as t, i (t.id)}
           <div class="row">
-            <label class="row"><input type="checkbox" checked={t.visible} onchange={() => toggle(t.id)} />{TRACKS[t.id].name}</label>
+            <label class="row"><input type="checkbox" checked={t.visible} onchange={() => toggle(t.id)} />{TRACKS[t.id].name}{TRACKS[t.id].watch && !open.rec.watch ? ' (nur mit Uhr)' : ''}</label>
             <button class="small" disabled={!i} aria-label="{TRACKS[t.id].name} nach oben" onclick={() => shift(i, -1)}>↑</button>
             <button class="small" disabled={i === tracks.length - 1} aria-label="{TRACKS[t.id].name} nach unten" onclick={() => shift(i, 1)}>↓</button>
           </div>
@@ -150,7 +175,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <div class={['plots', { correcting }]} onclick={click}>
           {#each visible as t (t.id)}
-            <div class="plot" style:height="{t.height}px">
+            <!-- The slider under the tracks does the same by keyboard. -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div class={['plot', { movable: t.watch }]} style:height="{t.height}px" data-track={t.id}
+              onpointerdown={t.watch ? watchDown : null} onpointermove={t.watch ? watchMove : null} onpointerup={t.watch ? watchUp : null} onpointercancel={t.watch ? watchUp : null}>
               <Canvas height={t.height} draw={drawTrack(t.id)} label={t.id === 'roll' ? `Kopfrollen, ${app.strokes.length} Züge` : t.name} />
               {#if t.id === 'roll'}
                 {#each marks as m (m.t)}
@@ -192,6 +220,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   .block.on { box-shadow: inset 0 0 0 2px var(--ink); }
   .plot { position: relative; margin-bottom: 9px; box-sizing: content-box; border-bottom: 1px solid var(--line); }
   .plots { cursor: pointer; }
+  .movable { cursor: ew-resize; touch-action: none; }
   .plots.correcting { cursor: crosshair; }
   .mark { position: absolute; top: 50%; translate: -50% -50%; width: 18px; height: 34px; padding: 0; border-radius: 9px; background: var(--acc); opacity: 0.85; box-shadow: 0 0 0 2px var(--card); }
   .mark.gone { background: var(--card); box-shadow: inset 0 0 0 2px var(--field); }
