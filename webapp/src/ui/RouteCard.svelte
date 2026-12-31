@@ -24,7 +24,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       await connect(true);
       await app.changeWorkout(w, { route: await loadRoute(w) });
     } catch (e) {
-      error = e instanceof GoogleError ? GOOGLE_ERROR[e.code] : 'Die Route konnte nicht gespeichert werden. Ist der Speicher voll?';
+      error = e instanceof GoogleError ? `${GOOGLE_ERROR[e.code]} ${e.detail}` : 'Die Route konnte nicht gespeichert werden. Ist der Speicher voll?';
     }
     busy = false;
   }

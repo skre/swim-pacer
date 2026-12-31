@@ -43,6 +43,7 @@ export const GOOGLE_ERROR = {
   popup: 'Das Anmeldefenster wurde geschlossen oder vom Browser blockiert. Versuche es noch einmal.',
   denied: 'Google hat den Zugriff nicht erlaubt. Ist dein Konto im Google-Projekt als Testnutzer eingetragen?',
   scope: 'Es fehlt eine Erlaubnis. Setze im Fenster von Google alle Häkchen.',
+  refused: 'Google hat die Route abgelehnt. Google meldet dazu:',
   route: 'Google hat zu diesem Training keine Route geliefert. Wahrscheinlich wurde kein GPS aufgezeichnet.',
   expired: 'Die Anmeldung ist abgelaufen. Verbinde dich noch einmal.',
   network: 'Google ist gerade nicht erreichbar. Bist du online?',

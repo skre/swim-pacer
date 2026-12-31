@@ -19,7 +19,8 @@ const SCOPES = [`${SCOPE}health_metrics_and_measurements.readonly`, `${SCOPE}act
 const PLACE_SCOPE = `${SCOPE}location.readonly`;
 
 export class GoogleError extends Error {
-  constructor(readonly code: keyof typeof GOOGLE_ERROR) {
+  /** detail: what Google itself says */
+  constructor(readonly code: keyof typeof GOOGLE_ERROR, readonly detail = '') {
     super(code);
     this.name = 'GoogleError';
   }
@@ -122,8 +123,8 @@ export async function loadSwim({ point }: Found, parts: Parts): Promise<Workout>
 export async function loadRoute(w: Workout): Promise<Route> {
   const answer = await ask(`exercise/dataPoints/${encodeURIComponent(w.id.slice(ID_PREFIX.length))}:exportExerciseTcx`);
   if (answer.status >= 500) throw new GoogleError('api');
-  if (!answer.ok) console.warn('Google route:', answer.status);
-  const { tcxData = '' } = answer.ok ? ((await answer.json()) as { tcxData?: string }) : {};
+  const { tcxData = '', error } = (await answer.json().catch(() => ({}))) as { tcxData?: string; error?: { message?: string } };
+  if (!answer.ok) throw new GoogleError('refused', `${answer.status}: ${error?.message ?? 'ohne Begründung'}`);
   const route = parseTcx(tcxData, w.start);
   if (!route) throw new GoogleError('route');
   return route;

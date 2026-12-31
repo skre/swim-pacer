@@ -11,7 +11,7 @@ const list = (page: Page) => page.getByRole('navigation', { name: 'Aufnahmen' })
 const tile = (page: Page, name: string) => page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) }).locator('strong');
 
 /** Google's sign-in script and Health API with one swim of 10 minutes and a bike ride. */
-async function google(page: Page, { denied = false, status = 200, tcx = '' } = {}) {
+async function google(page: Page, { denied = false, status = 200, tcx = '', routeError = '' } = {}) {
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: `
     window.google = { accounts: { oauth2: {
       initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => {
@@ -23,6 +23,7 @@ async function google(page: Page, { denied = false, status = 200, tcx = '' } = {
   const dataSource = { platform: 'FITBIT', device: { displayName: 'Fitbit Air' } };
   await page.route('https://health.googleapis.com/**', (r) => {
     const url = r.request().url();
+    if (url.includes('exportExerciseTcx') && routeError) return r.fulfill({ status: 400, json: { error: { message: routeError } }, headers: { 'access-control-allow-origin': '*' } });
     if (url.includes('exportExerciseTcx')) {
       // Like the real one: the download variant may not be read by a page.
       return url.includes('alt=media') ? r.abort() : r.fulfill({ json: { tcxData: tcx }, headers: { 'access-control-allow-origin': '*' } });
@@ -238,4 +239,14 @@ test('the user chooses period, swims and what to fetch', async ({ page }) => {
   await expect(tile(page, 'Puls im Schnitt')).toContainText('150');
   await expect(tile(page, 'Strecke laut GPS')).toContainText(/5[89]\d/);
   await expect(page.getByLabel('Schwimmart')).toHaveValue('brust');
+});
+
+test('a refused route is not taken for missing GPS', async ({ page }) => {
+  await google(page, { routeError: 'Made-up reason.' });
+  await page.goto('/');
+  await fetchSwims(page);
+  await list(page).getByRole('button', { name: /Freiwasser um 18:00/ }).click();
+  await page.getByRole('button', { name: 'Route von Google holen' }).click();
+  await expect(page.getByRole('alert')).toContainText('abgelehnt');
+  await expect(page.getByRole('alert')).toContainText('400: Made-up reason.');
 });

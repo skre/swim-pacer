@@ -74,7 +74,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         try {
           swim.route = await loadRoute(swim);
         } catch (e) {
-          if (!(e instanceof GoogleError && e.code === 'route')) throw e;
+          if (!(e instanceof GoogleError && (e.code === 'route' || e.code === 'refused'))) throw e;
           noRoute++;
         }
       }
@@ -85,7 +85,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       chosen = rest;
     }
     if (closed) return;
-    app.say(`${n === 1 ? '1 Schwimmtraining' : `${n} Schwimmtrainings`} geholt.${noRoute ? ` Bei ${noRoute} davon gab es keine Route.` : ''}`);
+    app.say(`${n === 1 ? '1 Schwimmtraining' : `${n} Schwimmtrainings`} geholt.${noRoute ? ` Bei ${noRoute} davon kam keine Route.` : ''}`);
     close();
   }, 'choose');
   function toggle(id: string) {
