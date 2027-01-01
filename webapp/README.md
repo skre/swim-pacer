@@ -21,7 +21,11 @@ Design: `docs/superpowers/specs/2026-12-31-webapp-design.md`.
 „Von Google holen“ liest die Schwimmtrainings deiner Uhr oder deines Bands mit Puls und Bahnen. Sie
 stehen danach als eigene Einträge in der Liste. Bei einer Aufnahme vom Stick holt „Uhr oder Route hinzufügen“ das
 passende Training dazu; der Regler darunter schiebt beides übereinander. Die Anmeldung gilt etwa eine
-Stunde. Beim Teilen bleibt der Puls weg, solange du ihn nicht ankreuzt.
+Stunde. Beim Teilen und Exportieren bleibt der Puls weg, solange du ihn nicht ankreuzt;
+in „Alles sichern“ ist er enthalten.
+
+In der Übersicht kommen Schwimmzeit, Strecke, Tempo und Puls dann vom ganzen Training, auch wenn der
+Stick nur kurz lief. Zugfrequenz, Weg pro Zug und SWOLF kommen vom Stick.
 
 Zuerst wählst du den Zeitraum, danach filterst du die gefundenen Trainings nach Becken oder Freiwasser,
 Gerät und Dauer. Puls, Bahnen und Route lassen sich einzeln an- und abwählen. Ein Training, das schon da

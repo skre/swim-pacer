@@ -145,6 +145,54 @@ test('heart rate leaves the app only when ticked', async ({ page }) => {
   }
 });
 
+test('a short recording does not shorten the swim it belongs to', async ({ page }) => {
+  await google(page);
+  await page.goto('/');
+  await fetchSwims(page);
+  await page.getByRole('button', { name: 'Alle', exact: true }).click();
+  await expect(tile(page, 'Schwimmzeit')).toContainText('3:25');
+  await attach(page);
+  await expect(page.getByRole('status')).toContainText('nach den Pausen ausgerichtet');
+  await page.goto('/#');
+  await expect(tile(page, 'Schwimmzeit')).toContainText('3:25');
+  await expect(tile(page, 'Zugfrequenz')).not.toContainText('–');
+});
+
+test('report, picture and table have the heart rate only when ticked', async ({ page }) => {
+  await google(page);
+  await page.addInitScript(() => {
+    const seen = { printed: [] as string[], drawn: [] as string[] };
+    Object.assign(window, { seen });
+    window.print = () => { seen.printed.push(document.querySelector('[data-testid=report]')!.textContent!); dispatchEvent(new Event('afterprint')); };
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text: string, ...at: [number, number, number?]) {
+      if (!this.canvas.isConnected) seen.drawn.push(text);
+      draw.call(this, text, ...at);
+    };
+  });
+  await page.goto('/');
+  await fetchSwims(page);
+  await attach(page);
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { printed: string[]; drawn: string[] } }).seen);
+  const box = page.getByRole('checkbox', { name: 'Mit meinem Puls' });
+  const choose = async (name: RegExp, tick: boolean) => {
+    await page.getByRole('button', { name: 'Exportieren' }).click();
+    await expect(box).not.toBeChecked();
+    if (tick) await box.check();
+    await page.getByRole('button', { name }).click();
+  };
+  for (const tick of [false, true]) {
+    await choose(/Bericht als PDF/, tick);
+    await expect.poll(async () => (await seen()).printed.length).toBe(tick ? 2 : 1);
+    expect((await seen()).printed.at(-1)!.includes('Puls')).toBe(tick);
+    await expect(page.getByTestId('report')).not.toContainText('Puls'); // printing with the browser's own menu
+    await Promise.all([page.waitForEvent('download'), choose(/Bild/, tick)]);
+    expect((await seen()).drawn.includes('Puls')).toBe(tick);
+    const [csv] = await Promise.all([page.waitForEvent('download'), choose(/Tabelle für Excel/, tick)]);
+    expect(readFileSync(await csv.path(), 'utf8').includes('Puls')).toBe(tick);
+  }
+});
+
 test('failures are explained and nothing is stored', async ({ page }) => {
   await google(page, { denied: true });
   await page.goto('/');

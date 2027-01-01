@@ -36,7 +36,7 @@ export function parseGpx(xml: string): Gpx[] {
 }
 
 type Span = Pick<Workout, 'start' | 'duration'>;
-const isGpx = (w: Workout) => w.id.startsWith(GPX_PREFIX);
+export const isGpx = (w: Workout) => w.id.startsWith(GPX_PREFIX);
 /** Seconds that both have in common. */
 function overlap(a: Span, b: Span): number {
   const shift = (Date.parse(b.start) - Date.parse(a.start)) / 1000;
@@ -67,6 +67,9 @@ export function withGpx(w: Workout, workouts: Workout[]): Workout {
   const file = w.route ? undefined : workouts.find((g) => isGpx(g) && g.route && sameSwim(w, g));
   return file ? joinGpx({ start: file.start, route: file.route! }, [w]).workout : w;
 }
+
+/** One swim, be it known by watch or by GPX file. */
+export const sameTraining = (a: Workout, b: Workout) => a.id === b.id || (isGpx(a) !== isGpx(b) && sameSwim(a, b));
 
 /** The same swim is in the list by watch and by GPX file, or attached to a recording, which counts itself. */
 export function countedTwice(w: Workout, workouts: Workout[], attached: Workout[]): boolean {
