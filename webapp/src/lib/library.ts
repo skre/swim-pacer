@@ -4,11 +4,12 @@
 /** The list of recordings and the numbers of the start page. */
 import { detect, type Detection } from './detect';
 import { daysBetween, fmtDate } from './format';
+import { isGpx, sameTraining } from './gpx';
 import { parseLog, type Tag } from './log';
 import { kpis, type Kpis, type Target } from './metrics';
 import type { StoredRecording } from './model';
-import { isSwim, strokesOf, type Kind } from './sections';
-import { distanceOf, pulseIn, pulseOf, track, wayOf, type PulseStats, type Workout } from './watch';
+import { isSwim, strokesOf, type Kind, type Section } from './sections';
+import { distanceOf, pulseIn, pulseOf, track, wayOf, type PulseStats, type Span, type Workout } from './watch';
 
 export interface Entry {
   id: string;
@@ -30,6 +31,8 @@ export interface Entry {
   gps: boolean;
   /** during the swim sections */
   pulse: PulseStats | null;
+  /** the swim attached to a recording, and when the stick saw no swimming, in the swim's time */
+  training?: { workout: Workout; rests: Span[] };
 }
 export type SortBy = 'date' | 'duration' | 'spm';
 export type Period = 7 | 30 | 'all';
@@ -58,13 +61,21 @@ export function toEntry(r: StoredRecording, target: Target | null, { duration, t
     kpis: values, gps,
     lengths: poolLength ? sections.reduce((n, s) => n + (isSwim(s.kind) ? s.lengths : 0), 0) : 0,
     watch: false, counted: true, pulse: pulseOf(r.watch, sections.filter((s) => isSwim(s.kind))),
+    ...(r.watch ? { training: { workout: r.watch.workout, rests: restsOf(sections, r.watch.offset) } } : {}),
   };
 }
+const restsOf = (sections: Section[], offset: number) =>
+  sections.filter((s) => !isSwim(s.kind)).map((s): Span => [s.start + offset, s.end + offset]);
+
+/** What is left of the spans without the cuts. */
+const without = (spans: Span[], cuts: Span[]) => cuts.reduce((left, [from, to]) =>
+  left.flatMap(([a, b]): Span[] => [[a, Math.min(b, from)], [Math.max(a, to), b]]).filter(([a, b]) => b > a), spans);
 
 const PLACE = { pool: 'Becken', open: 'Freiwasser' };
-export function workoutEntry(w: Workout, attached: boolean): Entry {
+/** rests: known from a recording; they matter only if the watch has no lengths of its own. */
+export function workoutEntry(w: Workout, attached: boolean, rests: Span[] = []): Entry {
   const date = new Date(w.start);
-  const swims: [number, number][] = w.lengths.length ? w.lengths.map((l) => [l.start, l.end]) : [[0, w.duration]];
+  const swims: Span[] = w.lengths.length ? w.lengths.map((l) => [l.start, l.end]) : without([[0, w.duration]], rests);
   const swimTime = swims.reduce((sum, [a, b]) => sum + b - a, 0);
   const distance = distanceOf(w);
   const way = w.distance === null ? track(w) : undefined;
@@ -98,32 +109,59 @@ function within(entries: Entry[], period: Period, now: Date): Entry[] {
   return entries.filter((e) => e.counted && (period === 'all' || daysBetween(e.date, now) < period));
 }
 
+/**
+ * What counts for time, distance, pace and heart rate: a swim of the watch stands for the recordings
+ * made during it, unless these are longer. Strokes always come from the recordings.
+ */
+function wholeSwims(entries: Entry[]): Entry[] {
+  const groups: Entry[][] = [];
+  for (const e of entries) {
+    const group = e.training && groups.find(([first]) => first.training && sameTraining(first.training.workout, e.training!.workout));
+    if (group) group.push(e);
+    else groups.push([e]);
+  }
+  return groups.flatMap((group) => {
+    const trainings = group.flatMap((e) => e.training ?? []);
+    if (!trainings.length) return group;
+    const { workout } = trainings.find((t) => !isGpx(t.workout)) ?? trainings[0];
+    const swim = workoutEntry(workout, true, trainings.filter((t) => t.workout.id === workout.id).flatMap((t) => t.rests));
+    if (swim.kpis.swimTime < group.reduce((sum, e) => sum + e.kpis.swimTime, 0)) return group;
+    // A watch without a distance leaves it to the recordings.
+    return swim.kpis.distance === null ? [swim, ...group.map((e) => ({ ...e, pulse: null, kpis: { ...e.kpis, swimTime: 0 } }))] : [swim];
+  });
+}
+
 /** Totals first, then rates, so that long recordings weigh more than short ones. */
 function combine(entries: Entry[]) {
   let [swimTime, strokes, strokeTime, beats, beatTime, distance, wholeTime, strokeWay, wayStrokes, lengths, lengthsTime, lengthsStrokes] = Array<number>(12).fill(0);
-  for (const { kpis: k, lengths: n, pulse } of entries) {
+  const whole = wholeSwims(entries);
+  for (const { kpis: k, pulse } of whole) {
     swimTime += k.swimTime;
-    if (k.spm !== null) {
-      strokes += (k.spm * k.swimTime) / 60;
-      strokeTime += k.swimTime;
-    }
     if (pulse) {
       beats += pulse.mean * k.swimTime;
       beatTime += k.swimTime;
     }
     if (k.distance === null || k.pace100 === null) continue;
     distance += k.distance;
+    wholeTime += (k.pace100 * k.distance) / 100;
+  }
+  for (const { kpis: k, lengths: n } of entries) {
+    if (k.spm !== null) {
+      strokes += (k.spm * k.swimTime) / 60;
+      strokeTime += k.swimTime;
+    }
+    if (k.distance === null || k.pace100 === null) continue;
     if (k.distancePerStroke) {
       strokeWay += k.distance;
       wayStrokes += k.distance / k.distancePerStroke;
     }
-    wholeTime += (k.pace100 * k.distance) / 100;
     if (k.strokesPerLength === null) continue;
     lengths += n;
     lengthsTime += (k.pace100 * k.distance) / 100;
     lengthsStrokes += k.strokesPerLength * n;
   }
   return {
+    gps: [...whole, ...entries].some((e) => e.gps),
     swimTime,
     distance: distance || null,
     spm: strokes ? (strokes / strokeTime) * 60 : null,
@@ -136,7 +174,7 @@ function combine(entries: Entry[]) {
 
 export function overview(entries: Entry[], period: Period, now: Date) {
   const chosen = within(entries, period, now);
-  return { sessions: new Set(chosen.map((e) => e.date.toDateString())).size, gps: chosen.some((e) => e.gps), ...combine(chosen) };
+  return { sessions: new Set(chosen.map((e) => e.date.toDateString())).size, ...combine(chosen) };
 }
 
 export function trend(entries: Entry[], kpi: TrendKpi, period: Period, now: Date): { day: Date; value: number }[] {

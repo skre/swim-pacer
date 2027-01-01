@@ -118,3 +118,38 @@ test('a swim with a route for its second half has the right pace and is marked a
   expect(overview([e], 'all', now).gps).toBe(true);
   expect(overview([workoutEntry({ ...w, distance: 900 }, false)], 'all', now).gps).toBe(false);
 });
+
+describe('a recording with its swim attached', () => {
+  // 45 minutes by the watch; the stick ran for 10 of them: 60 s swimming, 30 s rest, again and again.
+  const swim: Workout = { id: 'uhr-1', start: now.toISOString(), duration: 2700, place: 'open', kind: 'brust', device: 'Uhr', distance: 1500, pulse: { t: [0, 2000], bpm: [100, 150] }, lengths: [] };
+  const attached = (workout: Workout, name = 'a.csv', time = 60, rests: [number, number][] = []): Entry => ({ ...entry(name, now, time, 40), training: { workout, rests } });
+
+  test('time, distance, pace and heart rate are the whole swim, strokes are the stick', () => {
+    expect(overview([attached(swim), workoutEntry(swim, true)], 'all', now)).toMatchObject({ sessions: 1, swimTime: 2700, distance: 1500, pace100: 180, pulse: 125, spm: 40, distancePerStroke: 25 / 40, swolf: 100 });
+  });
+  test('two recordings of one swim count it once, also when one has it as a GPX file', () => {
+    const gpx: Workout = { ...swim, id: 'uhr-gpx-1', distance: null, pulse: { t: [], bpm: [] } };
+    for (const other of [swim, gpx]) {
+      expect(overview([attached(other, 'b.csv'), attached(swim)], 'all', now)).toMatchObject({ swimTime: 2700, distance: 1500, spm: 40, pulse: 125 });
+    }
+  });
+  test('rests that the stick saw are no swim time, unless the watch has its own lengths', () => {
+    expect(overview([attached(swim, 'a.csv', 60, [[-50, 100], [90, 300], [2600, 2800]])], 'all', now)).toMatchObject({ swimTime: 2300, pace100: 2300 / 15 });
+    const lengths = [{ start: 0, end: 1000, kind: 'brust' as const, strokes: 0 }];
+    expect(overview([attached({ ...swim, lengths }, 'a.csv', 60, [[100, 300]])], 'all', now).swimTime).toBe(1000);
+  });
+  test('a recording longer than the swim keeps its own numbers', () => {
+    expect(overview([attached({ ...swim, duration: 50 })], 'all', now)).toMatchObject({ swimTime: 60, distance: 25 });
+  });
+  test('without a distance of the watch, the recording gives it', () => {
+    expect(overview([attached({ ...swim, distance: null })], 'all', now)).toMatchObject({ swimTime: 2700, distance: 25, pace100: 240 });
+  });
+  test('rests come from the labels, in the time of the swim', () => {
+    const raw = '# tag=ow\nt_ms,ax,ay,az,gx,gy,gz,temp_c\n0,0,0,1,0,0,0,20\n90000,0,0,1,0,0,0,20';
+    const labels = { version: 1 as const, poolLength: null, addedStrokes: [], removedStrokes: [], note: '', sections: [
+      { id: 's1', start: 0, end: 60, kind: 'kraul' as const, lengths: 0, note: '', source: 'corrected' as const },
+      { id: 's2', start: 60, end: 90, kind: 'pause' as const, lengths: 0, note: '', source: 'corrected' as const }] };
+    const e = toEntry({ id: 'x', name: 'a.csv', raw, date: now.toISOString(), dateEstimated: false, transferId: 't', labels, watch: { workout: swim, offset: 100 } }, null);
+    expect(e.training).toEqual({ workout: swim, rests: [[160, 190]] });
+  });
+});
