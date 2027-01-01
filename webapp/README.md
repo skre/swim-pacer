@@ -1,6 +1,6 @@
 # Swim Pacer web app
 
-Loads the recordings of the M5StickS3 logger, shows and labels them, computes KPIs, and
+Loads the recordings of the M5StickS3 (logger or pacer test), shows and labels them, computes KPIs, and
 exports and shares results. Can add heart rate from a Fitbit or Pixel Watch. A static page:
 everything runs in the browser, nothing is uploaded; it only reads from Google when the user asks.
 Design: `docs/superpowers/specs/2026-12-31-webapp-design.md`.
@@ -54,7 +54,8 @@ erst, wenn du dort eine Route holst. Auch die Route wird nur geteilt, wenn du si
 **Ohne eigene Aufnahmen ausprobieren:** `demo/swim-pacer-demo.json` in das Fenster ziehen. Die Datei enthält
 sieben erfundene Aufnahmen, alle beginnen mit „Demo“ und lassen sich einzeln wieder löschen.
 
-Auf den Stick passen insgesamt etwa 10 Minuten. Wer schnell wendet, sieht mehrere Bahnen als einen
+Auf den Stick passen insgesamt etwa 29 Minuten mit der Pacer-Firmware, etwa 9 mit der reinen Aufnahme-Firmware.
+Wie herum du ihn am Kopf trägst, ist egal: Die App findet die Drehachse selbst. Wer schnell wendet, sieht mehrere Bahnen als einen
 Abschnitt: mit „Hier trennen“ teilen oder die Zahl der Bahnen anpassen.
 
 ## Development
@@ -83,7 +84,8 @@ tests compare those too.
 **Demo file:** `demo/swim-pacer-demo.json` is made up by `tools/make_webapp_demo.py`; run that again
 after a change to the detection or the label format.
 
-**Stick:** the commands and markers in `src/lib/stickProtocol.ts` must match `firmware/m5sticks3-log`.
+**Stick:** the commands and markers in `src/lib/stickProtocol.ts` must match `firmware/m5sticks3-log` and
+`firmware/m5sticks3-pacer`. The pacer's extra `#` lines (target, cues, axis) are skipped so far.
 
 **Google:** `src/adapters/google.ts` signs in and reads, `src/lib/googleHealth.ts` turns the answers into
 workouts, `src/lib/watch.ts` holds everything that does not depend on Google, including the proposal

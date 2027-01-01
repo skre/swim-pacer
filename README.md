@@ -18,7 +18,7 @@ Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 | Analysis tools (`tools/`) | working; prototype of the on-device stroke and turn detection |
 | Rev A board (`hardware/rev-a/`) | design complete: schematic, placement, routing and fabrication files are finished, checked by automated tests and reviews, and the final review of the whole design is complete with its fixes applied; nothing ordered or built |
 | Enclosure (`enclosure/rev-a/`) | draft of the two shells in CAD, laid out for filament printing (67 × 51.5 × 16.7 mm); print files for two wear dummies and a button sample ready; nothing printed or tested yet |
-| Pacer core (`firmware/pacer-core/`) | stroke detection, stroke rate, lengths and cues; gives the same strokes as the analysis tools on recordings |
+| Pacer core (`firmware/pacer-core/`) | stroke detection, stroke rate, lengths and cues; gives the same strokes as the analysis tools, except for a few in the first length |
 | Pacer test for the M5StickS3 (`firmware/m5sticks3-pacer/`) | runs on the stick and gives its cues in a bench test; not yet tried in water; always records the raw data |
 | Product firmware (`firmware/nrf52-pacer/`) | not started; will use the pacer core |
 | Web app (`webapp/`) | working: load recordings from the logger, label them, KPIs, start page with overview, export and share; swims, heart rate and routes from Google Health or GPX files |
@@ -50,19 +50,25 @@ review by someone with PCB experience and the checks listed in
 | Enclosure design | `docs/superpowers/specs/2026-12-31-rev-a-enclosure-design.md` |
 | Enclosure: shells, test parts, printing and testing | `enclosure/rev-a/README.md` |
 | Casting the silicone buttons (German) | `enclosure/rev-a/silikontasten-giessen.md` |
+| Pacer core: what it decides and how to test it | `firmware/pacer-core/README.md` |
+| Pacer test on the M5StickS3: buttons, flashing | `firmware/m5sticks3-pacer/README.md` |
 | Firmware notes (metrics, patterns to detect, training patterns, clock) | `docs/firmware-notes.md` |
 | Web app: start, use and development | `webapp/README.md` |
 | Web app design | `docs/superpowers/specs/2026-12-31-webapp-design.md` |
 | Web app notes (labelling view, import, synchronisation, AI tips) | `docs/webapp-notes.md` |
 | Wishes for the next hardware revision | `docs/rev-b-notes.md` |
 
-## Quickstart (M5Stack StickS3 logger)
+## Quickstart (M5Stack StickS3)
+
+Two firmwares for the stick write the same recordings: the plain logger below, and the pacer test, which
+also cues when the stroke rate is over target and holds about 29 instead of 9 minutes
+(buttons and flashing: `firmware/m5sticks3-pacer/README.md`). Changing between them erases the stick.
 
 1. Build and flash: `pio run -d firmware/m5sticks3-log -t upload`.
 2. Choose the session tag with `BtnB` before recording: `25m`, `50m` or `ow` (open
    water).
 3. Seal the stick in a double bag and wear it under the swim cap (temple or back of
-   the head).
+   the head), any way round.
 4. Press `BtnA` to start 50 Hz logging (one CSV file per session on `LittleFS`, radios
    off). Hold `BtnA` for 2 s to stop.
 5. Swim 3–4 × 25 m with a pause of at least 5 s at the wall.
