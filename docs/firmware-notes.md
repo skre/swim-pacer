@@ -11,6 +11,17 @@ the user; everything else is a proposal. Ideas for the web app are in
 app was pulled forward on the same day, because it is already useful with the M5StickS3
 logger (`webapp/README.md`); further ideas are in `docs/webapp-notes.md`.
 
+**Decided (2027-01-01):** the firmware starts before the boards are ordered, in three steps:
+
+1. The pacer core without hardware (`firmware/pacer-core/`): detection, stroke rate, lengths, cue.
+2. A test in the water on the M5StickS3 (`firmware/m5sticks3-pacer/`), which always stores the raw
+   data at 50 Hz in the logger's format.
+3. The Rev A firmware on the nRF52840 with the same core.
+
+Known limits of the core: a length is counted only at a rest of at least 2 s, so flip turns are
+missed; the detection is made for head roll, so not for breaststroke; the cue rule (three strokes in
+a row more than 2/min over target, then 10 s silence) has not been tried in water.
+
 ## Split between device and app
 
 **Agreed direction:** the device computes only what it needs in the water and stores

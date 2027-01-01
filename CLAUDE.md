@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). Working code: a 50 Hz IMU logger for the M5Stack StickS3, the Python tools that analyze its logs, and `webapp/`, a static page (TypeScript, Svelte) that loads, labels and exports those logs. `hardware/rev-a/` holds the Rev A board as a KiCad 10 project (designed, not yet built); `enclosure/rev-a/` holds generated test parts for its enclosure; `firmware/nrf52-pacer/` is an empty placeholder (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`. Order of work: board, enclosure, web app, firmware; notes for the later parts are in `docs/enclosure-requirements.md`, `docs/firmware-notes.md`, `docs/webapp-notes.md` and `docs/rev-b-notes.md`.
+Monorepo for an open-source, closed-loop swim pacer (head-worn IMU device that cues the swimmer only when stroke rate is over target). Working code: a 50 Hz IMU logger for the M5Stack StickS3, the hardware-free pacer core (`firmware/pacer-core/`) and a pacer test for the same stick (`firmware/m5sticks3-pacer/`, builds, not yet run on the device), the Python tools that analyze its logs, and `webapp/`, a static page (TypeScript, Svelte) that loads, labels and exports those logs. `hardware/rev-a/` holds the Rev A board as a KiCad 10 project (designed, not yet built); `enclosure/rev-a/` holds generated test parts for its enclosure; `firmware/nrf52-pacer/` is an empty placeholder (`.gitkeep`) for the planned Rev A product described in `docs/architecture-rev-a.md`. Order of work: board, enclosure, web app, firmware; notes for the later parts are in `docs/enclosure-requirements.md`, `docs/firmware-notes.md`, `docs/webapp-notes.md` and `docs/rev-b-notes.md`.
 
 ## Commands
 
@@ -24,7 +24,15 @@ Analysis tools (need `numpy`, `pandas`, `matplotlib`; a local `.venv/` has them,
 .venv/bin/python tools/plot_swim_log.py notes-private/swim_001_25m.csv --save out.png
 ```
 
-There are no tests, linter, or CI for the firmware and tools.
+Pacer core and its test firmware (same `pio` commands with `-d firmware/m5sticks3-pacer`):
+
+```sh
+.venv/bin/python -m unittest discover -s firmware/pacer-core/tests     # core against the Python detection, cues
+```
+
+`m5sticks3-pacer` has its own partition table: the first flash, and every change between it and `m5sticks3-log`, erases the recordings on the stick. Save them first.
+
+There are no tests, linter, or CI for the logger firmware and the tools.
 
 Web app (`webapp/`, guide in its `README.md`):
 
@@ -67,6 +75,7 @@ So far it holds the outline study, two wear dummies, a button sample and a draft
 
 Changing the filename pattern, the `# tag=` line, the CSV columns, or the dump markers in the firmware requires matching changes in the tools and the web app (`resolve_mode` maps the tag to a filter mode; `load_log` also skips stray `--- ` marker lines and `#` comments).
 
+   `firmware/pacer-core/src/pacer.cpp` is the live version of the same detection (causal filters instead of the FFT in open water); its tests compare both on the web app's fixtures. It must stay free of Arduino and heap use and compile as C++11.
 5. **`webapp/`** reads the same CSV files (`src/lib/log.ts`) and speaks the same serial commands and markers (`src/lib/stickProtocol.ts`). `src/lib/detect.ts` is a port of the detection in `plot_swim_log.py`, and the tests hold both equal: change the Python first, run `.venv/bin/python tools/make_webapp_fixtures.py`, then change the port.
 6. **Heart rate** comes from the Google Health API, read by the page itself (`src/adapters/google.ts`, client ID in the uncommitted `webapp/.env.local`). It is health data: never put real values into the repository, and `makeShare` and the exports leave it out unless the user ticks it. The same holds for the GPS route (`src/lib/route.ts`), which is fetched only when the user asks for it.
 

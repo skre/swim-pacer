@@ -1,0 +1,7 @@
+{
+  "name": "pacer-core",
+  "version": "0.1.0",
+  "description": "Stroke detection and cue decision of the Swim Pacer, without hardware access",
+  "license": "GPL-3.0-or-later",
+  "build": { "srcDir": "src", "includeDir": "src" }
+}

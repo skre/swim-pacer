@@ -18,11 +18,13 @@ Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 | Analysis tools (`tools/`) | working; prototype of the on-device stroke and turn detection |
 | Rev A board (`hardware/rev-a/`) | design complete: schematic, placement, routing and fabrication files are finished, checked by automated tests and reviews, and the final review of the whole design is complete with its fixes applied; nothing ordered or built |
 | Enclosure (`enclosure/rev-a/`) | draft of the two shells in CAD, laid out for filament printing (67 × 51.5 × 16.7 mm); print files for two wear dummies and a button sample ready; nothing printed or tested yet |
-| Product firmware (`firmware/nrf52-pacer/`) | not started; notes collected |
+| Pacer core (`firmware/pacer-core/`) | stroke detection, stroke rate, lengths and cues; gives the same strokes as the analysis tools on recordings |
+| Pacer test for the M5StickS3 (`firmware/m5sticks3-pacer/`) | builds; not yet run on the device or in water; always records the raw data |
+| Product firmware (`firmware/nrf52-pacer/`) | not started; will use the pacer core |
 | Web app (`webapp/`) | working: load recordings from the logger, label them, KPIs, start page with overview, export and share; swims, heart rate and routes from Google Health or GPX files |
 
 Order of work: Rev A board, then enclosure and sealing; the web app comes before the firmware,
-so that it can be used with the logger.
+so that it can be used with the logger. The firmware has started with the parts that need no board.
 
 ## Rev A in brief
 
