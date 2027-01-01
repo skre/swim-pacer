@@ -72,8 +72,8 @@ too; the STL files are a spare.
 | `dummy-small.step` | wear dummy 56 × 42 × 16.7 mm, for comparison | PETG or ASA | PA12 MJF, black, vapour smoothed | 1 |
 | `sample-top.step` | button sample, plate with groove | PETG | PA12 MJF | 1 |
 | `sample-base.step` | button sample, base for the switches | PETG | PA12 MJF | 1 |
-| `mould-a.step` | casting mould, the half that is filled | PETG | PA12 MJF, vapour smoothed | 1 |
-| `mould-b.step` | casting mould, the half pressed on top | PETG | PA12 MJF, vapour smoothed | 1 |
+| `mould-a.step` | casting mould, the half that is filled | PETG | PA12 MJF, vapour smoothed | 3 |
+| `mould-b.step` | casting mould, the half pressed on top | PETG | PA12 MJF, vapour smoothed | 3 |
 | `insert-tpu-flat.step` | button insert, flat web (optional) | not advised | TPU 88A MJF | 2 |
 | `insert-tpu-folded.step` | button insert, folded web (optional) | not advised | TPU 88A MJF | 2 |
 
@@ -98,7 +98,7 @@ These are starting values, not tested ones.
   distributor; the board's source is LCSC part C84365
 - 4 **screws for plastic, 2.0 × 8 mm** (German: Kunststoffschrauben), head at most 3.8 mm wide.
   Not machine screws with M2 thread.
-- for the buttons: silicone and tools as listed in [the casting guide](silikontasten-giessen.md) (German)
+- for the buttons: a 26 g silicone sample in a double cartridge, release spray and tools as listed in [the casting guide](silikontasten-giessen.md) (German)
 - self-adhesive foam, 2 mm; thin cord for the eyelet (3 mm hole)
 - at hand: small screwdriver, sharp knife, a weight, kitchen scales, swim cap, thin card
 
