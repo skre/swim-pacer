@@ -5,8 +5,8 @@ M5Stack StickS3 logger as the test platform. nRF52840 module (Raytac
 MDBT50Q-1MV2), BMI270 IMU, Qi wireless charging (BQ51013B + BQ25101 at
 about 100 mA), 0.96" 128 × 64 OLED on a ZIF connector, three top-actuated
 buttons, vibration motor, piezo and status LED. Board outline 44 × 30 mm,
-0.8 mm, 4 layers, made and assembled by JLCPCB (Standard PCBA). Recommended: order
-the minimum of five bare boards as single pieces and have **three** of them assembled
+0.8 mm, 4 layers, made and assembled by JLCPCB (Standard PCBA). Decided: order
+the minimum of five bare boards as single pieces and have **two** of them assembled
 ("Order settings"). Nothing is ordered or built yet.
 
 - Design spec: [`docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md`](../../docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md)
@@ -55,13 +55,13 @@ work through "Known open risks before ordering" first.
 | Via covering | tented | all vias are tented in the design (Task 7); the Gerber mask layers have no via openings |
 | Panel | **none: "Single PCB"**, edge rails "Added by JLCPCB" | order form, 2026-12-31: JLCPCB adds rails up to the 70 × 70 mm minimum itself; its own panel option offers only V-cut, which would damage this board. The rails may touch the board only at its two tabs: "Panel and tabs" |
 | PCB quantity | **5** | smallest quantity in the form |
-| Boards to assemble | **3** recommended (one for the bench, one to swim with, one spare) | the form allows 2 to 5; setup, stencil and feeder fees stay the same, so fewer boards save little |
+| Boards to assemble | **2** (decided 2027-01-01: one for the bench, one to swim with, no assembled spare) | the smallest number the form allows (2 to 5); setup, stencil and feeder fees stay the same |
 | Assembly side | **both sides** | front: U1, J1, SW1–SW3, D1, R23, C15, C16; back: all other parts |
 | Tooling holes / fiducials | "added by JLCPCB" on the rails | the board itself carries none (too small) |
 | Files to upload | `out/swim-pacer-rev-a-gerbers.zip` (Gerbers + drill), then `out/bom-jlcpcb.csv` (BOM) and `out/cpl-jlcpcb.csv` (CPL) | settings below |
-| Parts to pre-order or consign | **U1 Raytac MDBT50Q-1MV2, LCSC C5118826**: not in JLCPCB stock on 2026-12-29, not in the 2026-12-30 catalogue snapshot (`out/bom-check.md`). Place a parts pre-order for as many as boards are assembled (3) or consign the modules; it is listed "Extended", "Standard Only". | `parts.md` U1, constraint 9 |
+| Parts to pre-order or consign | **U1 Raytac MDBT50Q-1MV2, LCSC C5118826**: not in JLCPCB stock on 2026-12-29, not in the 2026-12-30 catalogue snapshot (`out/bom-check.md`). Place a parts pre-order for as many as boards are assembled (2) or consign the modules; it is listed "Extended", "Standard Only". | `parts.md` U1, constraint 9 |
 | Extended parts | 18 part types (17 in `out/bom-check.md` plus U1) | see fees |
-| Stock | as recorded on 2026-12-30 in `out/bom-check.md`; recheck in the BOM step of the order (the local catalogue snapshot was not updated on 2026-12-31) | |
+| Stock | as recorded on 2026-12-30 in `out/bom-check.md`; looked up again on 2027-01-01: enough for 2 boards of every part except U1 (0) and **U7 MX25R6435FZNIL0, C2802849: 7 in stock, 3 of them free to order**. Recheck U7 first; reserve it together with U1 | |
 
 Fees recorded from the price page (Oct 22, 2026); the quote shown when ordering is
 binding: Standard PCBA setup $51.12 for two sides, stencil $16.42 for two sides,
@@ -71,7 +71,10 @@ U1, the 4-layer ENIG board price (only shown by the instant quote) and shipping.
 "Panel fee" applies only to more than one design in a panel.
 
 Quote of 2026-12-31 for 5 assembled boards: $270.39 without U1, shipping and import VAT; five U1
-about $88.71 more. Three assembled boards were not quoted.
+about $88.71 more. Two assembled boards are not quoted yet; worked out from that quote and the part prices
+of 2027-01-01 they come to about $281 with two U1 ($35.48) and shipping ($23.90), without import VAT.
+For comparison, PCBWay's online calculator gave $153.20 with shipping on 2027-01-01 for 5 boards, 2 of them
+assembled on both sides, **without the parts** and subject to their review.
 
 ### Files and export settings
 
@@ -108,7 +111,7 @@ H1–H3 are board-only.
 4. Set the PCB options from the table above (layers 4, 0.8 mm, stack-up, ENIG)
    and "Single PCB", quantity 5, if support has confirmed the two tabs; otherwise the
    customer panel file and its quantity.
-5. Switch on "PCB Assembly", choose **Standard**, **both sides**, 3 boards, tooling
+5. Switch on "PCB Assembly", choose **Standard**, **both sides**, 2 boards, tooling
    holes and fiducials added by JLCPCB, and paste the order remark
    ("Panel and tabs"). Attach `out/panel-tabs.svg` (or a PDF/PNG of it) where the
    form or support says.
@@ -173,7 +176,7 @@ followed; get support's answer and their production drawing before paying.
 Send this to JLCPCB support and attach `out/panel-tabs.svg`:
 
 > Hello, I plan to order 5 boards (44 × 30 mm, 0.8 mm, 4 layers, ENIG) as Single PCB with Standard
-> PCBA on both sides, 3 of them assembled. Your system adds rails to reach 70 × 70 mm.
+> PCBA on both sides, 2 of them assembled. Your system adds rails to reach 70 × 70 mm.
 >
 > 1. Can the board be joined to the rails only by mouse-bite tabs at the two places in the attached
 >    drawing, with a routed gap elsewhere and no V-cut? Gerber coordinates: top edge Y −100.0,
