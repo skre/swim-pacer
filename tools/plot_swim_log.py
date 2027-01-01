@@ -55,6 +55,61 @@ def bandpass_fft(x: np.ndarray, dt: float, low_hz: float = 0.4, high_hz: float =
     return np.fft.irfft(spec_filt, n=n)
 
 
+GYRO = ["gx", "gy", "gz"]
+
+
+def roll_axes(
+    gyro_filt: np.ndarray, moving: np.ndarray, dt: float, memory_s: float = 15.0, settle_s: float = 8.0
+) -> np.ndarray:
+    """The axis the head turns about most, per sample (n x 3), however the device is worn.
+
+    Principal axis of the last seconds of movement, using past samples only, so that the device can
+    do the same live. Samples count by their rate, not its square: short strong turns weigh less.
+    The axis found after settle_s of movement is also used for the time before it, or the kicks after
+    the first push-off would count as strokes. That is the one thing the device cannot do live.
+    """
+    keep = 1.0 - dt / memory_s
+    cov = np.zeros((3, 3))
+    axis = None
+    axes = np.empty_like(gyro_filt, dtype=float)
+    settled = int(np.searchsorted(np.cumsum(moving) * dt, settle_s))
+    for i, rate in enumerate(gyro_filt):
+        size = float(np.linalg.norm(rate))
+        if moving[i] and size > 0:
+            if axis is None:
+                axis = rate / size
+            cov = keep * cov + np.outer(rate, rate) / max(size, 20.0)
+            turned = cov @ axis  # one step of the power method; keeps the sign of the axis
+            length = float(np.linalg.norm(turned))
+            if length > 0:
+                axis = turned / length
+        axes[i] = (1.0, 0.0, 0.0) if axis is None else axis
+    axes[:settled] = axes[min(settled, len(axes) - 1)]
+    return axes
+
+
+def stroke_signal(
+    gyro: np.ndarray,
+    norm_filt: np.ndarray,
+    dt: float,
+    mode: str,
+    axis: str = "auto",
+    fc_hz: float = 2.5,
+    bp_low: float = 0.4,
+    bp_high: float = 2.5,
+    moving_dps: float = 15.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Filtered and raw head-roll rate about the chosen axis."""
+    filt = np.column_stack([
+        bandpass_fft(g, dt, low_hz=bp_low, high_hz=bp_high) if mode == "openwater" else lowpass_1pole(g, dt, fc_hz)
+        for g in gyro.T
+    ])
+    if axis != "auto":
+        return filt[:, GYRO.index(axis)], gyro[:, GYRO.index(axis)]
+    axes = roll_axes(filt, norm_filt >= moving_dps, dt)
+    return (filt * axes).sum(axis=1), (gyro * axes).sum(axis=1)
+
+
 def detect_turns(
     t_s: np.ndarray,
     gyro_norm: np.ndarray,
@@ -118,7 +173,7 @@ def resolve_mode(cli_mode: str, tag: str | None) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Plot M5StickS3 swim IMU log, strokes, and turns.")
     parser.add_argument("csv_file", type=Path, help="Path to exported swim_XXX.csv")
-    parser.add_argument("--axis", choices=["gx", "gy", "gz"], default="gx", help="Gyro axis for stroke detection")
+    parser.add_argument("--axis", choices=["auto", *GYRO], default="auto", help="Gyro axis for stroke detection (auto: strongest turning)")
     parser.add_argument("--mode", choices=["auto", "pool", "openwater"], default="auto", help="Filter & turn mode")
     parser.add_argument("--fc", type=float, default=2.5, help="Pool low-pass cutoff in Hz (default: 2.5)")
     parser.add_argument("--bp-low", type=float, default=0.4, help="Open-water bandpass low Hz (default: 0.4)")
@@ -136,16 +191,13 @@ def main() -> None:
     t_s = df["t_s"].to_numpy(dtype=float)
     dt = float(np.median(np.diff(t_s))) if len(t_s) > 1 else 0.02
 
-    g_raw = df[args.axis].to_numpy(dtype=float)
+    gyro = df[GYRO].to_numpy(dtype=float)
+    gyro_norm_filt = lowpass_1pole(np.linalg.norm(gyro, axis=1), dt, 1.5)
+    g_filt, g_raw = stroke_signal(gyro, gyro_norm_filt, dt, mode, args.axis, args.fc, args.bp_low, args.bp_high)
     if mode == "openwater":
-        g_filt = bandpass_fft(g_raw, dt, low_hz=args.bp_low, high_hz=args.bp_high)
         filter_label = f"{args.axis} bandpass ({args.bp_low}-{args.bp_high} Hz)"
     else:
-        g_filt = lowpass_1pole(g_raw, dt, args.fc)
         filter_label = f"{args.axis} low-pass ({args.fc} Hz)"
-
-    gyro_norm = np.sqrt(df["gx"] ** 2 + df["gy"] ** 2 + df["gz"] ** 2).to_numpy(dtype=float)
-    gyro_norm_filt = lowpass_1pole(gyro_norm, dt, 1.5)
 
     if mode == "pool" or args.detect_turns_ow:
         turns = detect_turns(t_s, gyro_norm_filt, thresh_dps=args.turn_dps, min_pause_s=args.turn_min_s)

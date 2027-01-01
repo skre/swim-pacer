@@ -16,7 +16,7 @@ An open-source, **closed-loop swim pacer** worn under the swim cap (or clipped t
 - **Maintenance:** BLE DFU/OTA with rollback + `SWD` on a Tag-Connect footprint on the back of the board, reached by unscrewing the back cover; a hardware reset by holding the LEFT and RIGHT buttons.
 
 ## Signal Processing (50 Hz, On-Device)
-- **Indoor Pool:** Gyro roll axis low-pass filter (~2.5 Hz) → zero-crossing with hysteresis & ~500 ms refractory period.
+- **Indoor Pool:** Gyro rate about the head-roll axis, found from the movement itself, low-pass filter (~2.5 Hz) → zero-crossing with hysteresis & ~500 ms refractory period.
 - **Open Water:** Bandpass filter (**0.4–2.5 Hz**) to reject slow wave swell (0.1–0.3 Hz) and splash noise (>3 Hz); turn detection disabled.
 - **Configurable Pool Length:** `pool_length_m` stored in NVS flash (`25 m` default, `50 m`, `33.3 m`, `20 m`, `16.6 m`, or `Open Water / ∞`).
 - **State Machine:** `IDLE / WALL` (auto-leveling & lap log), `SWIMMING`, `OVERSPEED` (short braking cue), `ON_TARGET` (silent).

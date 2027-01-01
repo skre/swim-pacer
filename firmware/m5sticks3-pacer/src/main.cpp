@@ -129,6 +129,10 @@ void stop_recording() {
   recording = false;
   stop_armed = false;
   cue_on = false;
+  if (log_file) {
+    const float* a = brain.roll_axis();
+    log_file.printf("# roll_axis=%.2f,%.2f,%.2f\n", a[0], a[1], a[2]);
+  }
   close_log();
 }
 

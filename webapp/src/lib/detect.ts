@@ -15,6 +15,8 @@ const TURN_MIN_S = 2;
 const TURN_PAD_S = 0.2;
 const HYSTERESIS_DPS = 20;
 const REFRACTORY_S = 0.45;
+const AXIS_MEMORY_S = 15;
+const AXIS_SETTLE_S = 8;
 
 export interface Detection {
   strokes: number[];
@@ -25,13 +27,49 @@ export interface Detection {
 
 export function detect(rec: Recording, mode = resolveMode(rec.tag)): Detection {
   const dt = medianStep(rec.t);
-  const filtered = mode === 'openwater' ? bandpass(rec.gx, dt) : lowpass1(rec.gx, dt, LOWPASS_HZ);
-  let turns: [number, number][] = [];
-  if (mode === 'pool') {
-    const norm = rec.gx.map((x, i) => Math.sqrt(x * x + rec.gy[i] ** 2 + rec.gz[i] ** 2));
-    turns = findTurns(rec.t, lowpass1(norm, dt, NORM_LOWPASS_HZ));
-  }
+  const norm = lowpass1(rec.gx.map((x, i) => Math.sqrt(x * x + rec.gy[i] ** 2 + rec.gz[i] ** 2)), dt, NORM_LOWPASS_HZ);
+  const axes = [rec.gx, rec.gy, rec.gz].map((g) => (mode === 'openwater' ? bandpass(g, dt) : lowpass1(g, dt, LOWPASS_HZ)));
+  const filtered = rollRate(axes, norm, dt);
+  const turns = mode === 'pool' ? findTurns(rec.t, norm) : [];
   return { strokes: findStrokes(rec.t, filtered, turns), turns, filtered, dt };
+}
+
+/** The rate about the axis the head turns about most, however the stick is worn: roll_axes() of the Python. */
+function rollRate([x, y, z]: Float64Array[], norm: Float64Array, dt: number): Float64Array {
+  const keep = 1 - dt / AXIS_MEMORY_S;
+  let xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+  let a = 1, b = 0, c = 0;
+  let known = false;
+  let moved = 0;
+  let settled = x.length - 1;
+  const axes = new Float64Array(3 * x.length);
+  x.forEach((gx, i) => {
+    const gy = y[i];
+    const gz = z[i];
+    const size = Math.sqrt(gx * gx + gy * gy + gz * gz);
+    if (norm[i] >= TURN_DPS && ++moved * dt >= AXIS_SETTLE_S) settled = Math.min(settled, i);
+    if (norm[i] >= TURN_DPS && size > 0) {
+      if (!known) [a, b, c, known] = [gx / size, gy / size, gz / size, true];
+      const w = 1 / Math.max(size, 20);
+      xx = keep * xx + w * gx * gx;
+      xy = keep * xy + w * gx * gy;
+      xz = keep * xz + w * gx * gz;
+      yy = keep * yy + w * gy * gy;
+      yz = keep * yz + w * gy * gz;
+      zz = keep * zz + w * gz * gz;
+      const u = xx * a + xy * b + xz * c;
+      const v = xy * a + yy * b + yz * c;
+      const q = xz * a + yz * b + zz * c;
+      const length = Math.sqrt(u * u + v * v + q * q);
+      if (length > 0) [a, b, c] = [u / length, v / length, q / length];
+    }
+    axes.set([a, b, c], 3 * i);
+  });
+  // The time before the axis was settled gets the axis found then.
+  return x.map((gx, i) => {
+    const at = 3 * Math.max(i, settled);
+    return gx * axes[at] + y[i] * axes[at + 1] + z[i] * axes[at + 2];
+  });
 }
 
 function medianStep(t: Float64Array): number {

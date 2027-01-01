@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from plot_swim_log import bandpass_fft, detect_strokes, detect_turns, load_log, lowpass_1pole, resolve_mode
+from plot_swim_log import GYRO, detect_strokes, detect_turns, load_log, lowpass_1pole, resolve_mode, stroke_signal
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "webapp" / "tests" / "fixtures"
@@ -28,10 +28,10 @@ def expected(csv_path: Path) -> dict[str, object]:
     mode = resolve_mode("auto", tag)
     t = df["t_s"].to_numpy(dtype=float)
     dt = float(np.median(np.diff(t))) if len(t) > 1 else 0.02
-    raw = df["gx"].to_numpy(dtype=float)
-    filtered = bandpass_fft(raw, dt) if mode == "openwater" else lowpass_1pole(raw, dt, 2.5)
-    norm = np.sqrt(df["gx"] ** 2 + df["gy"] ** 2 + df["gz"] ** 2).to_numpy(dtype=float)
-    turns = detect_turns(t, lowpass_1pole(norm, dt, 1.5)) if mode == "pool" else []
+    gyro = df[GYRO].to_numpy(dtype=float)
+    norm = lowpass_1pole(np.linalg.norm(gyro, axis=1), dt, 1.5)
+    filtered, _ = stroke_signal(gyro, norm, dt, mode)
+    turns = detect_turns(t, norm) if mode == "pool" else []
     return {
         "mode": mode,
         "strokes": [float(s) for s in detect_strokes(t, filtered, turns)],
@@ -40,14 +40,17 @@ def expected(csv_path: Path) -> dict[str, object]:
     }
 
 
-def write_log(name: str, tag: str, t_ms: np.ndarray, gx: np.ndarray, rng: np.random.Generator) -> None:
+def write_log(name: str, tag: str, t_ms: np.ndarray, roll: np.ndarray, rng: np.random.Generator,
+              axis: tuple[float, float, float] = (1, 0.08, 0)) -> None:
+    """A log with the head rolling about this axis of the stick."""
     n = len(t_ms)
     noise = rng.normal(0.0, 1.0, (6, n))
     lines = [f"# tag={tag}", HEADER]
     for i in range(n):
         lines.append(
             f"{int(t_ms[i])},{0.02 * noise[0, i]:.4f},{0.02 * noise[1, i]:.4f},{1 + 0.02 * noise[2, i]:.4f},"
-            f"{gx[i] + noise[3, i]:.2f},{0.08 * gx[i] + noise[4, i]:.2f},{noise[5, i]:.2f},29.50"
+            f"{axis[0] * roll[i] + noise[3, i]:.2f},{axis[1] * roll[i] + noise[4, i]:.2f},"
+            f"{axis[2] * roll[i] + noise[5, i]:.2f},29.50"
         )
     (FIXTURES / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -87,6 +90,10 @@ def make_synthetic() -> list[Path]:
 
     still = np.zeros(500)
     write_log("no_motion.csv", "25m", grid(still), still, rng)
+
+    # Worn lengthwise, and askew: same swim as swim_002
+    write_log("lengthwise.csv", "50m", grid(rest_end), rest_end, rng, axis=(0, 1, 0))
+    write_log("askew.csv", "50m", grid(rest_end), rest_end, rng, axis=(-0.5, 0.62, 0.6))
     return sorted(FIXTURES.glob("*.csv"))
 
 

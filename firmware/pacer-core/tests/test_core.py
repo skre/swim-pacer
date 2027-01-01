@@ -42,14 +42,14 @@ def replay(path, mode="pool", target=0):
     return events
 
 
-def made_up(phases, target=0, mode="pool", start_ms=0):
+def made_up(phases, target=0, mode="pool", start_ms=0, axis=(1, 0, 0)):
     """A swim of (seconds, strokes per minute) phases; the roll angle runs on without jumps."""
     phase, rows, n = 0.0, [], 0
     for seconds, spm in phases:
         for _ in range(round(seconds * 50)):
             phase += 2 * np.pi * spm / 60 / 50
-            gx = -150 * np.sin(phase) if spm else 0.0
-            rows.append(f"{(start_ms + n * 20) % 2**32},0,0,1,{gx:.3f},0,0,30")
+            gx, gy, gz = np.array(axis) * (-150 * np.sin(phase) if spm else 0.0)
+            rows.append(f"{(start_ms + n * 20) % 2**32},0,0,1,{gx:.3f},{gy:.3f},{gz:.3f},30")
             n += 1
     with tempfile.NamedTemporaryFile("w", suffix=".csv") as f:
         f.write("\n".join(rows) + "\n")
@@ -59,7 +59,7 @@ def made_up(phases, target=0, mode="pool", start_ms=0):
 
 class SameAsPython(unittest.TestCase):
     def test_pool(self):
-        for name in ("swim_001_25m", "swim_002_50m", "time_gap", "no_motion"):
+        for name in ("swim_001_25m", "swim_002_50m", "time_gap", "no_motion", "lengthwise", "askew"):
             with self.subTest(name):
                 want = json.loads((FIXTURES / f"{name}.json").read_text())
                 got = replay(FIXTURES / f"{name}.csv")
@@ -76,6 +76,32 @@ class SameAsPython(unittest.TestCase):
 
     def test_swell_alone_is_no_stroke(self):
         self.assertEqual([], [s for s in made_up([(60, 12)], mode="openwater")["stroke"] if s[0] > 6])
+
+
+class Mounting(unittest.TestCase):
+    AXES = {"crosswise": (1, 0, 0), "lengthwise": (0, 1, 0), "upside down": (0, -1, 0), "askew": (0.6, -0.5, 0.62)}
+
+    def test_any_way_round(self):
+        for mode in ("pool", "openwater"):
+            for name, axis in self.AXES.items():
+                with self.subTest(f"{name}, {mode}"):
+                    got = made_up([(3, 0), (30, 40)], target=30, mode=mode, axis=axis)
+                    self.assertAlmostEqual(20, got["total"][0], delta=1)
+                    self.assertTrue(got["cue"])
+
+    def test_turning_the_head_up_does_not_take_over(self):
+        # 1.5 s of strong pitching, as in a flip turn, between two stretches of swimming
+        rows = []
+        for i in range(61 * 50 + 25):
+            t = i / 50
+            roll = 150 * np.sin(2 * np.pi * 40 / 60 * t)
+            pitch = 400 if 30 <= t < 31.5 else 0
+            rows.append(f"{i * 20},0,0,1,{roll:.2f},{pitch},0,30")
+        with tempfile.NamedTemporaryFile("w", suffix=".csv") as f:
+            f.write("\n".join(rows) + "\n")
+            f.flush()
+            after = [s for s in replay(f.name)["stroke"] if s[0] > 35]
+        self.assertAlmostEqual(17.5, len(after), delta=1)
 
 
 class Rate(unittest.TestCase):

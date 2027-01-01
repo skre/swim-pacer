@@ -86,7 +86,7 @@ python3 tools/plot_swim_log.py notes-private/swim_001_25m.csv --save notes-priva
 
 `plot_swim_log.py` options:
 
-- `--axis`: `gx` (default, head roll), `gy` or `gz` for a rotated mounting.
+- `--axis`: `auto` (default, the axis the head turns about most), or `gx`, `gy`, `gz`.
 - `--mode`: `auto` (default, from the `# tag=...` line in the file), `pool` (low-pass
   at 2.5 Hz plus wall and pause detection) or `openwater` (0.4–2.5 Hz band-pass
   against swell and splash; turn detection off).

@@ -42,34 +42,41 @@ Pacer::Biquad Pacer::butterworth(bool high_pass, float fc_hz, float q, float sam
 Pacer::Pacer(const Config& config)
     : config_(config),
       roll_alpha_(low_pass_alpha(2.5f, config.sample_hz)),
-      norm_alpha_(low_pass_alpha(1.5f, config.sample_hz)) {
+      norm_alpha_(low_pass_alpha(1.5f, config.sample_hz)),
+      axis_keep_(1.0f - 1.0f / (config.sample_hz * config.axis_memory_s)) {
   // Fourth-order Butterworth high-pass 0.4 Hz against swell, low-pass 2.5 Hz against splashes.
-  band_[0] = butterworth(true, 0.4f, 0.5412f, config.sample_hz);
-  band_[1] = butterworth(true, 0.4f, 1.3066f, config.sample_hz);
-  band_[2] = butterworth(false, 2.5f, 0.5412f, config.sample_hz);
-  band_[3] = butterworth(false, 2.5f, 1.3066f, config.sample_hz);
+  for (auto& band : band_) {
+    band[0] = butterworth(true, 0.4f, 0.5412f, config.sample_hz);
+    band[1] = butterworth(true, 0.4f, 1.3066f, config.sample_hz);
+    band[2] = butterworth(false, 2.5f, 0.5412f, config.sample_hz);
+    band[3] = butterworth(false, 2.5f, 1.3066f, config.sample_hz);
+  }
 }
 
 Events Pacer::update(uint32_t t_ms, float gx, float gy, float gz) {
   Events out;
+  const float gyro[3] = {gx, gy, gz};
   const float norm = std::sqrt(gx * gx + gy * gy + gz * gz);
   if (!started_) {
     started_ = true;
-    roll_ = gx;
+    for (int i = 0; i < 3; ++i) low_[i] = gyro[i];
     norm_ = norm;
     length_start_ = t_ms;
   } else {
-    roll_ += roll_alpha_ * (gx - roll_);
+    for (int i = 0; i < 3; ++i) low_[i] += roll_alpha_ * (gyro[i] - low_[i]);
     norm_ += norm_alpha_ * (norm - norm_);
   }
 
-  float roll = roll_;
-  if (config_.open_water) {
-    roll = gx;
-    for (Biquad& b : band_) roll = b.step(roll);
-  } else {
-    update_wall(t_ms, norm_, out);
+  float rate[3];
+  for (int i = 0; i < 3; ++i) {
+    rate[i] = config_.open_water ? gyro[i] : low_[i];
+    if (config_.open_water) {
+      for (Biquad& b : band_[i]) rate[i] = b.step(rate[i]);
+    }
   }
+  if (norm_ >= config_.wall_dps) follow_axis(rate);
+  const float roll = rate[0] * axis_[0] + rate[1] * axis_[1] + rate[2] * axis_[2];
+  if (!config_.open_water) update_wall(t_ms, norm_, out);
 
   if (at_wall_ || (left_wall_ && t_ms - quiet_last_ <= config_.wall_pad_ms)) {
     lobe_ = 0;
@@ -86,6 +93,27 @@ Events Pacer::update(uint32_t t_ms, float gx, float gy, float gz) {
     lobe_ = -1;
   }
   return out;
+}
+
+// Principal axis of the last seconds of movement; see roll_axes() in plot_swim_log.py.
+void Pacer::follow_axis(const float rate[3]) {
+  const float size = std::sqrt(rate[0] * rate[0] + rate[1] * rate[1] + rate[2] * rate[2]);
+  if (size <= 0.0f) return;
+  if (!axis_known_) {
+    axis_known_ = true;
+    for (int i = 0; i < 3; ++i) axis_[i] = rate[i] / size;
+  }
+  const float weight = 1.0f / std::max(size, 20.0f);
+  float turned[3] = {};
+  for (int i = 0; i < 3; ++i) {
+    for (int k = 0; k < 3; ++k) {
+      cov_[i][k] = axis_keep_ * cov_[i][k] + weight * rate[i] * rate[k];
+      turned[i] += cov_[i][k] * axis_[k];
+    }
+  }
+  const float length = std::sqrt(turned[0] * turned[0] + turned[1] * turned[1] + turned[2] * turned[2]);
+  if (length <= 0.0f) return;
+  for (int i = 0; i < 3; ++i) axis_[i] = turned[i] / length;
 }
 
 void Pacer::count_stroke(uint32_t t_ms, Events& out) {

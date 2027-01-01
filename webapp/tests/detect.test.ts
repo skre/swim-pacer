@@ -28,7 +28,7 @@ function compare(csv: string, json: string) {
 
 describe('detection equals tools/plot_swim_log.py', () => {
   const names = readdirSync(FIXTURES).filter((f) => f.endsWith('.csv'));
-  test('has all six synthetic recordings', () => expect(names.length).toBe(6));
+  test('has all eight synthetic recordings', () => expect(names.length).toBe(8));
   test.each(names)('%s', (name) => compare(join(FIXTURES, name), join(FIXTURES, name.replace('.csv', '.json'))));
 
   const python = join(ROOT, '.venv/bin/python');
@@ -43,6 +43,12 @@ describe('detection equals tools/plot_swim_log.py', () => {
       rmSync(dir, { recursive: true });
     }
   });
+});
+
+test('the way the stick is worn does not matter', () => {
+  const strokes = (name: string) => detect(parseLog(readFileSync(join(FIXTURES, `${name}.csv`), 'utf8'))).strokes.length;
+  expect(Math.abs(strokes('lengthwise') - strokes('swim_002_50m'))).toBeLessThanOrEqual(1);
+  expect(Math.abs(strokes('askew') - strokes('swim_002_50m'))).toBeLessThanOrEqual(1);
 });
 
 test('one sample gives no strokes and no turns', () => {

@@ -14,12 +14,13 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 from plot_swim_log import (  # noqa: E402
-    bandpass_fft,
+    GYRO,
     detect_strokes,
     detect_turns,
     load_log,
     lowpass_1pole,
     resolve_mode,
+    stroke_signal,
 )
 
 
@@ -42,14 +43,9 @@ def summarize_file(
     dt = float(np.median(np.diff(t_s))) if len(t_s) > 1 else 0.02
     duration_s = float(t_s[-1] - t_s[0]) if len(t_s) > 1 else 0.0
 
-    g_raw = df[axis].to_numpy(dtype=float)
-    if mode == "openwater":
-        g_filt = bandpass_fft(g_raw, dt, low_hz=bp_low, high_hz=bp_high)
-    else:
-        g_filt = lowpass_1pole(g_raw, dt, fc_hz)
-
-    gyro_norm = np.sqrt(df["gx"] ** 2 + df["gy"] ** 2 + df["gz"] ** 2).to_numpy(dtype=float)
-    gyro_norm_filt = lowpass_1pole(gyro_norm, dt, 1.5)
+    gyro = df[GYRO].to_numpy(dtype=float)
+    gyro_norm_filt = lowpass_1pole(np.linalg.norm(gyro, axis=1), dt, 1.5)
+    g_filt, _ = stroke_signal(gyro, gyro_norm_filt, dt, mode, axis, fc_hz, bp_low, bp_high)
 
     if mode == "pool" or detect_turns_ow:
         turns = detect_turns(t_s, gyro_norm_filt, thresh_dps=turn_dps, min_pause_s=turn_min_s)
@@ -78,7 +74,7 @@ def summarize_file(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Summarize all M5StickS3 CSV logs in a table.")
     parser.add_argument("log_dir", nargs="?", type=Path, default=Path("notes-private"), help="Directory with CSV files")
-    parser.add_argument("--axis", choices=["gx", "gy", "gz"], default="gx", help="Gyro axis (default: gx)")
+    parser.add_argument("--axis", choices=["auto", *GYRO], default="auto", help="Gyro axis (auto: strongest turning)")
     parser.add_argument("--mode", choices=["auto", "pool", "openwater"], default="auto", help="Filter mode")
     parser.add_argument("--fc", type=float, default=2.5, help="Pool low-pass cutoff in Hz")
     parser.add_argument("--bp-low", type=float, default=0.4, help="Open-water bandpass low Hz")

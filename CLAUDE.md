@@ -71,7 +71,7 @@ So far it holds the outline study, two wear dummies, a button sample and a draft
 1. **Logger firmware** (`firmware/m5sticks3-log/src/main.cpp`) writes one file per session to LittleFS: `/swim_<NNN>_<tag>.csv`, where tag is `25m`, `50m` or `ow` (cycled with BtnB before recording). Each file starts with a `# tag=<tag>` comment line, then the header `t_ms,ax,ay,az,gx,gy,gz,temp_c`. BtnA starts; holding BtnA for 2 s stops. Radios are off while running.
 2. **Export** is over USB serial with the line commands `LS`, `DUMP`, `CLEAR`. `DUMP` wraps each file in `--- FILE <name> (<n> bytes) ---` / `--- END <name> ---` markers. `DUMP` and `CLEAR` are refused while recording.
 3. **`tools/split_dump.py`** parses exactly those markers to split a captured dump back into CSV files.
-4. **`tools/plot_swim_log.py`** owns all signal processing (`load_log`, `lowpass_1pole`, `bandpass_fft`, `detect_turns`, `detect_strokes`, `resolve_mode`). **`tools/summarize_logs.py`** imports those functions rather than duplicating them, so detection changes belong in `plot_swim_log.py`.
+4. **`tools/plot_swim_log.py`** owns all signal processing (`load_log`, `lowpass_1pole`, `bandpass_fft`, `roll_axes`, `stroke_signal`, `detect_turns`, `detect_strokes`, `resolve_mode`). **`tools/summarize_logs.py`** imports those functions rather than duplicating them, so detection changes belong in `plot_swim_log.py`.
 
 Changing the filename pattern, the `# tag=` line, the CSV columns, or the dump markers in the firmware requires matching changes in the tools and the web app (`resolve_mode` maps the tag to a filter mode; `load_log` also skips stray `--- ` marker lines and `#` comments).
 
@@ -83,7 +83,8 @@ Changing the filename pattern, the `# tag=` line, the CSV columns, or the dump m
 
 The Python tools are the prototype for the algorithm that will later run on-device in the nRF52 firmware, so their defaults mirror `docs/architecture-rev-a.md`; keep the two in sync when tuning.
 
-- **Pool mode** (tags `25m`/`50m`): 1-pole low-pass at 2.5 Hz on one gyro axis (default `gx`, the head-roll axis; use `--axis` for a rotated mounting). Wall pauses/turns are spans where the low-passed gyro norm stays under 15 dps for at least 2 s; strokes inside them are ignored.
+- **Roll axis**: found from the data (`roll_axes`, principal axis of the last 15 s of movement), so the mounting does not matter; `--axis gx|gy|gz` fixes it. The analysis also applies the axis found after 8 s of movement to the time before; the device cannot, so the two may differ by a few strokes in the first length.
+- **Pool mode** (tags `25m`/`50m`): 1-pole low-pass at 2.5 Hz on the head-roll rate. Wall pauses/turns are spans where the low-passed gyro norm stays under 15 dps for at least 2 s; strokes inside them are ignored.
 - **Open-water mode** (tag `ow`): FFT bandpass 0.4–2.5 Hz to reject swell and splash; turn detection is off unless explicitly enabled.
 - **Stroke detection**: negative-to-positive lobe transition with ±20 dps hysteresis and a 0.45 s refractory period, so one count per full roll cycle.
 

@@ -17,7 +17,8 @@ struct Config {
   // Detection, as in plot_swim_log.py
   float stroke_hysteresis_dps = 20.0f;
   uint32_t refractory_ms = 450;
-  float wall_dps = 15.0f;
+  float wall_dps = 15.0f;     // also: below this the roll axis is not followed
+  float axis_memory_s = 15.0f;
   uint32_t wall_min_ms = 2000;
   uint32_t wall_pad_ms = 200;
 
@@ -51,6 +52,8 @@ class Pacer {
   float spm() const { return spm_; }  // 0: not known
   uint32_t strokes() const { return strokes_; }
   uint32_t lengths() const { return lengths_; }
+  // The axis the head turns about most, as a unit vector in the sensor's directions.
+  const float* roll_axis() const { return axis_; }
   uint32_t pause_start_ms() const { return quiet_since_; }
   uint32_t last_length_strokes() const { return last_length_strokes_; }
   uint32_t last_length_ms() const { return last_length_ms_; }
@@ -65,16 +68,22 @@ class Pacer {
 
   static constexpr size_t kRecent = 8;  // more strokes than fit into a rest's first seconds
   void count_stroke(uint32_t t_ms, Events& out);
+  void follow_axis(const float rate[3]);
   void update_wall(uint32_t t_ms, float gyro_norm, Events& out);
   void forget_rate();
 
   Config config_;
   bool started_ = false;
-  float roll_ = 0.0f;
+  float low_[3] = {};
   float norm_ = 0.0f;
   float roll_alpha_;
   float norm_alpha_;
-  Biquad band_[4];
+  Biquad band_[3][4];
+
+  float cov_[3][3] = {};
+  float axis_[3] = {1.0f, 0.0f, 0.0f};
+  bool axis_known_ = false;
+  float axis_keep_;
 
   int lobe_ = 0;
   uint32_t recent_[kRecent] = {};  // times of the last strokes, newest first
