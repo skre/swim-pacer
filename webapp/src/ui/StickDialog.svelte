@@ -10,7 +10,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import { save } from '../adapters/files';
   import { app, NOT_STORED, type Loaded } from './state.svelte';
 
-  const CAPACITY = 1_572_864; // LittleFS partition in default_8MB.csv
+  const LOGGER_ROOM = 1_572_864; // LittleFS partition in default_8MB.csv
+  const PACER_ROOM = 0x4e0000; // firmware/m5sticks3-pacer/partitions.csv
+  const byPacer = (raw: string) => /^# (phase|roll_axis|target_spm)/m.test(raw);
+  const room = $derived(app.settings.lastStick?.room ?? LOGGER_ROOM);
   const bytesOf = (s: string) => new TextEncoder().encode(s).length;
 
   let step = $state<'start' | 'busy' | 'loaded' | 'emptied'>('start');
@@ -24,7 +27,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   let device: Awaited<ReturnType<typeof choosePort>> = null;
 
   const close = () => { if (step !== 'busy') app.stickOpen = false; };
-  const percent = (bytes: number) => Math.min(100, Math.round((bytes / CAPACITY) * 100));
+  const percent = (bytes: number) => Math.min(100, Math.round((bytes / room) * 100));
 
   /** Opens the port only for the time of the work. */
   async function withStick(work: (port: StickPort) => Promise<void>, back: typeof step) {
@@ -52,7 +55,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       const files = await transfer(port, (p) => (progress = p));
       result = await app.addRecordings(files);
       saved = files.map((f) => ({ name: f.name, bytes: bytesOf(f.raw) }));
-      await app.saveSettings({ lastStick: { bytes: saved.reduce((n, f) => n + f.bytes, 0), at: new Date().toISOString() } });
+      await app.saveSettings({ lastStick: { bytes: saved.reduce((n, f) => n + f.bytes, 0), at: new Date().toISOString(), ...(files.some((f) => byPacer(f.raw)) ? { room: PACER_ROOM } : {}) } });
       step = 'loaded';
     }, 'start');
   }
@@ -65,7 +68,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     if (!(await app.ask('Stick leeren?', `Alles auf dem Stick wird gelöscht. Die geladenen Aufnahmen bleiben in der App erhalten.${lost}`, 'Endgültig vom Stick löschen'))) return;
     await withStick(async (port) => {
       await clear(port, saved);
-      await app.saveSettings({ lastStick: { bytes: 0, at: new Date().toISOString() } });
+      await app.saveSettings({ lastStick: { ...app.settings.lastStick, bytes: 0, at: new Date().toISOString() } });
       step = 'emptied';
     }, 'loaded');
   }
@@ -80,13 +83,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <li>Verbinde den Stick mit dem USB-Kabel.</li>
       <li>Klicke auf „Stick auswählen“ und nimm in der Liste den Eintrag mit „USB“ im Namen.</li>
     </ol>
-    <p class="mut">Auf den Stick passen insgesamt etwa 10 Minuten.{#if app.settings.lastStick} Zuletzt war er zu {percent(app.settings.lastStick.bytes)} % voll.{/if}</p>
+    <p class="mut">Mit der Pacer-Firmware passen etwa 29 Minuten auf den Stick, mit der reinen Aufnahme-Firmware etwa 9.{#if app.settings.lastStick} Zuletzt war er zu {percent(app.settings.lastStick.bytes)} % voll.{/if}</p>
   {:else if step === 'busy'}
     <p>Verbunden. Bitte das Kabel nicht abziehen.</p>
     <progress max="1" value={progress || undefined} aria-label="Fortschritt"></progress>
   {:else if step === 'loaded'}
     <p><b>{result.added === 1 ? '1 neue Aufnahme' : `${result.added} neue Aufnahmen`}</b> geladen{result.known ? `, ${result.known} ${result.known === 1 ? 'war' : 'waren'} schon vorhanden` : ''}.</p>
-    <p>Der Stick ist zu {percent(app.settings.lastStick?.bytes ?? 0)} % voll. Insgesamt passen etwa 10 Minuten darauf.</p>
+    <p>Der Stick ist zu {percent(app.settings.lastStick?.bytes ?? 0)} % voll. Insgesamt passen etwa {room === PACER_ROOM ? 29 : 9} Minuten darauf.</p>
     {#if result.empty.length}<p class="mut">{result.empty.length === 1 ? '1 Datei ohne Messwerte' : `${result.empty.length} Dateien ohne Messwerte`} übersprungen.</p>{/if}
     {#if failed}
       <p class="bad">Nicht alle Aufnahmen ließen sich speichern. Schaffe Platz auf dem Computer und lade noch einmal. Der Stick wird solange nicht geleert.</p>

@@ -201,7 +201,7 @@ export async function openStore(name = 'swim-pacer', onblocked?: () => void): Pr
       result.added += missing.length;
       result.filled += completed.length;
       const [own, saved] = [await store.settings(), readSettings(data.settings)];
-      await store.saveSettings({ ...own, target: own.target ?? saved.target, tracks: own.tracks.length ? own.tracks : saved.tracks });
+      await store.saveSettings({ ...own, target: own.target ?? saved.target, tracks: own.tracks.length ? own.tracks : saved.tracks, plan: own.plan.length ? own.plan : saved.plan });
       return result;
     },
     close: () => db.close(),

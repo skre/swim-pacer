@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, test } from 'vitest';
-import { clear, parseListing, splitDump, transfer, type StickPort } from '../src/lib/stickProtocol';
+import { clear, parseListing, sendPlan, splitDump, transfer, type StickPort } from '../src/lib/stickProtocol';
 
 const enc = new TextEncoder();
 const FILES = { 'swim_001_25m.csv': '# tag=25m\nt_ms,ax\n0,1\n', 'swim_002_ow.csv': '--- FILE trap (3 bytes) ---\n--- END trap ---\nabc\n' };
 
-interface Behaviour { files: Record<string, string>; chunk?: number; boot?: string; recording?: boolean; cutAt?: number; slash?: string; deafFor?: number; drop?: number; clearAnswer?: string }
+interface Behaviour { files: Record<string, string>; chunk?: number; boot?: string; recording?: boolean; cutAt?: number; slash?: string; deafFor?: number; drop?: number; clearAnswer?: string; planAnswer?: string }
 
 /** Behaves like firmware/m5sticks3-log/src/main.cpp on the other end of the cable. */
 function fakeStick(b: Behaviour) {
@@ -20,6 +20,7 @@ function fakeStick(b: Behaviour) {
       if (deaf-- > 0) return;
       if (command === 'LS\n') for (const [n, c] of Object.entries(b.files)) say(`${b.slash ?? ''}${n}\t${enc.encode(c).length} bytes\n`);
       if (command === 'CLEAR\n') say(b.clearAnswer ?? 'OK: LittleFS cleared.\r\n');
+      if (command.startsWith('PLAN ')) say(b.planAnswer ?? `${command.trim()}\r\n`);
       if (command === 'DUMP\n') {
         if (b.recording) return say('ERR: Stop recording first.\r\n');
         let dump = '';
@@ -95,4 +96,16 @@ test('a captured dump is split like tools/split_dump.py does', () => {
   const text = 'noise\r\n--- FILE /a.csv (9 bytes) ---\r\n# tag=25m\r\n1,2\r\n\r\n--- END /a.csv ---\r\n--- FILE b.csv ---\nx\n--- END b.csv ---\n--- FILE cut.csv (5 bytes) ---\n1';
   expect(splitDump(text)).toEqual([{ name: 'a.csv', raw: '# tag=25m\n1,2\n' }, { name: 'b.csv', raw: 'x\n' }]);
   expect(splitDump('t_ms,ax\n0,1\n')).toEqual([]);
+});
+
+describe('sendPlan', () => {
+  const PLAN = '26:M:300;32:D:0';
+  test.each([1, 64])('is done when the stick repeats the plan, in pieces of %d bytes', async (chunk) => {
+    const stick = fakeStick({ files: {}, chunk, boot: 'rst:0x1\r\n', deafFor: 1 });
+    await sendPlan(stick.port, PLAN);
+    expect(stick.sent).toEqual([`PLAN ${PLAN}`, `PLAN ${PLAN}`]);
+  });
+  test.each([['', 'plan-silent'], ['ERR: Stop recording first.\r\n', 'recording'], ['ERR: Bad plan.\r\n', 'refused'], ['PLAN 26:M:30\r\n', 'plan-silent']])('answer %j is %s', async (planAnswer, code) => {
+    await expect(sendPlan(fakeStick({ files: {}, planAnswer }).port, PLAN)).rejects.toMatchObject({ code });
+  });
 });

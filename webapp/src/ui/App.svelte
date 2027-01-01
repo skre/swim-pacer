@@ -8,6 +8,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import Sidebar from './Sidebar.svelte';
   import GoogleDialog from './GoogleDialog.svelte';
   import SwimPage from './SwimPage.svelte';
+  import PlanDialog from './PlanDialog.svelte';
   import StartPage from './StartPage.svelte';
   import StickDialog from './StickDialog.svelte';
   import Modal from './Modal.svelte';
@@ -61,6 +62,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 {#if app.open && !app.elsewhere}<Report open={app.open} />{/if}
 {#if app.stickOpen && !app.elsewhere}<StickDialog />{/if}
 {#if app.googleOpen && !app.elsewhere}<GoogleDialog />{/if}
+{#if app.planOpen && !app.elsewhere}<PlanDialog />{/if}
 {#if app.question}
   {const q = $derived(app.question)}
   <Modal title={q.title} onclose={() => q.answer(false)}>

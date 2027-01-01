@@ -182,6 +182,7 @@ async function plugStick(page: Page, files: Record<string, string>, cutAt = 1e9)
               say(dump.slice(0, cutAt));
               if (cutAt < dump.length) out.error(new Error('gone'));
             }
+            if (cmd.startsWith('PLAN ')) { (window as any).plan = cmd; say(`${cmd}\r\n`); }
             if (cmd === 'CLEAR') { for (const n of Object.keys(files)) delete files[n]; (window as any).cleared = true; say('OK: LittleFS cleared.\r\n'); }
           },
         });
@@ -335,4 +336,38 @@ test('a recording without strokes or with one sample opens', async ({ page }) =>
     await expect(tile(page, 'Zugfrequenz')).toContainText('–');
     await page.getByRole('button', { name: 'Bahnen vergleichen' }).click();
   }
+});
+
+test('a plan is written, sent to the stick and kept', async ({ page }) => {
+  await plugStick(page, {});
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Programm planen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Schwimmprogramm' });
+  await dialog.getByLabel('Züge pro Minute, Phase 2').fill('61');
+  await expect(dialog.getByRole('button', { name: 'Auf den Stick laden' })).toBeDisabled();
+  await dialog.getByLabel('Züge pro Minute, Phase 2').fill('34');
+  await dialog.getByLabel('Minuten, Phase 2').fill('');
+  await dialog.getByLabel('Phase 1 entfernen').click();
+  await dialog.getByRole('button', { name: 'Phase hinzufügen' }).click();
+  await dialog.getByLabel('Signal, Phase 3').selectOption('kein Signal');
+  await dialog.getByLabel('Minuten, Phase 3').fill('1.5');
+  await dialog.getByRole('button', { name: 'Auf den Stick laden' }).click();
+  await expect(dialog).toContainText('Das Programm ist auf dem Stick');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/plan.png` });
+  expect(await page.evaluate(() => (window as any).plan)).toBe('PLAN 34:D:0;24:M:300;24:R:90');
+  await page.reload();
+  await page.getByRole('button', { name: 'Programm planen' }).click();
+  await expect(dialog.getByLabel('Minuten, Phase 3')).toHaveValue('1.5');
+  await expect(dialog.getByLabel('Minuten, Phase 1')).toHaveValue('');
+});
+
+test('a recording of the pacer shows target and swum rate by phase', async ({ page }) => {
+  await page.goto('/');
+  const notes = '# phase t_ms=0 target_spm=26 mode=M\n# phase t_ms=40000 target_spm=40 mode=D\n# cue t_ms=50000 kind=fast\n';
+  await page.getByTestId('file-input').setInputFiles({ name: 'swim_007_25m.csv', mimeType: 'text/csv', buffer: Buffer.from(notes + readFileSync(LAPS, 'utf8')) });
+  await list(page).getByRole('button', { name: /Aufnahme 7/ }).click();
+  const card = page.getByRole('region', { name: 'Vorgegebener Takt' });
+  await expect(card.locator('tbody tr')).toHaveCount(2);
+  await expect(card.locator('tbody tr').nth(1)).toContainText('1× zu schnell');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/phases.png`, fullPage: true });
 });

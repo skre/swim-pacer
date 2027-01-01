@@ -69,7 +69,7 @@ So far it holds the outline study, two wear dummies, a button sample and a draft
 ## Data flow and the contracts between the pieces
 
 1. **Logger firmware** (`firmware/m5sticks3-log/src/main.cpp`) writes one file per session to LittleFS: `/swim_<NNN>_<tag>.csv`, where tag is `25m`, `50m` or `ow` (cycled with BtnB before recording). Each file starts with a `# tag=<tag>` comment line, then the header `t_ms,ax,ay,az,gx,gy,gz,temp_c`. BtnA starts; holding BtnA for 2 s stops. Radios are off while running.
-   `firmware/m5sticks3-pacer` writes the same files with extra `# target_spm=`, `# cue t_ms=` and `# roll_axis=` lines and has a copy of this code: change both.
+   `firmware/m5sticks3-pacer` writes the same files with extra `# phase t_ms= target_spm= mode=`, `# cue t_ms= kind=` and `# roll_axis=` lines (early ones have `# target_spm=`) and has a copy of this code: change both. It also takes `PLAN <text>`; the text is defined in `firmware/pacer-core/src/program.h` and written by `webapp/src/lib/plan.ts`: change both.
 2. **Export** is over USB serial with the line commands `LS`, `DUMP`, `CLEAR`. `DUMP` wraps each file in `--- FILE <name> (<n> bytes) ---` / `--- END <name> ---` markers. `DUMP` and `CLEAR` are refused while recording.
 3. **`tools/split_dump.py`** parses exactly those markers to split a captured dump back into CSV files.
 4. **`tools/plot_swim_log.py`** owns all signal processing (`load_log`, `lowpass_1pole`, `bandpass_fft`, `roll_axes`, `stroke_signal`, `detect_turns`, `detect_strokes`, `resolve_mode`). **`tools/summarize_logs.py`** imports those functions rather than duplicating them, so detection changes belong in `plot_swim_log.py`.

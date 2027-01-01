@@ -5,6 +5,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <script lang="ts">
   import { pan, toT, toX, zoomAt } from '../draw/scale';
   import { drawAxis, drawBand, drawPulse, drawRuns, drawSeries, drawStrokes, reach, shade, type Ctx, type Palette } from '../draw/tracks';
+  import { goalsOf } from '../draw/report';
   import { fmtNumber, KIND_NAME } from '../lib/format';
   import { strokeRate } from '../lib/metrics';
   import { moveEdge, strokesOf, toggleStroke, type Labels } from '../lib/sections';
@@ -24,6 +25,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
   const { log, det, all } = $derived(open);
   const max = $derived(reach(det.filtered, 60));
+  /** The phases swum with the pacer, otherwise the target of the app. */
+  const goals = $derived(log.phases.length ? goalsOf(log) : app.settings.target ? [app.settings.target] : []);
   const runs = $derived(strokeRate(app.strokes, app.labels.sections));
   const chosen = $derived(app.labels.sections.find((s) => s.id === app.selected));
   const tracks = $derived(trackList(app.settings.tracks));
@@ -38,7 +41,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   function drawTrack(id: string) {
     return (c: Ctx, w: number, h: number, p: Palette) => {
       if (chosen) shade(c, [chosen], app.win, w, h, p, () => 0.12);
-      if (id === 'spm') return drawRuns(c, runs, app.win, w, h, p, app.settings.target);
+      if (id === 'spm') return drawRuns(c, runs, app.win, w, h, p, goals, log.cues);
       const { watch } = open.rec;
       if (id === 'pulse') return drawPulse(c, watch!.workout.pulse, watch!.offset, app.win, w, h, p);
       if (id === 'watch') {

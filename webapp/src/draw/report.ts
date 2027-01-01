@@ -5,11 +5,15 @@
 import type { Detection } from '../lib/detect';
 import type { Recording } from '../lib/log';
 import { strokeRate } from '../lib/metrics';
+import { spansOf, TOLERANCE } from '../lib/plan';
 import type { Section } from '../lib/sections';
-import { drawAxis, drawBand, drawRuns, drawSeries, drawStrokes, FONT, PAPER_PALETTE as P, reach, shade, type Ctx } from './tracks';
+import { drawAxis, drawBand, drawRuns, drawSeries, drawStrokes, FONT, PAPER_PALETTE as P, reach, shade, type Ctx, type Goal } from './tracks';
 
 export interface ReportData { title: string; subtitle: string; tiles: { label: string; value: string; unit: string }[]; log: Recording; det: Detection; sections: Section[]; strokes: number[] }
 export const CHART_HEIGHT = 330;
+
+/** What the pacer asked for; none where it gave no signal. */
+export const goalsOf = (log: Recording): Goal[] => spansOf(log).filter((s) => s.mode !== 'R').map((s) => ({ ...s, tolerance: TOLERANCE }));
 
 export function drawChart(c: Ctx, { log, det, sections, strokes }: ReportData, w: number) {
   const win = { from: log.t[0], to: Math.max(log.t[log.t.length - 1], log.t[0] + 0.1) };
@@ -21,7 +25,7 @@ export function drawChart(c: Ctx, { log, det, sections, strokes }: ReportData, w
     drawSeries(c, log.t, det.filtered, win, w, 170, -max, max, P.ink, 1.3);
     drawStrokes(c, strokes, log.t, det.filtered, win, w, 170, max, P.acc);
   });
-  at(212, () => drawRuns(c, strokeRate(strokes, sections), win, w, 84, P, null));
+  at(212, () => drawRuns(c, strokeRate(strokes, sections), win, w, 84, P, goalsOf(log), log.cues));
   drawAxis(c, win, w, 318, P);
 }
 

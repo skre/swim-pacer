@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { readPlan, type Phase } from './plan';
 import type { Target } from './metrics';
 import { KINDS, type Labels } from './sections';
 import { readWatch, type Watch } from './watch';
@@ -22,10 +23,12 @@ export interface StoredRecording {
 export interface Settings {
   target: Target | null;
   tracks: { id: string; visible: boolean }[];
-  lastStick: { bytes: number; at: string } | null;
+  /** room: what fits on the stick, in bytes; missing for the plain logger */
+  lastStick: { bytes: number; at: string; room?: number } | null;
+  plan: Phase[];
 }
 
-export const DEFAULT_SETTINGS: Settings = { target: null, tracks: [], lastStick: null };
+export const DEFAULT_SETTINGS: Settings = { target: null, tracks: [], lastStick: null, plan: [] };
 
 /** The same recording has other line ends when it was exported through tools/split_dump.py. */
 export const canonical = (raw: string) => raw.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n').trim();
@@ -55,10 +58,11 @@ export function readLabels(x: unknown): Labels | null {
 }
 
 /** The settings of a backup; what does not fit falls back to the default. */
-export function readSettings(x: unknown): Pick<Settings, 'target' | 'tracks'> {
-  const { target: t, tracks } = isObject(x) ? x : {};
+export function readSettings(x: unknown): Pick<Settings, 'target' | 'tracks' | 'plan'> {
+  const { target: t, tracks, plan } = isObject(x) ? x : {};
   const fits = isObject(t) && isTime(t.spm) && t.spm > 0 && isTime(t.tolerance) && t.tolerance >= 0;
   return {
+    plan: readPlan(plan),
     target: fits ? { spm: t.spm as number, tolerance: t.tolerance as number } : null,
     tracks: Array.isArray(tracks)
       ? tracks.flatMap((q: unknown) => (isObject(q) && typeof q.id === 'string' ? [{ id: q.id, visible: q.visible === true }] : [])) : [],

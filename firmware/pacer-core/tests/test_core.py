@@ -19,8 +19,10 @@ REPLAY = Path(BUILD.name) / "replay"
 
 
 def setUpModule():
-    subprocess.run(["c++", "-std=c++11", "-Wall", "-Wextra", "-Werror", "-Wdouble-promotion", "-fsanitize=address,undefined",
-                    "-I", CORE / "src", CORE / "src" / "pacer.cpp", CORE / "tests" / "replay.cpp", "-o", REPLAY], check=True)
+    for name in ("replay", "plan"):
+        subprocess.run(["c++", "-std=c++11", "-Wall", "-Wextra", "-Werror", "-Wdouble-promotion",
+                        "-fsanitize=address,undefined", "-I", CORE / "src", CORE / "src" / "pacer.cpp",
+                        CORE / "src" / "program.cpp", CORE / "tests" / f"{name}.cpp", "-o", REPLAY.with_name(name)], check=True)
 
 
 def tearDownModule():
@@ -37,6 +39,8 @@ def replay(path, mode="pool", target=0):
             del events["stroke"][-int(values[1]):]
         elif name == "total":
             events["total"] = [int(v) for v in values]
+        elif name == "cue":
+            events["cue"].append((int(values[0]) / 1000, float(values[1]), values[2]))
         else:
             events[name].append((int(values[0]) / 1000, *(float(v) for v in values[1:])))
     return events
@@ -117,8 +121,8 @@ class Rate(unittest.TestCase):
 
 
 class Cues(unittest.TestCase):
-    def test_silent_on_and_below_target(self):
-        for spm in (20, 30, 31):
+    def test_silent_on_target(self):
+        for spm in (29, 30, 31):
             with self.subTest(spm):
                 self.assertEqual([], made_up([(60, spm)], target=30)["cue"])
 
@@ -128,6 +132,12 @@ class Cues(unittest.TestCase):
         self.assertLess(cues[0], 15)
         self.assertGreaterEqual(len(cues), 3)
         self.assertGreaterEqual(min(np.diff(cues)), 10)
+
+    def test_says_which_way(self):
+        self.assertEqual({"fast"}, {c[2] for c in made_up([(60, 40)], target=30)["cue"]})
+        slow = made_up([(60, 24)], target=30)["cue"]
+        self.assertEqual({"slow"}, {c[2] for c in slow})
+        self.assertGreaterEqual(min(np.diff([c[0] for c in slow])), 10)
 
     def test_slowing_down_stops_the_cues(self):
         cues = [c[0] for c in made_up([(30, 40), (60, 28)], target=30)["cue"]]
@@ -149,6 +159,50 @@ class Cues(unittest.TestCase):
         late = made_up([(30, 40), (5, 0), (30, 40)], target=30, start_ms=2**32 - 20_000)
         self.assertEqual(early["total"], late["total"])
         self.assertEqual(len(early["cue"]), len(late["cue"]))
+
+
+def plan(text, until_s, presses=(), start_ms=0):
+    """Runs a plan: its text as read back, then (time in s, what, ...) for every tick and change of phase."""
+    run = subprocess.run([REPLAY.with_name("plan"), text, str(until_s * 1000), str(start_ms),
+                          *(str(round(p * 1000)) for p in presses)], capture_output=True, text=True)
+    if run.returncode:
+        return None, []
+    first, *rest = run.stdout.splitlines()
+    return first, [(int(a) / 1000, *b) for a, *b in (line.split() for line in rest)]
+
+
+class Plan(unittest.TestCase):
+    def test_ticks_for_each_arm_without_drift(self):
+        _, got = plan("29:M:0", 600)
+        ticks = [e[0] for e in got if e[1] == "tick"]
+        self.assertEqual(580, len(ticks))
+        np.testing.assert_allclose(ticks, np.arange(580) * 30 / 29, atol=0.0011)
+
+    def test_phases_change_by_time(self):
+        _, got = plan("26:M:300;32:D:600;24:M:60", 1000)
+        self.assertEqual([(0, "phase", "0", "26", "M"), (300, "phase", "1", "32", "D"), (900, "phase", "2", "24", "M"),
+                          (960, "end")], [e for e in got if e[1] != "tick"])
+        ticks = [e[0] for e in got if e[1] == "tick"]
+        self.assertFalse([t for t in ticks if 300 <= t < 900 or t >= 960])
+        self.assertIn(900, ticks)
+
+    def test_phases_change_by_button(self):
+        _, got = plan("26:M:0;32:D:600;24:R:0", 100, presses=(20, 50, 70, 80))
+        self.assertEqual([0, 20, 50, 70], [e[0] for e in got if e[1] != "tick"])
+        self.assertEqual("end", got[-1][1])
+
+    def test_clock_overflow(self):
+        self.assertEqual(plan("26:M:20;32:D:5", 60), plan("26:M:20;32:D:5", 60, start_ms=2**32 - 10_000))
+
+    def test_read_back(self):
+        for text in ("26:M:300;32:D:0", "60:R:0", ";".join(["15:M:36000"] * 12)):
+            self.assertEqual(text, plan(text, 1)[0])
+
+    def test_refuses_nonsense(self):
+        for text in ("", "26", "26:M", "26:X:3", "14:M:3", "61:M:3", "26:M:3;", ";26:M:3", "26:M:-3", "26:M:3x", "26:M:36001",
+                     " 26:M:3", "26:M:99999999999999999999", ";".join(["26:M:3"] * 13)):
+            with self.subTest(text):
+                self.assertEqual((None, []), plan(text, 1))
 
 
 class Lengths(unittest.TestCase):

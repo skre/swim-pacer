@@ -86,16 +86,21 @@ export function drawStrokes(c: Ctx, strokes: number[], t: Float64Array, y: Float
   }
 }
 
-export function drawRuns(c: Ctx, runs: { t: number; spm: number }[][], win: Win, w: number, h: number, p: Palette, target: { spm: number; tolerance: number } | null) {
+/** start and end missing: the target holds all the time */
+export interface Goal { spm: number; tolerance: number; start?: number; end?: number }
+
+export function drawRuns(c: Ctx, runs: { t: number; spm: number }[][], win: Win, w: number, h: number, p: Palette, goals: Goal[], cues: { t: number }[] = []) {
   const all = runs.flat().map((q) => q.spm);
-  const lo = Math.min(25, ...all) - 3;
-  const hi = Math.min(120, Math.max(50, target ? target.spm + target.tolerance : 0, ...all) + 3);
+  const lo = Math.min(25, ...all, ...goals.map((g) => g.spm - g.tolerance)) - 3;
+  const hi = Math.min(120, Math.max(50, ...goals.map((g) => g.spm + g.tolerance), ...all) + 3);
   const Y = (v: number) => h - 5 - ((Math.min(v, hi) - lo) / (hi - lo)) * (h - 10);
-  if (target) {
-    c.fillStyle = p.acc;
-    c.globalAlpha = 0.12;
-    const [top, bottom] = [Y(target.spm + target.tolerance), Y(Math.max(lo, target.spm - target.tolerance))];
-    c.fillRect(0, top, w, bottom - top);
+  c.fillStyle = p.acc;
+  for (const g of goals) {
+    const [a, b] = [Math.max(0, toX(g.start ?? win.from, win, w)), Math.min(w, toX(g.end ?? win.to, win, w))];
+    if (b <= a) continue;
+    const [top, bottom] = [Y(g.spm + g.tolerance), Y(Math.max(lo, g.spm - g.tolerance))];
+    c.globalAlpha = 0.16;
+    c.fillRect(a, top, b - a, bottom - top);
     c.globalAlpha = 1;
   }
   c.strokeStyle = p.rate;
@@ -106,6 +111,15 @@ export function drawRuns(c: Ctx, runs: { t: number; spm: number }[][], win: Win,
     for (const q of run) c.lineTo(toX(q.t, win, w), Y(q.spm));
     c.stroke();
     if (run.length === 1) c.fillRect(toX(run[0].t, win, w) - 2, Y(run[0].spm) - 2, 4, 4);
+  }
+  c.fillStyle = p.pulse;
+  for (const { t } of cues) {
+    const x = toX(t, win, w);
+    c.beginPath();
+    c.moveTo(x - 5, 0);
+    c.lineTo(x + 5, 0);
+    c.lineTo(x, 8);
+    c.fill();
   }
   c.font = `11px ${FONT}`;
   c.fillStyle = p.mut;

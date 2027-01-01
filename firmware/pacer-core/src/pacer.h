@@ -25,28 +25,33 @@ struct Config {
   // Cues. One stroke is one full roll cycle (left and right arm). Starting values, not tested in water.
   float target_spm = 0.0f;  // 0: never cue
   float tolerance_spm = 2.0f;
-  uint8_t strokes_over_target = 3;    // in a row, before the cue
+  uint8_t strokes_off_target = 3;     // in a row on the same side, before the cue
   uint32_t cue_break_ms = 10000;      // silence after a cue
   uint32_t rate_timeout_ms = 4000;    // no stroke for so long: the rate is unknown
   uint8_t min_length_strokes = 4;     // fewer strokes before a rest are no length
 };
+
+enum class Cue : uint8_t { None, TooFast, TooSlow };
 
 // What happened with one sample.
 struct Events {
   bool stroke = false;
   bool wall = false;    // a rest at the wall was recognised; it began at pause_start_ms()
   bool length = false;  // that rest ended a length
-  bool cue = false;     // tell the swimmer to slow down
+  Cue cue = Cue::None;  // tell the swimmer
   uint8_t strokes_withdrawn = 0;  // strokes counted since the rest began, now known to be none
 };
 
-enum class State : uint8_t { Wall, Swimming, OnTarget, Overspeed };
+enum class State : uint8_t { Wall, Swimming, OnTarget, Overspeed, TooSlow };
 
 class Pacer {
  public:
   explicit Pacer(const Config& config);
 
   Events update(uint32_t t_ms, float gx, float gy, float gz);
+
+  // 0: no cues. The swimmer gets a few strokes to settle before the first cue.
+  void set_target(float spm);
 
   State state() const;
   float spm() const { return spm_; }  // 0: not known
@@ -104,7 +109,7 @@ class Pacer {
   uint32_t last_length_strokes_ = 0;
   uint32_t last_length_ms_ = 0;
 
-  uint8_t over_ = 0;
+  int off_ = 0;  // strokes in a row over (positive) or under (negative) the target
   bool cued_ = false;
   uint32_t last_cue_ = 0;
 };

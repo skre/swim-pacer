@@ -9,6 +9,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   import ExportMenu from './ExportMenu.svelte';
   import KpiTiles from './KpiTiles.svelte';
   import Overview from './Overview.svelte';
+  import PhaseCard from './PhaseCard.svelte';
   import RouteCard from './RouteCard.svelte';
   import SectionEditor from './SectionEditor.svelte';
   import SectionList from './SectionList.svelte';
@@ -36,6 +37,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
       <ExportMenu {open} />
     </header>
     <KpiTiles />
+    <PhaseCard {open} />
     <Overview {open} />
     <Tracks {open} />
     <WatchBar {open} />

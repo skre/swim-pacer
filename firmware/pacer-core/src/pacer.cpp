@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 // Times are compared by their difference only, so the millisecond clock may overflow.
 
@@ -133,13 +134,16 @@ void Pacer::count_stroke(uint32_t t_ms, Events& out) {
   const uint32_t median = std::max(std::min(a, b), std::min(std::max(a, b), c));
   spm_ = 60000.0f / static_cast<float>(median);
 
-  if (config_.target_spm <= 0.0f || spm_ <= config_.target_spm + config_.tolerance_spm) {
-    over_ = 0;
-    return;
+  const State now = state();
+  if (now == State::Overspeed) {
+    off_ = off_ > 0 ? std::min(off_ + 1, 255) : 1;
+  } else if (now == State::TooSlow) {
+    off_ = off_ < 0 ? std::max(off_ - 1, -255) : -1;
+  } else {
+    off_ = 0;
   }
-  if (over_ < 255) ++over_;
-  if (over_ >= config_.strokes_over_target && (!cued_ || t_ms - last_cue_ >= config_.cue_break_ms)) {
-    out.cue = true;
+  if (std::abs(off_) >= config_.strokes_off_target && (!cued_ || t_ms - last_cue_ >= config_.cue_break_ms)) {
+    out.cue = off_ > 0 ? Cue::TooFast : Cue::TooSlow;
     cued_ = true;
     last_cue_ = t_ms;
   }
@@ -186,13 +190,19 @@ void Pacer::update_wall(uint32_t t_ms, float gyro_norm, Events& out) {
 void Pacer::forget_rate() {
   rate_strokes_ = 0;
   spm_ = 0.0f;
-  over_ = 0;
+  off_ = 0;
+}
+
+void Pacer::set_target(float spm) {
+  config_.target_spm = spm;
+  off_ = 0;
 }
 
 State Pacer::state() const {
   if (at_wall_ || strokes_ == 0) return State::Wall;
   if (spm_ <= 0.0f || config_.target_spm <= 0.0f) return State::Swimming;
-  return spm_ > config_.target_spm + config_.tolerance_spm ? State::Overspeed : State::OnTarget;
+  if (spm_ > config_.target_spm + config_.tolerance_spm) return State::Overspeed;
+  return spm_ < config_.target_spm - config_.tolerance_spm ? State::TooSlow : State::OnTarget;
 }
 
 }  // namespace pacer

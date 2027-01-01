@@ -37,7 +37,9 @@ int main(int argc, char** argv) {
       std::printf("length %lu %lu %lu\n", t, static_cast<unsigned long>(p.last_length_strokes()),
                   static_cast<unsigned long>(p.last_length_ms()));
     }
-    if (e.cue) std::printf("cue %lu %.2f\n", t, static_cast<double>(p.spm()));
+    if (e.cue != pacer::Cue::None) {
+      std::printf("cue %lu %.2f %s\n", t, static_cast<double>(p.spm()), e.cue == pacer::Cue::TooFast ? "fast" : "slow");
+    }
   }
   std::fclose(f);
   std::printf("total %lu %lu\n", static_cast<unsigned long>(p.strokes()), static_cast<unsigned long>(p.lengths()));

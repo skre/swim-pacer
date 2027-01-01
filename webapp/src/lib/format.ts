@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import type { Mode } from './plan';
 import type { Kind } from './sections';
 export function fmtDuration(seconds: number): string {
   const s = Math.round(seconds);
@@ -36,3 +37,5 @@ export const KIND_NAME: Record<Kind, string> = {
   schwimmen: 'Schwimmen', kraul: 'Kraul', ruecken: 'Rücken', brust: 'Brust', delfin: 'Delfin', lagen: 'Lagen',
   beine: 'Beine', technik: 'Technik', pause: 'Pause', wende: 'Wende', sonstiges: 'Sonstiges',
 };
+
+export const MODE_NAME: Record<Mode, string> = { M: 'Metronom', D: 'nur bei Abweichung', R: 'kein Signal' };

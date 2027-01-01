@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Stefan Kremer
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/** Talks to firmware/m5sticks3-log over its serial commands LS, DUMP and CLEAR. */
+/** Talks to firmware/m5sticks3-log and m5sticks3-pacer over their serial commands LS, DUMP and CLEAR, and PLAN of the pacer. */
 
 export interface StickPort {
   write(text: string): Promise<void>;
@@ -15,9 +15,10 @@ export interface StickFile { name: string; raw: string }
 export class StickError extends Error {
   /**
    * silent: no recordings or no answer; recording: a recording is running; interrupted: the stream ended early;
-   * mismatch: bytes got lost; changed: the stick holds something else than expected
+   * mismatch: bytes got lost; changed: the stick holds something else than expected;
+   * plan-silent: no answer to a plan, as from the plain logger; refused: the stick cannot read the plan
    */
-  constructor(readonly code: 'silent' | 'recording' | 'interrupted' | 'mismatch' | 'changed') {
+  constructor(readonly code: 'silent' | 'recording' | 'interrupted' | 'mismatch' | 'changed' | 'plan-silent' | 'refused') {
     super(code);
     this.name = 'StickError';
   }
@@ -161,6 +162,26 @@ export function clear(port: StickPort, saved: Listed[]): Promise<void> {
       answer += decode(chunk);
       if (answer.includes(BUSY)) throw new StickError('recording');
     }
+  });
+}
+
+/** Sends a plan as written by writePlan. The stick repeats what it stored. */
+export function sendPlan(port: StickPort, plan: string): Promise<void> {
+  return guarded(async () => {
+    let answer = '';
+    for (let i = 0; i < LIST_TRIES; i++) {
+      await port.write(`PLAN ${plan}\n`);
+      let chunk = await port.read(LIST_WAIT_MS);
+      while (chunk) {
+        answer += decode(chunk);
+        const lines = answer.split('\n').slice(0, -1).map((l) => l.trim());
+        if (lines.includes(`PLAN ${plan}`)) return;
+        if (lines.includes(BUSY)) throw new StickError('recording');
+        if (lines.includes('ERR: Bad plan.')) throw new StickError('refused');
+        chunk = await port.read(LIST_QUIET_MS);
+      }
+    }
+    throw new StickError('plan-silent');
   });
 }
 

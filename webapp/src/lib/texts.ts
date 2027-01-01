@@ -63,7 +63,14 @@ export const STICK_ERROR = {
   recording: 'Auf dem Stick läuft gerade eine Aufnahme. Halte die große Taste 2 Sekunden, um sie zu beenden, und versuche es noch einmal.',
   interrupted: 'Die Übertragung wurde abgebrochen. Es wurde nichts gespeichert, auf dem Stick ist noch alles da. Stecke das Kabel neu ein und versuche es noch einmal.',
   mismatch: 'Bei der Übertragung gingen Daten verloren. Es wurde nichts gespeichert, auf dem Stick ist noch alles da. Versuche es noch einmal.',
+  'plan-silent': 'Der Stick hat nicht geantwortet. Ist er eingeschaltet, das Kabel ein Datenkabel und die aktuelle Pacer-Firmware darauf?',
+  refused: 'Der Stick konnte das Programm nicht lesen. Passt seine Firmware zu dieser App?',
   changed: 'Auf dem Stick sind andere Aufnahmen als eben. Er wurde nicht geleert. Lade zuerst noch einmal.',
+} as const;
+
+export const PLAN_ERROR = {
+  ...STICK_ERROR,
+  interrupted: 'Die Verbindung wurde unterbrochen. Stecke das Kabel neu ein und lade das Programm noch einmal.',
 } as const;
 
 export const CLEAR_ERROR = {

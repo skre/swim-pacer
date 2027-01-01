@@ -14,7 +14,9 @@ Design: `docs/superpowers/specs/2026-12-31-webapp-design.md`.
 3. **Beschriften:** Aufnahme links anklicken, rechts einen Abschnitt wählen und sagen, was es war.
    Die Griffe im Bild verschieben Anfang und Ende. Alles wird von selbst gespeichert.
 4. **Weitergeben:** „Exportieren“ für PDF, Bild oder Excel, „Teilen“ für eine Datei, die andere in der App öffnen.
-5. **Sichern:** Die Aufnahmen liegen nur in diesem Chrome auf diesem Computer. „Alles sichern“ speichert sie als Datei.
+5. **Takt vorgeben:** „Programm planen“ legt Phasen mit Zugfrequenz, Signal und Dauer fest und lädt sie
+   auf den Stick (braucht die Pacer-Firmware). Nach dem Schwimmen zeigt die Aufnahme je Phase Ziel und geschwommenen Takt.
+6. **Sichern:** Die Aufnahmen liegen nur in diesem Chrome auf diesem Computer. „Alles sichern“ speichert sie als Datei.
 
 ## Puls und alte Schwimmtrainings von Google
 
@@ -85,7 +87,8 @@ tests compare those too.
 after a change to the detection or the label format.
 
 **Stick:** the commands and markers in `src/lib/stickProtocol.ts` must match `firmware/m5sticks3-log` and
-`firmware/m5sticks3-pacer`. The pacer's extra `#` lines (target, cues, axis) are skipped so far.
+`firmware/m5sticks3-pacer`. The pacer's `# phase` and `# cue` lines are read in `src/lib/log.ts`; the limits
+and the text of a plan in `src/lib/plan.ts` must match `firmware/pacer-core/src/program.h`.
 
 **Google:** `src/adapters/google.ts` signs in and reads, `src/lib/googleHealth.ts` turns the answers into
 workouts, `src/lib/watch.ts` holds everything that does not depend on Google, including the proposal

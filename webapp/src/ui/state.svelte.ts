@@ -45,6 +45,7 @@ class AppState {
   question = $state.raw<Question | null>(null);
   stickOpen = $state(false);
   googleOpen = $state(false);
+  planOpen = $state(false);
   /** The report shows the heart rate; only while it is printed, and only if ticked. */
   reportPulse = $state(false);
   /** Swims of the watch. */

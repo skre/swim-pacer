@@ -22,6 +22,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
   <button class="primary" onclick={() => (app.stickOpen = true)}>Vom Stick laden</button>
   <OpenFile main />
   <button class="google" onclick={() => (app.googleOpen = true)}>Von Google holen</button>
+  <button class="google" onclick={() => (app.planOpen = true)}>Programm planen</button>
   <button class={['plain item', { on: !app.current }]} aria-current={app.current ? undefined : 'page'} onclick={() => app.go(null)}><b>Übersicht</b></button>
   <nav aria-label="Aufnahmen">
     {#if app.entries.length}

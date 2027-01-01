@@ -22,7 +22,10 @@ logger (`webapp/README.md`); further ideas are in `docs/webapp-notes.md`.
 Known limits of the core: a length is counted only at a rest of at least 2 s, so flip turns are
 missed; the turning axis is found by itself, so the head's nodding in breaststroke may be counted too,
 but that is not checked on any recording; the cue rule (three strokes in
-a row more than 2/min over target, then 10 s silence) has not been tried in water.
+a row more than 2/min over or under target, then 10 s silence) has not been tried in water.
+
+**Decided (2027-01-01):** both kinds of cue, selectable: a continuous beat and a cue only when off target;
+phases with their own target, changed by time or button, planned in the web app. Built for the M5StickS3.
 
 ## Split between device and app
 
