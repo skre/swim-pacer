@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Stefan Kremer
 # SPDX-License-Identifier: CERN-OHL-S-2.0
-"""Write the shell draft for looking at to draft/. Nothing in there is for ordering."""
+"""Write the shell draft to draft/. Nothing in there is for ordering.
+
+The STEP files stay in the device frame, the STL files lie as they are printed: the front shell on
+its seal face, the cover on its back.
+"""
 from pathlib import Path
 
 import numpy as np
@@ -26,7 +30,7 @@ def _named(parts: dict, label: str) -> Compound:
 
 def _slice(parts: dict, x: float):
     """Picture of a cut across the device at x, front side up, one colour per part."""
-    corners = [Pos(x - 1, sy * 26, z) * Box(0.1, 0.1, 0.1) for sy in (1, -1) for z in (0, 17)]     # same frame for all
+    corners = [Pos(x - 1, sy * 27, z) * Box(0.1, 0.1, 0.1) for sy in (1, -1) for z in (0, 17)]     # same frame for all
     out = None
     for name, part in parts.items():
         thin = part & (Pos(x - 0.1, 0, 0) * Box(0.2, 100, 100))
@@ -44,10 +48,10 @@ def main() -> None:
     for name, part in (("front-shell", front), ("back-cover", cover)):
         part.label = name
         export_step(part, OUT / f"{name}.step")
-        export_stl(part, OUT / f"{name}.stl", tolerance=0.02, angular_tolerance=0.1)
+        export_stl(Pos(0, 0, -part.bounding_box().min.Z) * part, OUT / f"{name}.stl", tolerance=0.02, angular_tolerance=0.1)
     # Both insides up, as if the device lay on its front and the cover was put down beside it
     lying = Pos(0, 0, S.P.THICKNESS) * Rot(180, 0, 0) * front
-    beside = Pos(0, 56, 0) * cover
+    beside = Pos(0, 58, 0) * cover
     export_step(_named({"front shell": lying, "back cover": beside}, "opened"), OUT / "opened.step")
     # Cut through the middle button, with everything inside
     x = S.P.BUTTONS["MID"][0]
@@ -56,7 +60,7 @@ def main() -> None:
     export_step(_named({n: p for n, p in cut.items() if p.solids()}, "section"), OUT / "section.step")
     render.paste([[render.view(p, "front", 14, relief=True)] for p in (cover, lying)], OUT / "opened.png")
     everything = {"front shell": front, "back cover": cover, **inside}
-    render.paste([[_slice(everything, at)] for at in (x, S.COIL_AT[0], S.P.SCREWS[0][0])], OUT / "section.png")
+    render.paste([[_slice(everything, at)] for at in (x, S.COIL_AT[0], S.P.SCREWS[0][0], S.P.PLASTIC_SCREWS[0][0])], OUT / "section.png")
 
 
 if __name__ == "__main__":

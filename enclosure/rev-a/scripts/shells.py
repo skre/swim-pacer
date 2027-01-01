@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Stefan Kremer
 # SPDX-License-Identifier: CERN-OHL-S-2.0
-"""DRAFT of the two shells, to look at the recesses. Not for ordering: sizes follow the wear test.
+"""DRAFT of the two shells, built for a filament printer. Not for ordering: sizes follow the wear test.
 
 Device frame as in params.py. The inner frame (cell, motor, support behind the buttons), the
 window and the button insert are separate parts and only partly shown, as stand-ins.
@@ -16,7 +16,7 @@ UP, DOWN = B.UP, B.DOWN
 
 BOARD_TOP = P.THICKNESS - P.STACK["board face to outer surface"]
 BOARD_BACK = BOARD_TOP - g.THICKNESS
-SPLIT = 3.0                                     # cover below, front shell above; equals the back rim radius
+SPLIT = 4.0                                     # cover below, front shell above; more than the back rim radius
 
 # Front shell
 CEILING = BOARD_TOP + 2.8 + 0.5                 # polarizer top plus clearance
@@ -30,18 +30,19 @@ PILOT_TOP = {"H1": 14.7, "H2": 13.7, "H3": 14.7}    # H2 lies under the window
 REST = (*P.to_device(39.5, 1.6), 2.4)           # corner without a screw: x, y, diameter
 
 # Seal and closing
-RING_GROOVE_DEPTH = 1.1                         # for a 1.5 mm ring
-COVER_HOLE_D, HEAD_DEPTH, SCREW_DEPTH = 2.2, 1.4, 6.0
+RING_GROOVE_DEPTH = 1.5                         # for a ring 47 x 2 mm
+HEAD_DEPTH, SCREW_DEPTH = 2.2, 6.0              # heads end below the rounded rim
 COVER_SCREW_L = 6.0                             # machine screw M2 x 6
 # Brass insert M2 x 4 as sold by ruthex (RX-M2x4, dealers' table): outside 3.6, hole 3.2, wall at
-# least 1.3. It sits below the seal face, in a recess that takes the plastic it pushes up.
-INSERT_HOLE_D, INSERT_L, INSERT_WALL = 3.2, 4.0, 1.3
+# least 1.3; printed in layers it gets 1.6. It sits below the seal face, in a recess that takes the plastic it pushes up.
+INSERT_HOLE_D, INSERT_L, INSERT_WALL = 3.2, 4.0, 1.6
 INSERT_SUNK, INSERT_RECESS_D = 0.5, 3.8
-TONGUE_W = 12.0
+# Antenna end: polyamide screws M2.5 x 10. A steel screw driven in once forms the thread.
+PLASTIC_SCREW_L, PLASTIC_PILOT_D, PLASTIC_DEPTH = 10.0, 2.1, 8.8
 
 # Back cover
-FLOOR = 1.6
 COIL_FLOOR = P.STACK["back cover"]
+FLOOR = COIL_FLOOR + P.STACK["free gap to the cover"]      # beside the coil
 COIL_D, COIL_T, COIL_ROOM_D = 22.0, 0.87, 23.6
 CELL = (27.0, 20.5, 4.5)
 CELL_AT = P.to_device((g.BATTERY_AREA[0] + g.BATTERY_AREA[2]) / 2, 10.75)
@@ -92,9 +93,8 @@ def front_shell() -> Part:
     for x, y in P.SCREWS:
         p -= Pos(x, y, SPLIT) * Cylinder(INSERT_HOLE_D / 2, SCREW_DEPTH, align=UP)
         p -= Pos(x, y, SPLIT) * Cylinder(INSERT_RECESS_D / 2, INSERT_SUNK, align=UP)
-    # Slot for the tongue: the cover goes in 0.8 mm to the right, then slides under the edge
-    p -= _block(-28.6, -TONGUE_W / 2 - 0.3, -26.35, TONGUE_W / 2 + 0.3, SPLIT - 1, 5.3)
-    p -= _block(-29.4, -TONGUE_W / 2 - 0.3, -26.35, TONGUE_W / 2 + 0.3, 3.9, 5.3)
+    for x, y in P.PLASTIC_SCREWS:
+        p -= Pos(x, y, SPLIT) * Cylinder(PLASTIC_PILOT_D / 2, PLASTIC_DEPTH, align=UP)
     return p
 
 
@@ -104,11 +104,10 @@ def back_cover() -> Part:
     p -= Pos(*COIL_AT, COIL_FLOOR) * Cylinder(COIL_ROOM_D / 2, 9, align=UP)
     inner = P.CLEARANCE + P.INNER_LAND
     p -= _around_board(inner + P.GROOVE_W, SPLIT - RING_GROOVE_DEPTH, 9) - _around_board(inner, 0, 10)
-    for x, y in P.SCREWS:
-        p -= Pos(x, y, -1) * Cylinder(COVER_HOLE_D / 2, 9, align=UP)
-        p -= Pos(x, y, HEAD_DEPTH) * Cylinder((P.SCREW_HEAD_D + 0.2) / 2, 9, align=DOWN)
-    p += _block(-28.4, -TONGUE_W / 2, -27.2, TONGUE_W / 2, SPLIT - 0.5, 5.0)
-    p += _block(-29.1, -TONGUE_W / 2, -28.4, TONGUE_W / 2, 4.0, 5.0)
+    for at, hole, head in ((P.SCREWS, P.SCREW_HOLE_D, P.SCREW_HEAD_D), (P.PLASTIC_SCREWS, P.PLASTIC_HOLE_D, P.PLASTIC_HEAD_D)):
+        for x, y in at:
+            p -= Pos(x, y, -1) * Cylinder(hole / 2, 9, align=UP)
+            p -= Pos(x, y, HEAD_DEPTH) * Cylinder((head + P.HEAD_PLAY) / 2, 9, align=DOWN)
     return p
 
 

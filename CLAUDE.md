@@ -56,7 +56,7 @@ cd enclosure/rev-a
 .venv/bin/python -m unittest discover -s checks -p "test_*.py"   # outline budgets, solids, exports
 ```
 
-So far it holds the outline study, two wear dummies, a button sample and a draft of the two shells for looking at (`scripts/shells.py`, written to `draft/` by `scripts/draft.py`); the real housing follows once the user has tested them. All numbers are in `scripts/params.py`, which imports the board's from `hardware/rev-a/scripts/geometry.py`.
+So far it holds the outline study, two wear dummies, a button sample and a draft of the two shells, laid out for filament printing (`scripts/shells.py`, written to `draft/` by `scripts/draft.py`), plus a German guide for casting the silicone buttons (`silikontasten-giessen.md`); the real housing follows once the user has tested them. All numbers are in `scripts/params.py`, which imports the board's from `hardware/rev-a/scripts/geometry.py`.
 
 ## Data flow and the contracts between the pieces
 

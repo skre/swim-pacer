@@ -8,7 +8,7 @@ import outline as O
 import params as P
 
 FRONT_R = 7.0
-BACK_R = 3.0
+BACK_R = 2.5                    # more would leave too thin a wall beside the screw heads
 GROOVE = (34.2, 7.4, 1.2)       # length, width, depth
 GROOVE_EDGE_R = 0.9
 DISH = (6.0, 0.4)               # diameter, depth below the groove floor

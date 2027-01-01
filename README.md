@@ -17,9 +17,9 @@ Licence texts are in `LICENSES/`, the mapping per directory in `REUSE.toml`.
 | Field-data logger (`firmware/m5sticks3-log/`) | working, used for pool recordings |
 | Analysis tools (`tools/`) | working; prototype of the on-device stroke and turn detection |
 | Rev A board (`hardware/rev-a/`) | design complete: schematic, placement, routing and fabrication files are finished, checked by automated tests and reviews, and the final review of the whole design is complete with its fixes applied; nothing ordered or built |
-| Enclosure (`enclosure/rev-a/`) | designed on paper; print files for two wear dummies and a button sample ready to order |
+| Enclosure (`enclosure/rev-a/`) | draft of the two shells in CAD, laid out for filament printing (67 × 51.5 × 16.7 mm); print files for two wear dummies and a button sample ready; nothing printed or tested yet |
 | Product firmware (`firmware/nrf52-pacer/`) | not started; notes collected |
-| Web app (`webapp/`) | working: load recordings from the logger, label them, KPIs, export and share; heart rate and swims from Google Health |
+| Web app (`webapp/`) | working: load recordings from the logger, label them, KPIs, start page with overview, export and share; swims, heart rate and routes from Google Health or GPX files |
 
 Order of work: Rev A board, then enclosure and sealing; the web app comes before the firmware,
 so that it can be used with the logger.
@@ -29,7 +29,8 @@ so that it can be used with the logger.
 Board 44 × 30 mm, four layers, ordered assembled. nRF52840 module (Bluetooth), BMI270
 motion sensor, 0.96" OLED with three buttons below it, vibration motor and piezo for
 cues, Qi wireless charging of a 150–250 mAh LiPo cell, firmware updates over
-Bluetooth. The enclosure is screwed with an O-ring and meant for 5 m depth.
+Bluetooth. The enclosure is screwed with an O-ring and meant for 5 m depth
+(not tested yet).
 
 The design has not been built or measured yet. Before boards are ordered it needs a
 review by someone with PCB experience and the checks listed in
@@ -45,7 +46,8 @@ review by someone with PCB experience and the checks listed in
 | Rev A board: verified part facts, pin assignment, mechanical interface | `hardware/rev-a/parts.md` |
 | Enclosure requirements | `docs/enclosure-requirements.md` |
 | Enclosure design | `docs/superpowers/specs/2026-12-31-rev-a-enclosure-design.md` |
-| Enclosure test parts: ordering and testing | `enclosure/rev-a/README.md` |
+| Enclosure: shells, test parts, printing and testing | `enclosure/rev-a/README.md` |
+| Casting the silicone buttons (German) | `enclosure/rev-a/silikontasten-giessen.md` |
 | Firmware notes (metrics, patterns to detect, training patterns, clock) | `docs/firmware-notes.md` |
 | Web app: start, use and development | `webapp/README.md` |
 | Web app design | `docs/superpowers/specs/2026-12-31-webapp-design.md` |
