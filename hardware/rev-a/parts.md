@@ -7,9 +7,8 @@ named in the section's `Datasheet:` line. Facts that could not be checked
 against a datasheet are marked **UNVERIFIED**.
 
 Stock figures are from the JLCPCB in-stock catalogue snapshot of 2026-12-29
-(kicad-mcp JLCPCB database, source "cdfer"). Five boards are needed, ordered as two
-panels of four = eight boards (README, "Order settings"); that needs only
-single-digit quantities per part.
+(kicad-mcp JLCPCB database, source "cdfer"). Five boards are ordered and up to
+five assembled (README, "Order settings"); that needs only small quantities per part.
 
 Assembly service: the board must be ordered as **JLCPCB Standard PCBA**.
 Economic PCBA allows BGA pitch down to 0.5 mm only; Standard allows 0.3 mm,

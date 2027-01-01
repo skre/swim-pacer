@@ -38,7 +38,7 @@ binding numbers (panel outline, button centres, screw holes, heights) are in
   0.6–0.8 mm PA12, vapour smoothed). Fallback if printed membranes leak or fatigue: a
   separate silicone or TPU keypad clamped under a frame. An empty test print is
   pressure-tested before any electronics go in.
-- Back cover at most 1 mm thick under the Qi coil, with a stiffened rim so the O-ring
+- Back cover thin under the Qi coil (first planned with at most 1 mm, now 1.5 mm for layered prints; charging to be tested), with a stiffened rim so the O-ring
   is compressed evenly.
 - The corner of the board farthest from the three screw holes needs a support rib.
 - The board is supported from behind along the button row, so that pressing a button

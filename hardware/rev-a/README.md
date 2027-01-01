@@ -5,9 +5,9 @@ M5Stack StickS3 logger as the test platform. nRF52840 module (Raytac
 MDBT50Q-1MV2), BMI270 IMU, Qi wireless charging (BQ51013B + BQ25101 at
 about 100 mA), 0.96" 128 × 64 OLED on a ZIF connector, three top-actuated
 buttons, vibration motor, piezo and status LED. Board outline 44 × 30 mm,
-0.8 mm, 4 layers, ordered fully assembled from JLCPCB (Standard PCBA). Five boards
-are needed; they are ordered as panels of 2 × 2 boards, so two panels give eight
-boards, subject to JLCPCB support confirming its minimum ("Order settings").
+0.8 mm, 4 layers, made and assembled by JLCPCB (Standard PCBA). Recommended: order
+the minimum of five bare boards as single pieces and have **three** of them assembled
+("Order settings"). Nothing is ordered or built yet.
 
 - Design spec: [`docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md`](../../docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md)
 - Implementation plan: [`docs/superpowers/plans/2026-12-29-rev-a-pcb.md`](../../docs/superpowers/plans/2026-12-29-rev-a-pcb.md)
@@ -45,7 +45,7 @@ work through "Known open risks before ordering" first.
 |---|---|---|
 | Service | PCB Assembly, **Standard PCBA** | U4/U8 are 0.4 mm-pitch DSBGAs and U1 is "Standard Only"; Economic PCBA takes neither. Standard PCBA does "single & double sided placement" (capabilities). |
 | Layers | 4 | stack-up section below |
-| Size | 44 × 30 mm (single board; the panel is larger, see "Panel and tabs") | board outline |
+| Size | 44 × 30 mm (single board; JLCPCB adds rails, see "Panel and tabs") | board outline |
 | Thickness | 0.8 mm | `parts.md` constraint 11 |
 | Stack-up | JLC04081H-3313 (4 layers, 0.8 mm; prepreg 0.1 / core 0.47 / prepreg 0.1 mm estimated) | name from third-party listings (see "Stack-up"); JLCPCB's own pages show the 0.8 mm stack-ups only as images. **Check on the order form** that this name is offered for 0.8 mm; if the form names another 0.8 mm 4-layer stack-up or other numbers, take the form's offer (the board has no impedance-controlled lines) and write down what was chosen here. |
 | Impedance control | no | no controlled-impedance lines |
@@ -53,13 +53,13 @@ work through "Known open risks before ordering" first.
 | Surface finish | **ENIG** | the 0.23 mm DSBGA lands of U4/U8 need a flat finish; JLCPCB: "0.2–0.25 mm BGA pad diameter requires ENIG" |
 | Mask / silkscreen colour | any | nothing depends on the colour |
 | Via covering | tented | all vias are tented in the design (Task 7); the Gerber mask layers have no via openings |
-| Panel | **2 × 2 boards per panel** (columns X 2, rows Y 2), edge rails, each board joined to the frame only by its two tabs; details and the questions for support in "Panel and tabs" | the smallest array that reaches the 70 × 70 mm minimum; `out/panel-tabs.svg` |
-| PCB quantity | **2 panels = 8 boards** (if support confirms that the quantity counts panels and allows 2). Five boards are needed; one panel holds four, so two panels. If support names a higher minimum, ask whether you can order that minimum and have only as many boards assembled as you need; do not assume it | JLCPCB's panel page: with "Panel by JLCPCB" the quantity counts panels ("10 big panels" for a quantity of 10). Five boards need 2 panels of 4. |
+| Panel | **none: "Single PCB"**, edge rails "Added by JLCPCB" | order form, 2026-12-31: JLCPCB adds rails up to the 70 × 70 mm minimum itself; its own panel option offers only V-cut, which would damage this board. The rails may touch the board only at its two tabs: "Panel and tabs" |
+| PCB quantity | **5** | smallest quantity in the form |
+| Boards to assemble | **3** recommended (one for the bench, one to swim with, one spare) | the form allows 2 to 5; setup, stencil and feeder fees stay the same, so fewer boards save little |
 | Assembly side | **both sides** | front: U1, J1, SW1–SW3, D1, R23, C15, C16; back: all other parts |
-| PCBA quantity | all boards of the 2 panels (8), or as support allows; ask whether the PCBA quantity counts panels or boards and whether single boards of a panel can stay unassembled | capabilities page: Standard PCBA "Order volume 2 - 80000 pcs" (unit not stated) |
 | Tooling holes / fiducials | "added by JLCPCB" on the rails | the board itself carries none (too small) |
 | Files to upload | `out/swim-pacer-rev-a-gerbers.zip` (Gerbers + drill), then `out/bom-jlcpcb.csv` (BOM) and `out/cpl-jlcpcb.csv` (CPL) | settings below |
-| Parts to pre-order or consign | **U1 Raytac MDBT50Q-1MV2, LCSC C5118826**: not in JLCPCB stock on 2026-12-29, not in the 2026-12-30 catalogue snapshot (`out/bom-check.md`). Place a parts pre-order for as many as boards are assembled (8 for 2 full panels) or consign the modules; it is listed "Extended", "Standard Only". | `parts.md` U1, constraint 9 |
+| Parts to pre-order or consign | **U1 Raytac MDBT50Q-1MV2, LCSC C5118826**: not in JLCPCB stock on 2026-12-29, not in the 2026-12-30 catalogue snapshot (`out/bom-check.md`). Place a parts pre-order for as many as boards are assembled (3) or consign the modules; it is listed "Extended", "Standard Only". | `parts.md` U1, constraint 9 |
 | Extended parts | 18 part types (17 in `out/bom-check.md` plus U1) | see fees |
 | Stock | as recorded on 2026-12-30 in `out/bom-check.md`; recheck in the BOM step of the order (the local catalogue snapshot was not updated on 2026-12-31) | |
 
@@ -69,6 +69,9 @@ feeder loading $1.53 per Basic or Extended part type (40 part types in the BOM,
 about $61.20), $0.0016 per SMT joint, plus the parts themselves, the pre-order for
 U1, the 4-layer ENIG board price (only shown by the instant quote) and shipping.
 "Panel fee" applies only to more than one design in a panel.
+
+Quote of 2026-12-31 for 5 assembled boards: $270.39 without U1, shipping and import VAT; five U1
+about $88.71 more. Three assembled boards were not quoted.
 
 ### Files and export settings
 
@@ -96,16 +99,16 @@ H1–H3 are board-only.
 ### Ordering steps
 
 1. Before anything else: work through "Known open risks before ordering" and send
-   the panel questions to JLCPCB support ("Panel and tabs" below). Do not order
+   the tab questions to JLCPCB support ("Panel and tabs" below). Do not order
    before support has answered.
 2. Pre-order U1 (LCSC C5118826) in the JLCPCB parts manager, or arrange consignment;
    wait until the parts are in your JLCPCB parts stock.
 3. On jlcpcb.com, start a PCB quote and upload `out/swim-pacer-rev-a-gerbers.zip`.
    Check the outline in the preview: 44 × 30 mm, rounded corners, 4 layers detected.
 4. Set the PCB options from the table above (layers 4, 0.8 mm, stack-up, ENIG)
-   and the panel as support confirmed: "Panel by JLCPCB" yes, columns (X) 2, rows
-   (Y) 2, quantity 2 (panels) — or the customer panel file and its quantity.
-5. Switch on "PCB Assembly", choose **Standard**, **both sides**, quantity, tooling
+   and "Single PCB", quantity 5, if support has confirmed the two tabs; otherwise the
+   customer panel file and its quantity.
+5. Switch on "PCB Assembly", choose **Standard**, **both sides**, 3 boards, tooling
    holes and fiducials added by JLCPCB, and paste the order remark
    ("Panel and tabs"). Attach `out/panel-tabs.svg` (or a PDF/PNG of it) where the
    form or support says.
@@ -139,7 +142,7 @@ unchecked**: it was not in stock and the preview left it out.
 
 ### Panel and tabs
 
-**The requirement.** Each board is joined to the panel frame **only by two 5 mm
+**The requirement.** Each board is joined to the rails or frame **only by two 5 mm
 break-off tabs (mouse bites)** at the windows recorded in `geometry.TAB_WINDOWS`
 (drawn on the board's Cmts.User layer and in `out/panel-tabs.svg`), with a routed
 gap everywhere else around the board. Frame and rails may surround the board on
@@ -157,70 +160,40 @@ courtyard overhangs the left edge at y 5–16.5; the top edge right of the windo
 the OLED flex fold (x 22.1–37.6), left of it H3. Both windows have no part within
 2 mm and no copper within 0.5–1 mm of the edge (Task 7).
 
-**Panel size and quantity** (JLCPCB pages above):
+**Single boards or panel.** Standard PCBA needs at least 70 × 70 mm with edge rails and fiducials
+(capabilities page). The order form (2026-12-31) adds these rails to a single board itself, so no
+panel of several boards is needed. "Panel by JLCPCB" is ruled out: the form offers only V-cut for it.
 
-- Standard PCBA needs a single board or panel of at least 70 × 70 mm with edge rails
-  and fiducials (capabilities page; panel 70 × 70 to 250 × 250 mm). Recommended
-  rails 5 mm, tooling holes 2 mm, fiducials 1 mm placed 3.85 mm from the panel edge
-  (process-edge page); typical routed gap 1.6–2 mm, minimum 1.2 mm (mouse-bite
-  guide).
-- One column is 44 + 2 × 2 (gaps) + 2 × 5 (rails) = 58 mm wide: too narrow, so two
-  columns. One row is 30 + 2 × 2 + 2 × 5 = 44 mm high: too low, so two rows. Two rows
-  are 2 × 30 + 3 × 2 + 2 × 5 = 76 mm plus any frame strip between them. **The
-  smallest panel is therefore 2 × 2 = 4 boards**, roughly 100 × 80 mm (each board
-  needs frame at its top and left tab, so frame strips also run between the boards;
-  the exact size is JLCPCB's or the panel file's).
-- "Panel by JLCPCB" is entered as rows (Y) and columns (X), and the order quantity
-  then counts **panels**: "If you set the panel configuration to 2 columns and 3 rows,
-  we will merge 6 small PCBs into 1 large panel", and an order of 10 gives "a total
-  of 10 big panels" (panel ordering page). Five boards are needed, so the order is
-  **2 panels = 8 boards**, if support confirms that 2 panels are allowed (question 3
-  below).
-- The same page says "For complex board outlines, you will need to panelize them
-  yourself"; whether a rounded rectangle with two fixed tab positions counts as
-  complex is not stated.
+**What the documentation leaves open.** No page says where the added rails are joined to the board,
+and the remark field is not documented for this. For outline drawings without Gerbers JLCPCB
+"make[s] our own adjustments for non-compliant positions (such as mouse bites, connection positions,
+clearances, etc.)" (mouse-bite guide). So a remark with a drawing is **not** guaranteed to be
+followed; get support's answer and their production drawing before paying.
 
-**What the documentation leaves open.** No page describes how a customer chooses the
-tab positions in a "Panel by JLCPCB" order, and the remark field is not documented
-for this. The mouse-bite guide says: "For panels supplied as gerber files, we follow
-the file's specifications"; for text descriptions or outline drawings without
-Gerbers JLCPCB "make[s] our own adjustments for non-compliant positions (such as
-mouse bites, connection positions, clearances, etc.)". So a remark with a drawing is
-**not** guaranteed to be followed; **the only documented way to get exactly these
-tabs is a customer-supplied panel Gerber.**
+Send this to JLCPCB support and attach `out/panel-tabs.svg`:
 
-Before ordering, ask JLCPCB support (attach `out/panel-tabs.svg`):
+> Hello, I plan to order 5 boards (44 × 30 mm, 0.8 mm, 4 layers, ENIG) as Single PCB with Standard
+> PCBA on both sides, 3 of them assembled. Your system adds rails to reach 70 × 70 mm.
+>
+> 1. Can the board be joined to the rails only by mouse-bite tabs at the two places in the attached
+>    drawing, with a routed gap elsewhere and no V-cut? Gerber coordinates: top edge Y −100.0,
+>    X 116.9 to 121.9; left edge X 100.0, Y −118.0 to −123.0.
+> 2. Are two 5 mm tabs enough for a 0.8 mm board during assembly? If not, what do you suggest?
+> 3. Will you send me the production drawing for approval before manufacturing?
 
-1. "Can 'Panel by JLCPCB' (2 columns × 2 rows) for a two-sided Standard PCBA order
-   join each board to the frame only by mouse-bite tabs at the two places in the
-   drawing, with a routed gap everywhere else, and will you send the panel drawing
-   for approval before production?"
-2. "Is a 44 × 30 mm, 0.8 mm board held by only these two 5 mm tabs acceptable for
-   two-sided stencil printing and placement? If you need more support, where?"
-   (There is no other place for a tab; if they insist on more, stop and ask for a
-   board change.)
-3. "Does the PCB quantity count panels (2 panels = 8 boards), is 2 panels allowed,
-   and does the PCBA quantity count panels or boards? Can single boards of a panel
-   stay unassembled? I need five assembled boards: if your minimum is more than
-   2 panels, can I order that minimum and have only some of the boards assembled?"
-4. "Is this rounded outline a 'complex board outline' that I must panelize myself?
-   If so, do you accept a customer panel Gerber for Standard PCBA, and in what size?"
-5. "Where do I attach the drawing (remark field, file upload, e-mail)?"
+There is no other place for a tab; if they insist on more, stop and ask for a board change.
 
-If support confirms questions 1 and 4 ("Panel by JLCPCB" is fine), order it with
-this remark:
+If support confirms the tabs, order with this remark:
 
-> Panel by JLCPCB, 2 x 2 boards per panel, edge rails as you need them. Each board
-> is joined to the frame ONLY by two mouse-bite tabs of 5 mm, with a routed gap
-> everywhere else: tab 1 on the long edge at Gerber Y -100.0 from X 116.9 to
-> 121.9 mm (16.9 mm from the top-left corner); tab 2 on the short edge at Gerber
-> X 100.0 from Y -118.0 to -123.0 mm (7-12 mm above the bottom-left corner). See the
-> attached panel-tabs drawing (also on layer Cmts.User). NO other tabs, mouse bites
-> or V-cut anywhere on the board outline: pads are 0.35-0.45 mm from the other
-> edges and a module overhangs the left edge. Please send the panel drawing for
-> approval before production.
+> Single PCB, edge rails added by JLCPCB. Each board is joined to the rails ONLY by two
+> mouse-bite tabs of 5 mm, with a routed gap everywhere else: tab 1 on the long edge at Gerber
+> Y -100.0 from X 116.9 to 121.9 mm; tab 2 on the short edge at Gerber X 100.0 from Y -118.0 to
+> -123.0 mm. See the attached panel-tabs drawing. NO other tabs, mouse bites or V-cut anywhere on
+> the board outline: pads are 0.35-0.45 mm from the other edges and a module overhangs the left
+> edge. Please send the production drawing for approval before production.
 
-If support does not confirm it, a **customer panel Gerber** is needed. It was not
+If support does not confirm the tabs, a **customer panel Gerber** is needed, the only documented way
+to fix their position. It was not
 made in Task 8 (no panelising tool is installed); it is a follow-up job. It must
 contain, from the JLCPCB pages above: a panel of at least 70 × 70 mm and at most
 250 × 250 mm; 5 mm rails with 2 mm tooling holes and 1 mm fiducials 3.85 mm from
@@ -408,7 +381,7 @@ All in one place; each one costs a re-spin if it is wrong.
 5. **X7R instead of C0G on the Qi capacitors.** TI recommends C0G; X7R was accepted because C0G at 47 nF only exists in packages taller than the 1.0 mm back-side limit. X7R loses capacitance with DC bias and temperature (`parts.md`).
 6. **Single OUT via at U3.** VQI_5V leaves U3 through one via to C15/C16 on the front; add a second via in a later revision if VQI_5V rings on the bench (Task 7 review).
 7. **Crystal and antenna untested.** Y1 (32.768 kHz) with its 20 pF load capacitors and the module antenna near the left edge (tab rest at y 18–23) are not verified on hardware; check LFXO start-up and Bluetooth range on the first board, with the ferrite sheet, battery and coil fitted and the unit closed and worn (bench list, step 17).
-8. **Panel tabs and quantity** ("Panel and tabs"): JLCPCB's documentation does not promise tab positions for its own panelisation, and the panel quantity rules need support's confirmation; get support's answer first.
+8. **Tab positions** ("Panel and tabs"): JLCPCB's documentation does not promise where its rails are joined to a single board; get support's answer first.
 9. **U1 availability:** pre-order or consignment ("Order settings").
 10. **Stack-up name** JLC04081H-3313 is not on a JLCPCB text page; confirm it on the order form ("Order settings", "Stack-up").
 11. **Placement preview is mandatory before paying** ("Ordering steps", step 8; `out/placement-check.md`): JLCPCB does not document how it reads KiCad's rotations (bottom side included) or the CPL frame; only the preview shows whether every part sits right.

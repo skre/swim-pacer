@@ -10,3 +10,10 @@ notes-private/
 KiCAD-MCP-Server/
 opencode.json
 opencode-kicad-mcp.sh
+
+# Web app
+node_modules/
+webapp/.env.local
+webapp/dist/
+webapp/test-results/
+webapp/playwright-report/

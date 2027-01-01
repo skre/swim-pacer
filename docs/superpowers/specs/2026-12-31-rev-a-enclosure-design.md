@@ -4,6 +4,12 @@ Status: approved by the user on 2026-12-31. Cell size and button forces correcte
 while planning. Sizes marked "estimate" are hand calculations,
 not CAD results.
 
+**Changed on 2027-01-01 at the user's request, so that the shells can also be printed in layers at
+home** (details and sizes: `enclosure/rev-a/README.md`): walls of at least 1.6 mm, cover 1.5 mm under
+the coil, O-ring 47 × 2 mm, two polyamide screws instead of the hook at the antenna end, 1.6 mm
+around the brass inserts, screw heads below the rounded rim. The outline grows to
+67 × 51.5 × 16.7 mm. Where the text below differs, this counts.
+
 ## Intent
 
 Build the housing for the Rev A board (`hardware/rev-a/`): a small device the swimmer wears
@@ -57,7 +63,7 @@ Anti-goals: a housing that seals only once; a boxy look; any step the user canno
 | Inner frame | PA12 or similar | holds the cell clear of the board, supports the board behind the buttons, holds the motor |
 | Back cover | as front shell | flat back, O-ring face, thin area under the coil |
 | O-ring cord or ring | soft elastomer, about 1.5 mm | single face seal |
-| Screws | M2 stainless, into inserts or tapped bosses | outside the seal |
+| Screws | cover: M2 stainless into brass inserts (user decision, for frequent opening); board: self-tapping | cover screws outside the seal |
 
 ## Shape and layout
 
@@ -147,7 +153,7 @@ is uncomfortable, the elastic band gets a soft pocket.
 | Leak test 2, empty, 1 bar overpressure under water, 30 min | paper dry, also after 10 open/close cycles |
 | Press force through a cap | each button works with a normal thumb press; target at most 10 N |
 | No false press | no button closed at 0.5 bar overpressure or under a tight cap |
-| Charging through the cover (coil about 1–1.5 mm from the pad) | charges on two different pads |
+| Charging through the cover (coil about 2 mm from the pad) | charges on two different pads |
 | Bluetooth range closed and worn, above water | usable at 5 m distance |
 | Wearing | one full session without a pressure mark that hurts |
 
@@ -158,8 +164,8 @@ is uncomfortable, the elastic band gets a soft pocket.
   the rest is thicker or ribbed, and it must never press on the cell. The 0.6 mm gap in the
   stack covers this only for a span up to about 30 mm; the model has to show it.
 - **Pressure test at home.** The user has no pressure vessel. Plan: a garden pressure sprayer
-  with hand pump, safety valve and a filler opening of at least 52 mm (the device goes in
-  endwise, 48 × 15 mm), filled almost completely with water, only up to its rated pressure and
+  with hand pump, safety valve and a filler opening of at least 56 mm (the device goes in
+  endwise, 51.5 × 16.7 mm), filled almost completely with water, only up to its rated pressure and
   at 1 bar for the test, pressure released before opening. A gauge is needed. Fallback without
   margin: lowered on a cord in 4–5 m deep water; the depth reached is then the depth claimed.
 - **Bonded joints** (window, insert) depend on the smoothed PA12 surface; tested on the empty
