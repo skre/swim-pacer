@@ -92,5 +92,9 @@ The Python tools are the prototype for the algorithm that will later run on-devi
 ## Conventions
 
 - `notes-private/` is gitignored and holds real swim logs and plots; it is the default input/output directory of the tools. Never commit its contents.
+- `.venv/` is Python 3.9: no 3.10+ syntax in `tools/`. Pass `--save` to `plot_swim_log.py`, otherwise it opens a window and blocks.
+- Logger firmware: `LittleFS.begin(true)` formats the flash if mounting fails, `LittleFS.usedBytes()` takes tens of ms (read once at the start of a recording), and periodic redraws of the display delay samples.
+- `KiCAD-MCP-Server/`, `opencode.json` and `opencode-kicad-mcp.sh` are local tooling, gitignored and not part of the project.
+- Design documents are in `docs/superpowers/specs/`. Finished work plans are not kept; they are in the git history.
 - The PlatformIO board is the generic `esp32-s3-devkitc-1` with 8 MB partitions, OPI PSRAM and USB CDC on boot; hardware access goes through `M5Unified` (IMU, display, buttons, power).
 - Licensing is split by directory: hardware/enclosure `CERN-OHL-S v2`, firmware/webapp/tools `GPL-3.0-or-later`, docs `CC BY-SA 4.0`. Licence texts are in `LICENSES/`, the per-directory mapping in `REUSE.toml` (copyright holder: Stefan Kremer); new source files get an SPDX header.

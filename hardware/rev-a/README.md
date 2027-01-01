@@ -10,7 +10,6 @@ the minimum of five bare boards as single pieces and have **two** of them assemb
 ("Order settings"). Nothing is ordered or built yet.
 
 - Design spec: [`docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md`](../../docs/superpowers/specs/2026-12-29-rev-a-pcb-design.md)
-- Implementation plan: [`docs/superpowers/plans/2026-12-29-rev-a-pcb.md`](../../docs/superpowers/plans/2026-12-29-rev-a-pcb.md)
 - Verified part facts (pins, packages, heights, LCSC numbers): [`parts.md`](parts.md)
 
 Licence: CERN-OHL-S v2 (see `docs/licensing-eu.md`).
